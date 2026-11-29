@@ -1059,15 +1059,17 @@ const FREE_ROWS: CardRow[] = [
   { text: 'SmartBar, PopBar & Dynamic Island' },
   {
     text: 'Dictation, voice commands & read aloud',
-    desc: 'Offline, or on Cloud points.',
+    desc:
+      'On-device models are free and never counted; other cloud models use points.',
   },
   { text: 'iPhone & Android app' },
 ]
 
 // What the app enforces on Free (LICENSE_DEVICES, the speech and Live Talk gates,
 // each module's plan gate, the one-time welcome points, one paired computer); any paid
-// plan lifts all of it, and pairs up to 10 devices per computer. The long labels sit in
-// the grid's wider middle column, so a new limit goes last.
+// plan lifts all of it, and pairs up to 10 devices per computer. The free Cloud Fast
+// dictation time is the exception: every plan has some (CLOUD_FAST_TIME has the paid
+// plans'). The long labels sit in the grid's wider middle column, so a new limit goes last.
 const FREE_LIMITS: { label: string; value: string }[] = [
   { label: 'Mac device', value: '1' },
   { label: 'Meetings / mo', value: '60 min' },
@@ -1079,7 +1081,51 @@ const FREE_LIMITS: { label: string; value: string }[] = [
   { label: 'IM bot', value: '1 running' },
   { label: 'Points, once', value: '5,000' },
   ...(SHOW_2_5_12_FEATURES ? [{ label: 'Other computer', value: '1' }] : []),
+  { label: 'Cloud Fast / day', value: '20 min' },
+  { label: 'Cloud Fast / mo', value: '2 h' },
 ]
+
+// Each paid plan's free Enconvo Cloud Fast dictation time, as the Worker's
+// CLOUD_FAST_TIERS has it (envonvo.api.workers src/util/cloud_fast_quota.ts).
+const CLOUD_FAST_TIME: Record<
+  LicenseTier | CloudTierName,
+  { day: string; month: string }
+> = {
+  Standard: {
+    day: '45 min',
+    month: '15 h a month. On-device models are free and never counted.',
+  },
+  Premium: {
+    day: '90 min',
+    month: '25 h a month. On-device models are free and never counted.',
+  },
+  Teams: {
+    day: '90 min',
+    month:
+      '25 h a month per seat. On-device models are free and never counted.',
+  },
+  Plus: {
+    day: '90 min',
+    month: '25 h a month. On-device models are free and never counted.',
+  },
+  Pro: {
+    day: '4 h',
+    month: '40 h a month. On-device models are free and never counted.',
+  },
+  Max: {
+    day: '8 h',
+    month: '80 h a month. On-device models are free and never counted.',
+  },
+}
+
+function cloudFastRow(tier: LicenseTier | CloudTierName): CardRow {
+  const time = CLOUD_FAST_TIME[tier]
+  return {
+    text: '{p0} free Cloud Fast dictation a day',
+    strong: time.day,
+    desc: time.month,
+  }
+}
 
 const PAID_ONLY: string[] = [
   'Sync',
@@ -1097,7 +1143,7 @@ function licenseRows(
     { text: 'Everything in Free, without the caps', plus: true },
     { text: 'Unlimited meetings, captions & Live Talk' },
     { text: 'Unlimited knowledge bases, workflows, scheduled tasks & IM bots' },
-    { text: 'Cloud dictation, no points' },
+    cloudFastRow(tier),
     ...(SHOW_2_5_12_FEATURES
       ? [
           { text: 'Host conferences', desc: 'Guests join from a link.' },
@@ -1146,6 +1192,7 @@ function cloudRows(tier: CloudTier): CardRow[] {
       text: 'Every Cloud model & service',
       desc: 'Chat, image, TTS and transcription.',
     },
+    cloudFastRow(tier.name),
     { text: 'Latest frontier models', desc: 'GPT, Claude, Gemini & more.' },
     { text: 'No API keys needed' },
     tier.discount
