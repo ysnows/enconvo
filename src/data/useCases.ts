@@ -22,8 +22,8 @@ export const useCases: UseCase[] = [
     slug: 'install-as-app',
     title: 'Install as App: turn anything you make into a Mac app',
     description:
-      'Anything you make in Enconvo can become an app of its own: install a page you made in chat with an icon you pick, or a Space from the Chat Window, and it gets its own Dock icon, ⌘Tab entry and window. On Android, pin the same Space to your home screen.',
-    youtubeId: 'vpwNu0NLVwY',
+      'Anything you make in Enconvo can become an app of its own: install a Space from the Chat Window and it gets its own Dock icon and window, like any other Mac app. On Android, pin the same Space to your home screen.',
+    youtubeId: 'a3W-7M76AYc',
     category: 'Tutorials',
     date: '2026-11-30',
     docsUrl: 'https://docs.enconvo.ai/changelog',
