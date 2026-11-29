@@ -32,13 +32,33 @@ export interface AuthenticatedRequest extends NextApiRequest {
 
 export class AuthError extends Error {
     statusCode: number;
+    /** A cause for code to read, sent beside the message when there is one. */
+    reason?: string;
 
-    constructor(message: string, statusCode: number = 401) {
+    constructor(message: string, statusCode: number = 401, reason?: string) {
         super(message);
         this.name = 'AuthError';
         this.statusCode = statusCode;
+        this.reason = reason;
     }
 }
+
+/**
+ * Whether Supabase Auth's error is its own trouble instead of an answer about the session.
+ * A refusal is a 4xx: an expired, revoked or forged token, a session or a user that is gone.
+ * Too many requests (429), a timeout (408), a 5xx, a fetch that failed (status 0) and an answer
+ * that can't be read (no status) say nothing about the session. Neither does the gateway
+ * refusing this site's own key, though that answer is a 401: no sign-in by the visitor changes
+ * it. The API Worker reads its answers the same way (envonvo.api.workers,
+ * src/billing/billing_account.ts).
+ */
+export const signInServiceFailed = (error: unknown): boolean => {
+    const { status, message } = (error ?? {}) as { status?: unknown; message?: unknown };
+    if (typeof message === 'string' && /invalid api key/i.test(message)) return true;
+    const refused =
+        typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
+    return !refused;
+};
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -61,7 +81,9 @@ const authClient: SupabaseClient | null =
  *
  * @param authorization - Authorization header value (with or without `Bearer `)
  * @returns User data resolved from the verified token
- * @throws AuthError If the token is missing, invalid, expired or revoked
+ * @throws AuthError 401 if the token is missing, invalid, expired or revoked; 503 with
+ *   `reason: "auth_unavailable"` if Supabase Auth itself failed. Pages send a 401 to /login,
+ *   which a signed-in visitor can't get past while the sign-in service is down.
  */
 export const verifyAuth = async (
     authorization: string | undefined
@@ -80,12 +102,22 @@ export const verifyAuth = async (
         token = token.slice(7);
     }
 
-    const { data, error } = await authClient.auth.getUser(token);
-    if (error || !data?.user) {
+    // The client throws what it can't classify.
+    const answer = await authClient.auth
+        .getUser(token)
+        .catch((error: unknown) => ({ data: { user: null }, error: error ?? new Error('sign-in check failed') }));
+    const user = answer.data?.user;
+    const failure: unknown = answer.error;
+    if (!user && failure && signInServiceFailed(failure)) {
+        // Which failure it was, for the logs: its kind and status, never the token or an account.
+        const { name, status } = failure as { name?: unknown; status?: unknown };
+        console.warn('auth: the sign-in service failed; the request was not treated as signed out', { name, status });
+        throw new AuthError('Sign-in is temporarily unavailable. Please try again.', 503, 'auth_unavailable');
+    }
+    if (failure || !user) {
         throw new AuthError('Invalid token');
     }
 
-    const user = data.user;
     if (!user.id || !user.email) {
         throw new AuthError('Invalid token: missing required claims');
     }
@@ -145,8 +177,10 @@ export const withAuth = (handler: ApiHandler) => {
             return await handler(req as AuthenticatedRequest, res);
         } catch (error) {
             if (error instanceof AuthError) {
+                if (error.statusCode === 503) res.setHeader('Retry-After', '5');
                 return res.status(error.statusCode).json({
-                    error: error.message
+                    error: error.message,
+                    ...(error.reason ? { reason: error.reason } : {}),
                 });
             }
             return res.status(500).json({

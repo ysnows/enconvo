@@ -56,13 +56,20 @@ The app uses dual Supabase client setup:
 - `src/lib/supabase.js` - Legacy client using `@supabase/auth-helpers-nextjs`
 - `src/utils/supabase/client.ts` - New client using `@supabase/ssr`
 
+`withAuth` (`src/utils/auth.ts`) guards the signed-in payment routes. It answers 401 only when
+Supabase Auth refuses the session, and 503 with `reason: "auth_unavailable"` when Supabase Auth
+itself fails: pages send a 401 to /login, which a signed-in visitor can't get past during an
+outage.
+
 ### Payment Integration
 
 Stripe integration includes:
 - Checkout sessions for cloud points purchase
 - Customer management with Supabase user linking
 - Webhook handling for payment events (`src/pages/api/subscription/webhook.ts`)
-- Billing portal management
+- Billing portal management (`src/pages/api/subscription/billing_portal.ts`). One email can hold
+  several Stripe customers; the page opens the one whose subscription is charging
+  (`src/lib/billing-customer.ts`), as the API Worker's route for the app does
 
 ### Component Structure
 

@@ -381,7 +381,14 @@ function handlerFor(stripe, route = 'ltd_checkout', env = {}, fetch) {
                       user: { id: 'user_1', email: 'verified@example.com' },
                     },
                   }
-                : { error: new Error('Invalid token') }
+                : // As Supabase Auth refuses a forged token: an error with its status.
+                  {
+                    data: { user: null },
+                    error: Object.assign(new Error('invalid JWT'), {
+                      name: 'AuthApiError',
+                      status: 403,
+                    }),
+                  }
             },
           },
         }),
@@ -422,6 +429,7 @@ function handlerFor(stripe, route = 'ltd_checkout', env = {}, fetch) {
       '@/lib/stripe-prices': prices,
       '@/lib/lifetime-pricing': pricing,
       '@/lib/renewal-terms': load('src/lib/renewal-terms.ts', {}, { globals: { Promise } }),
+      '@/lib/billing-customer': load('src/lib/billing-customer.ts'),
     },
     { NODE_ENV: 'production', STRIPE_SECRET_KEY: 'test_key', ...env }
   ).default
