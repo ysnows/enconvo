@@ -186,6 +186,28 @@ test('a session the server refuses is dropped here, and the buyer signs in again
   assert.deepEqual(failures(seen), [{ name: 'checkout_failed', plan: 'max_yearly', placement: 'plan_card', status: 401 }])
 })
 
+test('a points pack on the Cloud points page goes the same way, under its own placement', async () => {
+  const { start, window, seen } = await page()
+  assert.equal(await start('1500000_points', 'ja', undefined, 'cloud_points'), true)
+  assert.equal(window.location.href, CHECKOUT_URL)
+  assert.deepEqual(seen.requests, [
+    { url: '/api/subscription/checkout_sessions', method: 'POST', body: { lookupKey: '1500000_points', locale: 'ja', email: 'buyer@example.com' } },
+  ])
+  assert.deepEqual(seen.events, [{ name: 'begin_checkout', plan: '1500000_points', placement: 'cloud_points', signed_in: true }])
+
+  const failing = await page({ answer: json(500, { message: 'boom' }) })
+  assert.equal(await failing.start('250000_points', 'en', undefined, 'cloud_points'), false)
+  assert.equal(failing.window.location.href, 'https://www.enconvo.com/#pricing')
+  assert.deepEqual(failures(failing.seen), [{ name: 'checkout_failed', plan: '250000_points', placement: 'cloud_points', status: 500 }])
+
+  // A session the server refuses: sign in again, and on to this pack's checkout.
+  const refused = await page({ answer: json(401, { error: 'Invalid token' }) })
+  assert.equal(await refused.start('3000000_points', 'de', undefined, 'cloud_points'), true)
+  assert.deepEqual(refused.seen.signOuts, [{ scope: 'local' }])
+  assert.equal(refused.window.location.href, `/de/login?returnUrl=${encodeURIComponent('/pricing?plan=3000000_points')}`)
+  assert.deepEqual(await returnOf(refused.window.location.href), { plan: '3000000_points', ownCode: false })
+})
+
 test('a refused session keeps the Teams seats for the sign-in that follows', async () => {
   const { start, window } = await page({ answer: json(401, { error: 'Invalid token' }) })
   assert.equal(await start('teams', 'en', { seats: 8 }), true)

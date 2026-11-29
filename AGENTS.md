@@ -77,6 +77,9 @@ Stripe integration includes:
   the button and the note are subgrid rows the cards and the columns share. A 401 is not a
   failure to try again: the page drops the refused session and goes to /login with the plan to
   come back to
+- The Cloud points page (`src/pages/cloud-points.tsx`) starts a pack's checkout the same way
+  (`startCheckout` with the `cloud_points` placement), with the failure line under the pack's
+  button. A checkout that didn't open is said on the page, never in an `alert()`
 - A buyer who has to sign in first comes back to the same purchase: `purchaseReturnUrl`
   (`src/lib/auth-flow.ts`) writes the plan, the Teams seats and the own-code choice into the
   sign-in `returnUrl`, and `ResumeCheckout` opens checkout with them once signed in. Add a

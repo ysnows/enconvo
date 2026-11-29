@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n/I18nProvider'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { supabase } from '@/lib/supabase'
+import { startCheckout } from '@/lib/plan-checkout'
 import Image from 'next/image'
 import Head from 'next/head'
 
@@ -39,59 +40,40 @@ export default function CloudPoints() {
   const router = useRouter()
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [purchaseLoading, setPurchaseLoading] = useState(false)
   const [selectedPackage, setSelectedPackage] = useState(null)
+  // The pack whose checkout is opening, and the pack whose checkout didn't open.
+  const [pending, setPending] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
 
   useEffect(() => {
-    // Check if user is authenticated
+    // Signed out, or a session that can't be read: sign in, then come back to this page.
+    const signIn = () => {
+      router.push(`/login?returnUrl=${encodeURIComponent('/cloud-points')}`)
+    }
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
-        router.push('/login')
+        signIn()
         return
       }
       setUser(session.user)
       setLoading(false)
-    })
+    }, signIn)
   }, [router])
 
-  const handlePurchase = async (packageId) => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession()
-
-    setPurchaseLoading(true)
-    try {
-      // Call API to create checkout session
-      const response = await fetch('/api/subscription/checkout_sessions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          lookupKey: packageId,
-          locale,
-          email: session.user.email,
-        }),
-      })
-
-      console.log('response.status', response.status)
-
-      if (response.status === 200) {
-        const data = await response.json()
-        if (data.url) {
-          window.location.href = data.url
-        }
-      } else {
-        const error = await response.json()
-        console.error('Payment error:', error)
-        alert('Failed to create checkout session. Please try again.')
-      }
-    } catch (error) {
-      console.error('Error creating checkout session:', error)
-      alert('Failed to create checkout session. Please try again.')
-    } finally {
-      setPurchaseLoading(false)
-    }
+  const handlePurchase = async (lookupKey: string) => {
+    setPending(lookupKey)
+    setFailed(null)
+    // The same way to checkout as a plan's button (lib/plan-checkout): a session that ended
+    // goes to sign in and on to this pack's checkout, and a checkout that didn't open says so
+    // under the pack's button, which tries again.
+    const leaving = await startCheckout(
+      lookupKey,
+      locale,
+      undefined,
+      'cloud_points'
+    )
+    if (!leaving) setFailed(lookupKey)
+    setPending(null)
   }
 
   if (loading) {
@@ -169,10 +151,10 @@ export default function CloudPoints() {
 
               <button
                 onClick={() => handlePurchase(pkg.lookupKey)}
-                disabled={purchaseLoading}
+                disabled={pending !== null}
                 className="w-full rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
               >
-                {purchaseLoading && selectedPackage === pkg.id ? (
+                {pending === pkg.lookupKey ? (
                   <span className="flex items-center justify-center">
                     <svg
                       className="-ml-1 mr-2 h-4 w-4 animate-spin text-white"
@@ -200,6 +182,11 @@ export default function CloudPoints() {
                   t('Purchase')
                 )}
               </button>
+              {failed === pkg.lookupKey && (
+                <p role="alert" className="mt-3 text-sm text-red-400">
+                  {t('Could not open checkout. Please try again.')}
+                </p>
+              )}
             </div>
           ))}
         </div>
