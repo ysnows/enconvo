@@ -40,6 +40,8 @@ export default function LoginForm({
   setLoginState,
   setUser,
   router,
+  // Signed in, but Enconvo didn't open: the page says why on its signed-in view.
+  onOpenAppError = undefined,
 }) {
   const pageRouter = useRouter()
   router = router ?? pageRouter
@@ -72,7 +74,7 @@ export default function LoginForm({
   async function signIn() {
     // check if email is valid
     if (!email || !email.includes('@')) {
-      alert(t('Please enter a valid email'))
+      setError(t('Please enter a valid email'))
       return
     }
 
@@ -120,7 +122,7 @@ export default function LoginForm({
               : router.query.handoff,
             nativeCodeChallenge(router.query)
           )
-    if (typeof opened === 'object') alert(opened.error)
+    if (typeof opened === 'object') onOpenAppError?.(opened.error)
 
     try {
       await syncCurrentEmailPreference(result.session.access_token)

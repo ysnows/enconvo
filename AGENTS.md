@@ -61,6 +61,12 @@ Supabase Auth refuses the session, and 503 with `reason: "auth_unavailable"` whe
 itself fails: pages send a 401 to /login, which a signed-in visitor can't get past during an
 outage.
 
+Never await a Supabase auth call inside an `onAuthStateChange` callback. The client holds its
+lock while the callbacks run, so `getSession()` and the rest wait on that lock for good, and
+every later auth call on the page waits behind them. /register opened the app from its callback
+this way, and Open Enconvo went dead in a browser that was already signed in. Start such work
+after the callback returns (`setTimeout`), as /register does (`openAppByItself`).
+
 ### Payment Integration
 
 Stripe integration includes:
@@ -80,6 +86,14 @@ Stripe integration includes:
 - The Cloud points page (`src/pages/cloud-points.tsx`) starts a pack's checkout the same way
   (`startCheckout` with the `cloud_points` placement), with the failure line under the pack's
   button. A checkout that didn't open is said on the page, never in an `alert()`
+- A page says a failure where it happened, in the page's language, never in a browser dialog
+  (`alert()`, `confirm()`, `prompt()`): `scripts/failure-lines.test.mjs` fails on one anywhere
+  under `src/`. A hand-off to the app that opened nothing (`NativeRouter.openApp`,
+  `src/utils/app/native_router.ts`) answers the line and why; the page keeps the line in
+  `openError` and shows it through `t()` under its Open Enconvo button (`LoginSuccess`,
+  `PaySuccess`, /account), and the helper records the GA4 event `open_app_failed` with that
+  `reason` (`network`, `handoff`, `account_blocked` or `server`). A line the app can answer
+  goes into every catalog under `src/i18n/messages/`
 - A buyer who has to sign in first comes back to the same purchase: `purchaseReturnUrl`
   (`src/lib/auth-flow.ts`) writes the plan, the Teams seats and the own-code choice into the
   sign-in `returnUrl`, and `ResumeCheckout` opens checkout with them once signed in. Add a

@@ -13,7 +13,8 @@ import { User } from '@supabase/supabase-js'
 import confetti from 'canvas-confetti'
 import { useRouter } from 'next/router'
 
-export default function PaySuccess({ handleOpenApp }) {
+/** `openError`: why Enconvo didn't open (NativeRouter.openApp), said under the buttons. */
+export default function PaySuccess({ handleOpenApp, openError = '' }) {
   const { t, locale } = useI18n()
 
   const router = useRouter()
@@ -160,6 +161,11 @@ export default function PaySuccess({ handleOpenApp }) {
                   </>
                 )}
               </div>
+              {isSuccess && openError && (
+                <p role="alert" className="mt-4 text-sm text-red-400">
+                  {t(openError)}
+                </p>
+              )}
             </div>
           </div>
           <div

@@ -37,6 +37,8 @@ export default function Login() {
   // when the tab comes back) must not move the page past the choice.
   const accountChosen = useRef(false)
   const [switching, setSwitching] = useState(false)
+  // Why Enconvo didn't open, said under Open Enconvo on the signed-in view.
+  const [openError, setOpenError] = useState('')
   // Sent here by Pricing to buy a plan: signed in, the buyer goes on to its checkout.
   const purchase = fromApp ? null : purchaseReturn(router.query)
   const checkout = useResumeCheckout(purchase, loginState === 'success', locale)
@@ -45,8 +47,10 @@ export default function Login() {
     setLoginState('login')
     setUser(null)
     setNavigation([])
+    setOpenError('')
   }, [])
   const handleOpenApp = useCallback(async () => {
+    setOpenError('')
     const result = await NativeRouter.openApp(
       Array.isArray(router.query.source)
         ? router.query.source[0]
@@ -61,7 +65,7 @@ export default function Login() {
       // which keeps from/source for the hand-off.
       showLoginForm()
     } else if (result !== 'opened') {
-      alert(result.error)
+      setOpenError(result.error)
     }
   }, [router.query.source, router.query.handoff, router.query.code_challenge, router.query.code_challenge_method, showLoginForm])
   const handleLogout = () => {
@@ -196,6 +200,7 @@ export default function Login() {
             handleOpenApp={handleOpenApp}
             user={user}
             fromApp={fromApp}
+            openError={openError}
           />
         ) : (
           <LoginForm
@@ -203,6 +208,7 @@ export default function Login() {
             loginState={loginState}
             setUser={setUser}
             router={router}
+            onOpenAppError={setOpenError}
           />
         )}
       </div>

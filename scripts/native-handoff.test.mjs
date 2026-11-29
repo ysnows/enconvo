@@ -75,14 +75,16 @@ function stubFetch(answer) {
 }
 
 async function openApp(supabase, ...args) {
+  const events = []
   const { NativeRouter } = await loadTs('../src/utils/app/native_router.ts', {
     '@/lib/supabase': { supabase },
     '@/lib/worker-api': workerApi,
+    '@/lib/analytics': { trackEvent: (name, params) => events.push([name, params]) },
   })
   globalThis.window = { location: { href: '' } }
   try {
     const result = await NativeRouter.openApp(...args)
-    return { result, href: globalThis.window.location.href }
+    return { result, href: globalThis.window.location.href, events }
   } finally {
     delete globalThis.window
   }
@@ -165,9 +167,12 @@ test('a refused or failed hand-off opens nothing and never falls back to tokens'
     const fetch = stubFetch(() => ({ status, body }))
     try {
       const supabase = supabaseClient()
-      const { result, href } = await openApp(supabase, 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
+      const { result, href, events } = await openApp(supabase, 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
       assert.equal(typeof result, 'object', `${status}`)
       assert.ok(result.error, `${status}`)
+      // The page shows the line; why goes to analytics once, with nothing of the account.
+      assert.equal(result.reason, 'handoff', `${status}`)
+      assert.deepEqual(events, [['open_app_failed', { reason: 'handoff' }]], `${status}`)
       assert.equal(href, '', `${status}`)
       assert.deepEqual(fetch.requests.map(({ url }) => url), [CREATE], `${status}`)
       assert.deepEqual(supabase.calls, [], `${status}`)
@@ -180,13 +185,16 @@ test('a refused or failed hand-off opens nothing and never falls back to tokens'
   const fetch = stubFetch(() => ({ status: 401, body: { code: 401, reason: 'signed_out' } }))
   try {
     const supabase = supabaseClient({ signedOut: true })
-    const { result, href } = await openApp(supabase, 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
+    const { result, href, events } = await openApp(supabase, 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
     assert.equal(result, 'signed_out')
     assert.equal(href, '')
+    // Signing in again is not a failure to measure.
+    assert.deepEqual(events, [])
     assert.deepEqual(supabase.calls, ['getUser', ['signOut', { scope: 'local' }]])
     const live = supabaseClient()
     const refused = await openApp(live, 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
     assert.ok(refused.result.error)
+    assert.deepEqual(refused.events, [['open_app_failed', { reason: 'handoff' }]])
     assert.equal(refused.href, '')
     assert.deepEqual(live.calls, ['getUser'])
   } finally {
@@ -198,8 +206,9 @@ test('a refused or failed hand-off opens nothing and never falls back to tokens'
     throw new TypeError('Failed to fetch')
   }
   try {
-    const { result, href } = await openApp(supabaseClient(), 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
-    assert.ok(result.error)
+    const { result, href, events } = await openApp(supabaseClient(), 'settings', undefined, { challenge: CHALLENGE, method: 'S256' })
+    assert.deepEqual(result, { error: 'Could not reach Enconvo. Check your connection and try again.', reason: 'network' })
+    assert.deepEqual(events, [['open_app_failed', { reason: 'network' }]])
     assert.equal(href, '')
   } finally {
     globalThis.fetch = before
@@ -208,8 +217,9 @@ test('a refused or failed hand-off opens nothing and never falls back to tokens'
   for (const challenge of [{ challenge: CHALLENGE, method: 'plain' }, { challenge: CHALLENGE, method: '' }, { challenge: 'short', method: 'S256' }, { challenge: `${CHALLENGE.slice(0, 42)}=`, method: 'S256' }]) {
     const fetch = stubFetch(() => assert.fail('no request'))
     try {
-      const { result, href } = await openApp(supabaseClient(), 'settings', undefined, challenge)
+      const { result, href, events } = await openApp(supabaseClient(), 'settings', undefined, challenge)
       assert.ok(result.error, JSON.stringify(challenge))
+      assert.deepEqual(events, [['open_app_failed', { reason: 'handoff' }]], JSON.stringify(challenge))
       assert.equal(href, '')
       assert.equal(fetch.requests.length, 0)
     } finally {
@@ -224,12 +234,45 @@ test('without a challenge the hand-off is unchanged', async () => {
     return { body: { code: 200, data: { accessToken: 'app-access', refreshToken: 'app-refresh' } } }
   })
   try {
-    const { result, href } = await openApp(supabaseClient(), 'settings', undefined, undefined)
+    const { result, href, events } = await openApp(supabaseClient(), 'settings', undefined, undefined)
     assert.equal(result, 'opened')
     assert.equal(href, 'enconvo://login?access_token=app-access&refresh_token=app-refresh&source=settings')
+    assert.deepEqual(events, [])
   } finally {
     fetch.restore()
   }
   const exchange = await openApp(supabaseClient(), 'guide', 'exchange')
   assert.equal(exchange.href, 'enconvo://login?exchange_token=browser-access&source=guide')
+})
+
+test('without a challenge, a hand-off that opens nothing answers the line to show and why', async () => {
+  // The Worker blocks the account: its own words, and nothing is handed over.
+  const blocked = stubFetch(() => ({ status: 403, body: { code: 403, reason: 'account_blocked', message: 'This account can’t sign in.' } }))
+  try {
+    const supabase = supabaseClient()
+    const { result, href, events } = await openApp(supabase, 'settings')
+    assert.deepEqual(result, { error: 'This account can’t sign in.', reason: 'account_blocked' })
+    assert.deepEqual(events, [['open_app_failed', { reason: 'account_blocked' }]])
+    assert.equal(href, '')
+    assert.deepEqual(supabase.calls, [])
+  } finally {
+    blocked.restore()
+  }
+  // The Worker failed and the auth service can't confirm the session either: nothing opens.
+  for (const [name, answer, want] of [
+    ['the Worker answers 500', () => ({ status: 500, body: undefined }), { error: 'Something went wrong. Please try again.', reason: 'server' }],
+    ['no answer', () => { throw new TypeError('Failed to fetch') }, { error: 'Could not reach Enconvo. Check your connection and try again.', reason: 'network' }],
+  ]) {
+    const fetch = stubFetch(answer)
+    try {
+      const supabase = supabaseClient()
+      supabase.auth.getUser = async () => ({ data: { user: null }, error: { status: 503 } })
+      const { result, href, events } = await openApp(supabase, 'settings')
+      assert.deepEqual(result, want, name)
+      assert.deepEqual(events, [['open_app_failed', { reason: want.reason }]], name)
+      assert.equal(href, '', name)
+    } finally {
+      fetch.restore()
+    }
+  }
 })

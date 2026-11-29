@@ -33,13 +33,13 @@ export default function ResetPwdForm({ setLoginState }: ResetPwdFormProps) {
   const [emailIsLoading, setEmailIsLoading] = React.useState(false)
 
   async function signUp() {
-    // check if email is valid
     if (!password) {
-      alert('Please enter a valid email')
+      setError('Enter your password.')
       return
     }
 
     setEmailIsLoading(true)
+    setError('')
 
     const { data, error } = await supabase.auth.updateUser({
       password: password,

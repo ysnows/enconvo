@@ -1,13 +1,27 @@
 import { supabase } from '@/lib/supabase'
 import { WORKER_API_ORIGIN, workerRequest } from '@/lib/worker-api'
 import type { NativeCodeChallenge } from '@/lib/auth-flow'
+import { trackEvent } from '@/lib/analytics'
 
-/** `signed_out`: the browser has no live session, so the page should ask the user to sign in. */
-export type OpenAppResult = 'opened' | 'signed_out' | { error: string }
+/** Why Enconvo wasn't opened: the Worker couldn't be reached, the one-time code wasn't made, the account is blocked, or the Worker failed. */
+export type OpenAppFailure = 'network' | 'handoff' | 'account_blocked' | 'server'
+type OpenAppError = { error: string; reason: OpenAppFailure }
+
+/**
+ * `signed_out`: the browser has no live session, so the page should ask the user to sign in.
+ * `error` is the line the page shows under its Open Enconvo button, through `t()`, never in a browser dialog.
+ */
+export type OpenAppResult = 'opened' | 'signed_out' | OpenAppError
 
 type AppSession = { accessToken: string; refreshToken: string }
 
 const HANDOFF_ERROR = "Couldn't open Enconvo. Go back to the app and try signing in again."
+
+/** A hand-off that opened nothing, recorded once here for every page that opens the app (GA4 `open_app_failed`). */
+function failed(error: string, reason: OpenAppFailure): OpenAppError {
+    trackEvent('open_app_failed', { reason })
+    return { error, reason }
+}
 
 /** A PKCE S256 challenge: base64url of a SHA-256 hash, no padding. */
 const S256_CHALLENGE = /^[A-Za-z0-9_-]{43}$/
@@ -21,7 +35,7 @@ const HANDOFF_CODE = /^[A-Za-z0-9._~-]{1,512}$/
 async function handoffCode(
     accessToken: string,
     challenge: NativeCodeChallenge
-): Promise<{ code: string } | 'signed_out' | { error: string }> {
+): Promise<{ code: string } | 'signed_out' | OpenAppError> {
     let response: Response
     try {
         response = await fetch(`${WORKER_API_ORIGIN}/api/native_handoff/create`, {
@@ -30,14 +44,14 @@ async function handoffCode(
             body: JSON.stringify({ code_challenge: challenge.challenge, code_challenge_method: 'S256' }),
         })
     } catch {
-        return { error: 'Could not reach Enconvo. Check your connection and try again.' }
+        return { error: 'Could not reach Enconvo. Check your connection and try again.', reason: 'network' }
     }
     const body = await response.json().catch(() => null)
     if (response.status === 401) return 'signed_out'
     // The code at the top, or in the Worker's `{ code: 200, data }` envelope.
     const code = typeof body?.data?.code === 'string' ? body.data.code : typeof body?.code === 'string' ? body.code : null
     if (response.ok && code && HANDOFF_CODE.test(code)) return { code }
-    return { error: typeof body?.message === 'string' && body.message ? body.message : HANDOFF_ERROR }
+    return { error: typeof body?.message === 'string' && body.message ? body.message : HANDOFF_ERROR, reason: 'handoff' }
 }
 
 export const NativeRouter = {
@@ -76,7 +90,7 @@ export const NativeRouter = {
 
         if (codeChallenge) {
             // An app that sent a challenge takes nothing else: a bad one is an error, never tokens.
-            if (codeChallenge.method !== 'S256' || !S256_CHALLENGE.test(codeChallenge.challenge)) return { error: HANDOFF_ERROR }
+            if (codeChallenge.method !== 'S256' || !S256_CHALLENGE.test(codeChallenge.challenge)) return failed(HANDOFF_ERROR, 'handoff')
             if ((session.expires_at ?? 0) * 1000 - Date.now() < 60_000) {
                 const refreshed = await supabase.auth.refreshSession()
                 if (refreshed.data.session) session = refreshed.data.session
@@ -90,9 +104,9 @@ export const NativeRouter = {
                     await supabase.auth.signOut({ scope: 'local' })
                     return 'signed_out'
                 }
-                return { error: HANDOFF_ERROR }
+                return failed(HANDOFF_ERROR, 'handoff')
             }
-            if ('error' in result) return result
+            if ('error' in result) return failed(result.error, result.reason)
             let url = `enconvo://login?code=${encodeURIComponent(result.code)}`
             if (source) url += `&source=${encodeURIComponent(source)}`
             window.location.href = url
@@ -125,7 +139,7 @@ export const NativeRouter = {
             await supabase.auth.signOut({ scope: 'local' })
             return 'signed_out'
         }
-        if (result.reason === 'account_blocked') return { error: result.message }
+        if (result.reason === 'account_blocked') return failed(result.message, 'account_blocked')
 
         // The Worker couldn't make a session (unreachable, or an older deploy):
         // hand over the browser's own, once the auth service confirms it.
@@ -138,7 +152,7 @@ export const NativeRouter = {
             await supabase.auth.signOut({ scope: 'local' })
             return 'signed_out'
         }
-        return { error: result.message }
+        return failed(result.message, result.status === 0 ? 'network' : 'server')
     },
 
     install: (name: string, title: string, downloadUrl: string) => {

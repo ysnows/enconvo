@@ -32,6 +32,8 @@ export default function Account() {
   const [emailPreferenceLoading, setEmailPreferenceLoading] = useState(true)
   const [emailPreferenceSaving, setEmailPreferenceSaving] = useState(false)
   const [emailPreferenceMessage, setEmailPreferenceMessage] = useState('')
+  // Why Enconvo didn't open, said under the Open Enconvo button.
+  const [openError, setOpenError] = useState('')
 
   // Check for success query parameter from Stripe redirect
   useEffect(() => {
@@ -115,9 +117,10 @@ export default function Account() {
   }
 
   const handleOpenApp = async () => {
+    setOpenError('')
     const result = await NativeRouter.openApp()
     if (result === 'signed_out') router.push('/login?from=app')
-    else if (result !== 'opened') alert(result.error)
+    else if (result !== 'opened') setOpenError(result.error)
   }
 
   if (loading) {
@@ -159,6 +162,11 @@ export default function Account() {
             <span>{t('Log Out')}</span>
           </button>
         </div>
+        {openError && (
+          <p role="alert" className="mt-2 text-right text-sm text-red-400">
+            {t(openError)}
+          </p>
+        )}
 
         {/* Success notification */}
         {showSuccessMessage && (

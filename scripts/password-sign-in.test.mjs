@@ -237,6 +237,7 @@ async function loginForm(supabase) {
   const { NativeRouter } = await loadTs('../src/utils/app/native_router.ts', {
     '@/lib/supabase': { supabase },
     '@/lib/worker-api': workerApi,
+    '@/lib/analytics': { trackEvent() {} },
   })
   const opened = []
   const Form = (
@@ -282,12 +283,19 @@ async function loginForm(supabase) {
   return async (query) => {
     const states = []
     const users = []
+    const openErrors = []
     sets.length = 0
     opened.length = 0
-    const tree = Form({ loginState: 'login', setLoginState: (state) => states.push(state), setUser: (user) => users.push(user), router: { isReady: true, query } })
+    const tree = Form({
+      loginState: 'login',
+      setLoginState: (state) => states.push(state),
+      setUser: (user) => users.push(user),
+      router: { isReady: true, query },
+      onOpenAppError: (error) => openErrors.push(error),
+    })
     findNode(tree, (node) => node.type === 'form').props.onSubmit({ preventDefault() {} })
     await settle()
-    return { states, users, sets: [...sets], opened: [...opened] }
+    return { states, users, sets: [...sets], opened: [...opened], openErrors }
   }
 }
 
@@ -313,6 +321,7 @@ test('a linked email signs in on /login and hands a session of its own to the Ma
       assert.deepEqual(run.opened, [['openApp', 'settings', undefined, undefined], ['email-preferences', 'worker-access']])
       assert.equal(window.location.href, 'enconvo://login?access_token=app-access&refresh_token=app-refresh&source=settings')
       assert.deepEqual(run.states, ['success'])
+      assert.deepEqual(run.openErrors, [])
       assert.deepEqual(fetch.requests.map(({ url }) => new URL(url).pathname), ['/auth/v1/password/signin', '/api/app_session'])
 
       // Apps that exchange the token themselves get the browser's access token at once.
@@ -346,6 +355,22 @@ test('a linked email signs in on /login and hands a session of its own to the Ma
       assert.deepEqual(pkce.requests.map(({ url }) => new URL(url).pathname), ['/auth/v1/password/signin', '/api/native_handoff/create'])
     } finally {
       pkce.restore()
+    }
+
+    // Signed in, but the app's one-time code couldn't be made: the page gets the line to show on
+    // its signed-in view, nothing opens, and no browser dialog does (alert fails this test).
+    window.location.href = ''
+    const refused = stubFetch({
+      '/auth/v1/password/signin': { body: { accessToken: 'worker-access', refreshToken: 'worker-refresh' } },
+      '/api/native_handoff/create': { status: 500, body: undefined },
+    })
+    try {
+      const run = await (await loginForm(supabaseClient()))({ from: 'app', source: 'settings', code_challenge: challenge, code_challenge_method: 'S256' })
+      assert.deepEqual(run.openErrors, ["Couldn't open Enconvo. Go back to the app and try signing in again."])
+      assert.deepEqual(run.states, ['success'])
+      assert.equal(window.location.href, '')
+    } finally {
+      refused.restore()
     }
 
     // A refusal shows its message and goes nowhere.

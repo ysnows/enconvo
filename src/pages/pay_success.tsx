@@ -18,13 +18,16 @@ export default function Login() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const [navigation, setNavigation] = useState([])
+  // Why Enconvo didn't open, said under the button that opens it.
+  const [openError, setOpenError] = useState('')
 
   const handleOpenApp = () => {
+    setOpenError('')
     // Jump back into the app like the login flow (deep-link), landing on the Account page,
     // which re-syncs the user's plan. `source=account` routes the app to Settings → Account.
     void NativeRouter.openApp('account').then((result) => {
       if (result === 'signed_out') router.push('/login?from=app&source=account')
-      else if (result !== 'opened') alert(result.error)
+      else if (result !== 'opened') setOpenError(result.error)
     })
   }
   const handleLogout = () => {
@@ -86,7 +89,7 @@ export default function Login() {
           </nav>
         </header>
 
-        <PaySuccess handleOpenApp={handleOpenApp} />
+        <PaySuccess handleOpenApp={handleOpenApp} openError={openError} />
       </div>
     </>
   )

@@ -22,6 +22,11 @@ export default function Register() {
   const [email, setEmail] = useState('')
   const [user, setUser] = useState<User | null>(null)
   const sessionChecked = useRef(false)
+  // Why Enconvo didn't open, said under Open Enconvo on the signed-in view.
+  const [openError, setOpenError] = useState('')
+  // The page opens the app by itself once: when the session check finds a session, or when a
+  // sign-in lands here, whichever comes first. After that the button does.
+  const openedByItself = useRef(false)
   // Sent here by Pricing to buy a plan: signed in, the buyer goes on to its checkout.
   const purchase =
     router.query.from === 'app' ? null : purchaseReturn(router.query)
@@ -34,14 +39,23 @@ export default function Register() {
   const supabase = createClientComponentClient()
 
   const handleOpenApp = async () => {
+    setOpenError('')
     const handoff = Array.isArray(router.query.handoff)
       ? router.query.handoff[0]
       : router.query.handoff
     const source = Array.isArray(router.query.source) ? router.query.source[0] : router.query.source
     const result = await NativeRouter.openApp(source, handoff, nativeCodeChallenge(router.query))
-    // The browser's session ended elsewhere: show the form again.
-    if (result === 'signed_out') setRegisterState('register')
-    else if (result !== 'opened') alert(result.error)
+    if (result === 'signed_out') {
+      // The browser's session ended elsewhere: show the form again, and open the app once the
+      // sign-up there signs in.
+      openedByItself.current = false
+      setRegisterState('register')
+    } else if (result !== 'opened') setOpenError(result.error)
+  }
+  const openAppByItself = () => {
+    if (openedByItself.current) return
+    openedByItself.current = true
+    void handleOpenApp()
   }
 
   useEffect(() => {
@@ -51,10 +65,14 @@ export default function Register() {
           event === ('SIGNED_UP' as AuthChangeEvent) ||
           event === ('SIGNED_IN' as AuthChangeEvent)
         ) {
-          if (router.query.from === 'app' && router.query.source === 'companion') {
+          const fromApp = router.query.from === 'app'
+          if (fromApp && router.query.source === 'companion') {
             setUser(session?.user ?? null)
             setRegisterState('signed_in')
-            await handleOpenApp()
+            // Once this callback has returned: the sign-in client holds its lock while it runs,
+            // and opening the app asks that client for the session, which would wait on the
+            // lock for good and leave Open Enconvo doing nothing.
+            setTimeout(openAppByItself, 0)
             return
           }
           const returnUrl = Array.isArray(router.query.returnUrl)
@@ -62,6 +80,11 @@ export default function Register() {
             : router.query.returnUrl || '/'
           if (purchaseReturn(router.query)) {
             // Goes on to checkout from the signed-in state (useResumeCheckout).
+            setUser(session?.user ?? null)
+            setRegisterState('signed_in')
+          } else if (fromApp) {
+            // Opened by the app: stay on the signed-in view. The session check opens the app,
+            // and the view says why when it can't be opened.
             setUser(session?.user ?? null)
             setRegisterState('signed_in')
           } else {
@@ -89,7 +112,7 @@ export default function Register() {
           const {
             data: { user },
           } = await supabase.auth.getUser()
-          if (user) handleOpenApp()
+          if (user) openAppByItself()
           else setRegisterState('register')
         }
       }
@@ -110,6 +133,7 @@ export default function Register() {
           handleOpenApp={handleOpenApp}
           user={user}
           fromApp={router.query.from === 'app'}
+          openError={openError}
         />
       ) : (
         <RegisterForm

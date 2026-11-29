@@ -11,7 +11,13 @@ import { Logo } from '@/components/Logo'
 import * as React from 'react'
 import { User } from '@supabase/supabase-js'
 
-export default function LoginSuccess({ handleOpenApp, user, fromApp = false }) {
+/** `openError`: why Enconvo didn't open (NativeRouter.openApp), said under the button that tries again. */
+export default function LoginSuccess({
+  handleOpenApp,
+  user,
+  fromApp = false,
+  openError = '',
+}) {
   const { t, locale } = useI18n()
 
   const supabase = createClientComponentClient()
@@ -59,12 +65,19 @@ export default function LoginSuccess({ handleOpenApp, user, fromApp = false }) {
               </p>
             </div>
 
-            <Button
-              onClick={handleOpenApp}
-              className="h-10 w-full max-w-[200px] rounded-[10px] bg-[#E5E5E5] font-medium text-[#1A1A1A] transition-all duration-200 hover:bg-[#D4D4D4]"
-            >
-              {t('Open Enconvo')}
-            </Button>
+            <div className="flex w-full flex-col items-center gap-3">
+              <Button
+                onClick={handleOpenApp}
+                className="h-10 w-full max-w-[200px] rounded-[10px] bg-[#E5E5E5] font-medium text-[#1A1A1A] transition-all duration-200 hover:bg-[#D4D4D4]"
+              >
+                {t('Open Enconvo')}
+              </Button>
+              {openError && (
+                <p role="alert" className="text-center text-sm text-red-400">
+                  {t(openError)}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </main>
