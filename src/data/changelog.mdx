@@ -9,6 +9,331 @@ import { YouTubePlayer } from '/snippets/youtube-player.mdx';
 
 ---
 
+# Enconvo 2.5.19 Changelog (2026-11-29)
+
+Thanks for all the feedback during the beta. This release gives Projects a place of their own in the Chat Window, where a Project's own chat turns what you ask into Todos that run in chats of their own, adds Project members you can invite and give Todos to, moves Todos to four lanes with Running now, lets Teamwork wait for your review at checkpoints you write, has Computer Use and Browser Use ask in the chat when they need you, keeps Dictation going when your free Cloud Fast time runs out, lowers the cost of long agent chats, and adds Video Maker Studio, TheWhisper on-device speech, a redesigned Live Captioning and Arabic. Update the iPhone app to 1.2.17 and the Android app to 1.4.30 to try the phone changes.
+
+## Highlights
+
+### Projects
+
+- **Projects get a place of their own**: Projects sits second on the Chat Window's rail with a page that lists them all, each Project has an icon of its own, and its Todos sit beside its chats.
+- **The Project's own chat**: ask a Project for anything and the work starts as Todos in chats of their own, followed live on the card that started them, with each result coming back to the Project's chat.
+- **Project members, free for everyone**: invite people by name or email, give a Todo to a member with Participants who follow it, and find the Todos given to you in Needs you.
+
+### Todos
+
+- **Todos in four lanes**: Backlog, In progress, Needs you and Done, with Start in place of Plan it, Done showing only the results you haven't read, and a Todo's questions answered right on its row.
+- **Running now**: a third layout beside List and Columns shows every chat at work, grouped by its Todo, where you answer a question, open a chat or stop a task in place.
+- **A Todo's page leads with what needs you**: answer, approve, retry a stopped task or check off the Lead's next steps at the top, then see the deliverables, the Lead's note and the files it changed.
+
+### Teamwork
+
+- **Review checkpoints**: a line in a team's Instructions makes only the work after a piece wait for your Approve or Ask for changes, and the run's progress, points and previews show in the tray above the message box.
+- **Questions go up the chain**: an agent asks whoever gave it the work, and a question reaches you only when the Lead passes it on with its note and recommendation.
+- **A Task chat from the start**: every team task has its own chat as soon as it is added, and what you send there before it starts joins its request.
+
+### Computer Use and Browser Use
+
+- **They ask in the chat**: when a step needs you, such as a password, Take over hands you the app and Not now lets the agent go on, instead of the app jumping to the front.
+- **Login cards in more browsers**: in Brave, Safari or another browser without the Companion extension, the agent asks for your user name and password in the chat and types them in itself.
+- **Connect AI Clients**: let Claude Code, Codex, Cursor and other AI apps on your Mac use Enconvo's Computer Use and Browser Use over MCP, with a setup guide for each app.
+
+### Dictation
+
+- **Dictation goes on when free Cloud Fast time runs out**: an on-device model transcribes the rest on the Mac, iPhone and Android, Settings shows the time left, and the Dynamic Island warns when it runs low.
+- **TheWhisper Large V3 Turbo**: a more accurate on-device Whisper for 39 languages, free for Dictation and Live Talk on the Mac and the iPhone.
+- **A prompt for each chat app in Draft**: Discord, Slack, WeChat, WhatsApp and other chat apps each get their own, which you switch and edit right from the Draft panel.
+
+### Live Captioning and Video Conference
+
+- **Live Captioning redesigned**: one see-through glass pill, sentences in joined bubbles, a Chat alignment, an Auto theme that follows the screen behind the captions, and the meeting recording bar in the same pill.
+- **Interpret in Video Conference**: Captions and voice speaks what each person says in your language, free with an Enconvo account.
+
+### Video Maker Studio
+
+- **Video Maker Studio**: plan a short film's shots, give each a keyframe, animate them with any image and video model and export the cut, with the Director doing any step for you.
+
+### Chat Window
+
+- **A chat list of what's in use**: chats that wait on you or run come first, then your Projects, Pinned and one Recent list, and ⌘B hides the list.
+- **Temporary chat on ⌥⌘N**: start one in the Chat Window or the Smart Bar, or turn it on from the Smart Bar's new button.
+- **Settings pages in the sidebar**: pin any Settings page, such as MCP Servers or Dictation History, and open it in place with a ⌥⌘ shortcut.
+
+### Install as App
+
+- **Install as App for what you make**: dashboards, decks, films, Whiteboards, Sheets, designs and docs install from a button beside their name, and a Space's own window gets a sidebar with Back and Forward.
+
+### Email
+
+- **Email's Today page**: Urgent, Can wait and Handled, rows that read like the inbox, a mailbox filter, deadline tags, and a Summary language of your own.
+
+### Models and Coding Agents
+
+- **Long agent chats cost fewer points**: Claude and GPT-6.2 Sol and Astra chats read more from the prompt cache, and long agent tasks on Claude no longer send the whole chat again at full price.
+- **OpenCode as a Coding agent**: install it with one click and chat with its free models, such as Big Pickle, with no sign-in or API key.
+
+### Arabic
+
+- **Arabic**: a new interface language on the Mac, iPhone and Android, with a right-to-left layout on the Mac that keeps code, terminals and charts reading left to right.
+
+### iPhone and Android
+
+- **Projects on the iPhone and Android**: a Project opens its own chat, a Todo with tasks opens its own page, and Today shows a waiting question as a card you answer in place.
+- **A new look for Enconvo Keyboard**: on iOS 26 and later it looks like the iPhone's own keyboard, and it adds Russian and Ukrainian with swipe typing, hands-free Hold Space to Talk, a trackpad on the space bar, and Translate that keeps up as you type.
+- **Phones reach your computer sooner**: a message sent right after opening the app goes straight out, or waits in the outbox while your computer is offline.
+
+## Projects
+
+- Added Projects to the Chat Window as a place of its own, second on the rail, so the places after it move one ⌥⌘ number down: its page lists your Projects by name or by when you last worked in them, Pinned first, with search and each Project's latest chat, team and status, and opens a Project at its own chat with its chats beside it.
+- Added the Project's own chat: what you ask there for the Project starts as Todos in chats of their own, with Teamwork on or off as that chat has it, each followed live on the card that started it and opened beside the chat from there, and each Todo's result comes back to the Project's chat when its chat ends.
+- Changed a Project's chat so its Lead edits the Todo when you change or widen what you asked, instead of opening a second one, and a change to what a running Todo asks for steers its Lead without stopping the team, with Undo while the Lead hasn't read it.
+- Added day folding to a Project's own chat: each earlier day folds to one line, such as Yesterday · 11 messages, and a Todo's result over a day old to one line, each opening in place with a click, and Clear history in the Project's ⋯ menu empties the chat.
+- Added a live line under each Todo the Project's chat started, which shows which member is working and what they are doing now while its tasks run.
+- Changed a Project's chats to show the Project's Todos beside the chat instead of Chat and Todos tabs: pick List or Running now from the panel's name, add a Todo there, or expand the Todos to the whole window, and the title bar's Todos button hides the panel and then shows how many Todos wait on you.
+- Changed a new chat in a Project to greet you with What can I help with?, with the Project's Todos beside it showing what its members are working on now.
+- Changed a Project's page so the Project's name sits in the window's top row, where it opens the Project's own chat and its menu switches to another Project or All Projects, and the Project's chat list starts with New chat and a Search that looks only in its chats.
+- Added a Projects section to the chat list, above Recent, with your pinned Projects or else the three you worked in last and what waits in each: a Project's name there opens the chat you worked in last in it, and Show more lists more of its chats in place.
+- Added icons to Projects: each Project shows an icon picked from its name on a color of its own, the same on every computer, and Change Icon… in its ⋯ menu, in Create project or in its settings gives it any icon.
+- Added right-click to Projects in the chat list and on the Projects page, which opens the Project's menu, now with Rename project and Project settings….
+- Changed a Project's settings to open in one window over the chat from everywhere, at the part you asked for, with its sections down the side, or as tabs in a narrow window, where the Project's Memory and automations now open in place.
+- Changed Project settings to drop the Board section: its Check command, with Find it, is now in Worktrees after the Prepare command.
+- Removed Boundaries from Projects and agent teams: a Project's chats, its team and their agents now use all your folders, Connectors, MCP servers, knowledge bases and Mac controls, and nothing asks you to widen one any more.
+- Removed Goal from Project settings, so a goal set before is no longer sent to the Project's Lead and team, and Start from templates from Create project, so a new Project starts blank and still takes a team in its settings.
+- Changed work given to a Project's team in its chat to show up in Todos as an item in progress with the team's tasks under it, and work your Project's chats gave the team before this version moves under its chat's item once.
+- Changed a Project's chats in the sidebar to list the chat you last wrote in first, so a chat moves up only when you send it a message, not while its agent works.
+- Fixed removing a Project and keeping its chats leaving the chats nobody wrote in behind in Chats: those now go with the Project, and the rest move to Chats as before.
+
+## Project Members
+
+- Added Project members, free for everyone: invite people by name or email from Members in Project settings, whether or not they use Enconvo yet, make any of them an Owner, and remove them.
+- Added joining a Project from its invitation with one Join, and a Project you're in that isn't on this Mac shows under Projects with Open on this Mac and Leave.
+- Added giving a Todo to a Project member from Who does it, with Participants who follow its progress without changing it, while a new Todo stays Only you until you give it to someone.
+- Added the face of whoever does a shared Todo at the start of its row, and the writer's name on the card and page of a Todo another member wrote.
+- Added Todos given to you to Needs you, with a notification on your Mac and phone, and Not now sets one aside until it changes again.
+- Added a choice when you remove a Project with members: remove it from this Mac only, where you stay in it on your other Macs, or leave it on every Mac.
+
+## Todos
+
+- Changed the Todos lanes, in the list and in Columns, to Backlog, In progress, Needs you and Done, with each status as a heading and a card for each Project under it, and a Todo being planned now stands in In progress.
+- Added Running now, a third layout beside List and Columns that shows every chat at work in a Project grouped by its Todo, the Lead's chat first, with what needs you first: answer a question in place, open any chat beside the list, stop a member's task or the Lead's own turn, and see each task tick as it finishes.
+- Added the Todos beside chats that aren't in a Project, in place of their Chat and Todos tabs: every Todo you have, each Project's and your Personal ones, Running now across all your Projects, and a Todo opening right there with Back to your chat.
+- Changed Plan it on a Todo to Start, which begins its whole flow, its plan included, and keeps you where you are while its card moves from Backlog to In progress.
+- Changed Done in the Todos to show only the finished Todos whose result you haven't read yet, with an Unread or All menu at its end, and a green check marks a result you haven't seen until you open it.
+- Added answering a Todo's question where it shows: its card in Needs you, its Todos row, which says who asks and what, and its page offer the question's options as buttons, with a field for your own answer where the question takes one.
+- Changed a Todo's status to say only what is happening on it, with what waits on you, such as Asks you, Needs your approval or Plan to review, in an amber mark beside it that opens what waits, and the Needs you count now counts each Todo once.
+- Changed an item in progress to say how far it is in words, such as 3 working · 12 of 20 done, beside the faces of the roles working on it, and in Columns to one status line with Answer, Review or Try again instead of a progress bar and a grid of task numbers.
+- Added Who does it and Sort by to the Todos list's Display, to show only the items you do or the ones the Lead does, and to sort by newest, the default, by name, or with the Projects in alphabetical order.
+- Changed a task number search in Todos, such as T-642, to show the matching task under its item.
+- Changed rows in the Todos list to end with their Project, and a card in Columns to open its Todo with its chat, with Chat about it and Open chat still in its ⋯ menu.
+- Removed the separate task Boards, the Chats Board, the sidebar's Board of every Board, a Project's Board page and a Project chat's Board tab: a task now opens on its Todo's Board, and a task that belongs to no Todo stays in its chat and in Running now.
+- Removed Roadmap and Today from the Todos page's views for now, so the page opens on All, and a reminder from the Dynamic Island opens All too.
+- Fixed the Todos page's top bar in a narrow window, where the scope and kind buttons were squeezed over Display: the bar now folds its parts one at a time, and the narrowest window keeps them in a ⋯ menu.
+
+## A Todo's Page
+
+- Changed a Todo's page to lead with what the work needs from you and what it made: Needs you at the top, where you answer questions, approve, start the plan, retry a stopped task, read a goal's weekly review or check off the Lead's next steps with Undo, then the deliverables, each in a block of its own with a preview of the main one, the Lead's note, the files it changed, and what you asked.
+- Changed a finished Todo to say Result ready until you look at it, with its page opening on the Lead's answer and How it went folded to one line with who worked on it, how long it took and the points it spent.
+- Added Flow and Board to a Todo's top bar, which fill the page with its team run's Flow or its tasks in five columns, Needs you first, with Back, Esc or ⌘[ to return.
+- Changed a click on a team task to open its Task chat beside the Todo instead of a drawer over the Board, with the task's branch, changed files and Merge, Open pull request or Send back on the card above that chat.
+- Removed Sub-items, Related chats, Split and Done when from a Todo's page; a Todo's goal and Done when lines are still in Edit.
+- Fixed the recommended answer of a question an agent asks you itself showing as its first option instead, and the time the recommended answer is taken for you not showing.
+
+## Teamwork
+
+- Added review checkpoints to Teamwork: a line in a team's Instructions, such as "Show me the mockups before anyone builds on them", makes only the work after that piece wait, shows as a You step in the Flow, and puts a card in Needs you with the piece's artifacts, Approve, Ask for changes with a note, and Approve, don't ask again.
+- Added a Teamwork run's progress to the tray above the message box: the run's points and time, its pieces grouped under the results that say it's done, and a Preview of each piece's newest page or artifact, which opens in the Side Panel.
+- Changed agents' questions to go first to whoever gave them the work, and to reach you only when the Lead passes them on with its note and recommendation, under the task on the Todo's page, while a task whose question the Lead is deciding shows Waiting for the Lead.
+- Added the Lead's answers to its members' questions to the Project's chat, as one line that opens to the question, the options and the Lead's reason, with Change to send your own answer to a member that is still working.
+- Changed each team task to have its own Task chat from the moment it is added, where it later starts, and what you send there before it starts is added to its request.
+- Removed the team run card from a Lead chat's messages on the Mac: the run shows only in the bar above the message box, with List, Flow, each task's chat and Stop, also in the Smart Bar and the App Sidebar, and the bar folds up when you click outside it or press Esc.
+- Changed a team run's Flow so each step's tasks sit beside that step, a busy step shows as one line with how many are done and what needs you, earlier review rounds fold to one line each, the step at work opens by itself, and a narrow window shows the run top to bottom.
+- Fixed a stopped Teamwork run's Flow checking the steps it stopped in as done: a step is checked only when its work was done, the step a run stopped in shows a stop mark, a failed one a red mark, and a step it never reached stays faint.
+- Fixed a Flow showing the previous run for a moment when a new request starts in the same Lead chat, and finished tasks leaving their step to show as extra rows below it.
+- Fixed a request given to a Project's team from a second chat joining a team run already going on in another chat: each chat's request now runs on its own and brings its result back to the chat that asked.
+- Fixed a member's task reading Wait for Tool Call while the member waited for a long command of its own to finish; it now shows as working.
+- Fixed a team task's chat coming back into the chat lists once it started, a task that Pause stopped showing in Done instead of Needs you, and a run ending right after Resume before its waiting tasks started.
+
+## Agents and Coding Agents
+
+- Added OpenCode as a Coding agent: install it from its settings page with one click and chat with its free models, such as Big Pickle, with no sign-in or API key, while models you add with `opencode auth login` show in the model picker too.
+- Fixed the agent stopping partway through a task with several steps, such as Computer Use work, without telling you: it now goes back once to finish or to explain what stopped it and what you can do, and the chat says so if it still stays silent.
+- Fixed a task you asked a chat or a call to start ending as done with nothing to show when its agent stopped without a word: it now ends as failed with why, which its notifications on the Mac and phone say instead of Reply ready, with Try again.
+- Fixed Coding agents, workflow steps and Automations acting on Todos and /learn proposals as if you did: they now write Todos down as the agent's, and only you can apply a proposed change.
+- Added `enconvo run`, which has an agent do a task in a folder from the command line and prints its answer and usage when it is done, with a choice of model, effort and permission mode, and `--json` for scripts.
+
+## Computer Use and Browser Use
+
+- Changed Computer Use and Browser Use to ask in the chat when they need you for a step, such as a password or a sign-in, instead of bringing the app or browser to the front: Take over hands you the app, Not now lets the agent go on without that step, and the request reaches your phone if you don't answer.
+- Changed sign-ins the agent meets in a browser it drives without the Companion extension, such as Brave or Safari, to a login card in the chat on your Mac or phone, where it asks for your user name and password and types them in itself, and the password never shows in the chat or reaches the model.
+- Added a phone notification for a login card nobody filled, after 30 seconds or at once when the chat isn't open on your Mac, which opens the chat at the card.
+- Added Connect AI Clients back to Settings › Computer Use and Settings › Browser Use, which lets Claude Code, Codex, Cursor and other AI apps on this computer use Enconvo's Computer Use and Browser Use over MCP, with a setup guide for each app and which apps have connected.
+- Changed Browser Use uploads of a folder, or of more files than one click takes, so the agent picks them in the browser's Open panel without switching to that page's tab first.
+- Fixed pages Enconvo opens in new tabs when you ask, such as products from a YouTube video in Page Chat or a page from the App Sidebar, closing a moment after the answer.
+- Fixed Page Chat on a YouTube video sending the video you were watching back to YouTube's home page.
+- Fixed Page Chat answers in the browser extension showing Markdown tables as rows of pipes and sources linked without words as raw text: tables now show as tables, sources as numbered links, and links in bold or italic text or with parentheses in the address open in a new tab.
+
+## Dictation
+
+- Added TheWhisper Large V3 Turbo, TheStage AI's more accurate Whisper for 39 languages, as a free on-device speech model for Dictation and Live Talk on the Mac and the iPhone, listed right after Enconvo Cloud Fast in Dictation Models.
+- Fixed the on-device Whisper models on the Mac leaving out the last words of what you said, or all of it, when you speak quietly or away from the microphone.
+- Added your free Enconvo Cloud Fast dictation time to Settings: Dictation shows what's left today, Dictation History shows today's and this month's time beside your plan's allowance, and the Dynamic Island says when it runs low.
+- Changed Dictation so a dictation under way still finishes when your free Cloud Fast time runs out: an on-device model, which you choose in Dictation Models or leave on Automatic, transcribes the rest, and the next dictations use it until Cloud Fast is back.
+- Changed Dictation to keep the recording when no on-device model can transcribe it, in Dictation History or as a file, while the Dynamic Island offers a model to download and transcribe it with.
+- Changed Voice Command and the Smart Bar so a command cut off by the free limit never runs half-heard, waiting in the island with Copy and Run anyway, and the Chat Window's and the PopBar's mic keep cut-off words in the box unsent.
+- Added prompts for each app to Draft: Discord, Slack, Telegram, WeChat, WhatsApp, Messages, Microsoft Teams, Lark, LINE and Signal come with their own, any other app or website can get one, and you switch or edit them from the app's icon in the Draft panel or in Settings › Dictation › Draft.
+- Changed Dictation Draft in the Chat Window to write for the chat on screen and put the draft in the message box, instead of hiding the window and pasting into the app behind it, with a Friend Chat's name and picture on its chip.
+- Fixed follow-up turns in Draft replacing the text with your latest words: what you say next continues the same draft, so spelling a word out fixes only that word and asking to change a part edits only that part.
+- Added Dictation time to Dictation History's Overview, and a Duration view of its chart for each day, week or month.
+- Fixed Dictation in a Google Meet or Zoom call you host sometimes asking to mute another participant or everyone instead of muting your own microphone.
+- Fixed Dictation History breaking a dictation's date and length after every character in a narrow window.
+
+## Live Captioning and Recordings
+
+- Changed Live Captioning's pill, menu and captions to one neutral see-through glass with blur, in the same shade as the Dictation pill, with soft shadows that are no longer cut off and no faint frame around the captions over light content.
+- Changed Live Captioning's captions so parts of one sentence group into joined bubbles, the line still being heard ends in a softly pulsing dot, older lines stay readable instead of turning grey, and lines leave through a smooth fade.
+- Added a Chat alignment to Live Captioning's Speakers settings, which puts speakers left and right in turns like a chat, a Live Dot switch in Text Style, and a click on the pill's sound wave to collapse it to the ball.
+- Fixed Live Captioning's Auto theme staying light over dark windows: it now follows how light the screen is behind the captions, or macOS's appearance when it may not record the screen.
+- Changed the meeting recording bar to the Live Captioning pill design, with discard, the sound level, the time, Live Translation, Transcript, Ask AI, Pause and Save in one pill.
+- Added an expand button to a screen recording's video in Recordings, which plays it over the whole window with the line being said as captions.
+- Added Recordings (Live Captioning) and Recordings (Transcription) to the menu bar's menu, beside Recordings (Meeting / Lecture).
+- Fixed the ✕ on the recording bar of a recording an extension or the API started doing nothing, and the output language button in a recording's Summary panel dropping onto a line of its own.
+
+## Video Conference
+
+- Added Interpret to Video Conference on the Mac, in place of the Captions control: Captions and voice speaks what each person says in your language with a voice of its own, free with an Enconvo account, while Captions only keeps the text as before, and guests in a browser keep captions.
+- Changed a call's Transcript to follow your own Notes, and added Turn off transcript under the Transcript tab, which turns your transcript and AI notes off in one press.
+
+## Chat Window and Smart Bar
+
+- Changed the chat list to show only what's in use: chats that wait on you or run, then your pinned Projects, then Pinned with Quick access's pages, then Recent, with a Chats list group in Customize sidebar.
+- Changed Recent to one list of all your chats, newest first, with no day groups or Show more, a Project's chat marked with its Project's icon, and a filter on its header for which kinds it lists.
+- Added ⌘B to hide or show the chat list, remembered after a relaunch, and with it hidden a new chat shows the chats waiting on you or offers to continue your last chat.
+- Changed the chat list for people who already had Projects to start with their three most recent ones pinned.
+- Added ⌥⌘N to start a Temporary chat in the Chat Window and the Smart Bar, and a Temporary chat button in the Smart Bar's input row.
+- Changed the Temporary chat notice in the Smart Bar, the App Sidebar and the Dynamic Island so its × hides the notice for good, while the chat stays Temporary.
+- Fixed the Smart Bar's Input Only and Input and Toolbar layouts not shrinking back after they grew, losing their rounded corners, sitting the icon and text above the middle, and the dashed Temporary chat edge missing the rounded bottom corners.
+- Added Settings pages to the Chat Window sidebar: pin any Settings page, such as MCP Servers or Dictation History, from the sidebar's ··· menu or its row in Settings, and it opens in place with a ⌥⌘ shortcut.
+- Changed a new chat's Slides, Doc, Design, Motion, Dashboard, Web page, Image and Video starters to a Create menu in the message box's + menu, which now sits in three neat groups.
+- Changed the composer so it no longer turns `**text**` bold as you type, since a sent message dropped it anyway.
+- Changed Enconvo's notices to a glass capsule with a colored round icon for info, success, warning, error, loading and copied.
+- Fixed replies being read aloud in the Dynamic Island, the Smart Bar and the App Sidebar while their speaker button was off: each window's speaker button now alone decides, and the Agent's Automatically Play TTS Audio setting is gone.
+- Fixed the Chat Window slowing down while a team works in the background.
+- Fixed the chat list in a narrow Chat Window letting the conversation behind it show through in dark mode, and the sidebar rail in a short window pushing the Settings button past the bottom.
+- Fixed the App Sidebar's handle staying where a window had been after it went full screen, and an open Chat Window jumping in front of your app when a screen capture closed.
+
+## Install as App, Spaces and Video Maker Studio
+
+- Added Video Maker Studio, a plugin in the Chat Window's sidebar for making short films: plan the shots, give each a keyframe, animate them with any image and video model, keep the best takes and export the cut, with the Director doing any step for you and asking before it spends points.
+- Added Install as App for dashboards, decks, films, Whiteboards, Sheets, designs and docs, from an Install button beside the name of what you open, each in a window of its own that keeps up with your changes.
+- Added Change Icon to Install as App's sheet, which picks one of the built-in or open source icons or an image file for the app's Dock icon, window and Library tile.
+- Fixed Install as App failing with "The app to install is incomplete." for every page and Space.
+- Fixed an installed page's app and Enconvo showing different saved state, such as a checklist ticked in one but not the other, and a change from an older copy overwriting the newer one.
+- Fixed Install as App's animation showing a faded copy of the Install sheet, and a Space or a Library card opening its window from a blurry, stretched picture.
+- Changed a Space's own window, opened from the Dock or installed as an app, to show its places in a sidebar with Back, Forward and a sidebar button, as the Chat Window does, and any other Space or installed page to show its name centered in the title bar.
+- Added ⌘[ and ⌘] to go back and forward in the Chat Window and in a Space's own window, and made them and ⌘B work while you're clicked into a Space's page.
+- Changed the header of a dashboard, deck, film or page you open to fit in one row, with inviting people, the link, Send to a friend, publishing and every download under Share, and View code in ···.
+
+## Email
+
+- Changed Email's Today page to three groups, Urgent, Can wait and Handled, with every urgent item listed newest first and mail due today in Urgent.
+- Changed Email's Today rows to read like the inbox, with the sender's picture, the time with Archive and Got it when you point at the row, the mailbox as a chip, and a deadline tag such as Overdue 1 day when the mail names one.
+- Added a mailbox filter to Email's Today page, beside Search, that shows the mail of the mailboxes you pick and keeps your pick the next time.
+- Changed Mail Triage to read up to 2,000 characters of each new mail and judge where a conversation stands from each message's own words, and Read Them on Today to read only the mail that needs you.
+- Fixed mail marked Urgent or Needs reply in the Email list missing from Today: it now stays under Urgent until you reply or press Got it.
+- Added a Summary language setting to Email, so mail summaries are written in the language you pick while suggested replies stay in the mail's language.
+- Changed Got it on an Email event's page from Today to open the next mail still to do, and sending a reply there to stay on that mail with Next.
+- Fixed links in designed emails, such as newsletters, doing nothing when tapped or clicked in Email on the iPhone and the Mac.
+- Fixed Email in a Workspace other than Personal showing Personal's mailboxes and mail: its window, its installed app and its agents now see only that Workspace's own mailboxes.
+- Fixed Mail Alerts cards for a Workspace other than Personal: View, the Island buttons and the phone's Handled, Snooze and reply now act on that Workspace's mail.
+- Fixed Not important and Never alert for this sender on a Mail Alerts Island card not being saved.
+
+## Automations
+
+- Added Writing in the thread to an Automation's Add to Todos step for Discord: when the agent can't reproduce a report, it asks the poster in the same thread for details, as a draft for you to post or on its own with Post for me, and their answer joins the same Todo.
+- Added a privacy check to Post for me that keeps a question with words that look private, such as a file path, a key or an email address, as a draft for you with the reason, and Stop waiting to a posted question.
+- Added forum channels to the Discord trigger: each post becomes one Todo named as the post is, and the replies in it join that Todo's thread.
+- Fixed the Automations list in Settings, where a long instruction ran over the Sends to and Last run columns on Macs with an older Safari and the column headings sat to the right of their columns.
+
+## Models and Cloud Points
+
+- Changed Claude chats to cache each new message as it is sent, so the next step of an agent's work reads it instead of paying for it again.
+- Fixed long Agent tasks on Claude models sending the whole chat again at full price each time older page reads were trimmed, which made browsing and research tasks cost far more points than they should.
+- Fixed GPT-6.2 Sol and Astra chats sending the whole system prompt at full price on every step, which cuts the input cost of agent chats on these models by about two thirds.
+- Changed long browsing tasks on Claude Haiku 5.5 to keep fewer old pages, so they stay under the size Haiku charges five times more for and cost about half as many points.
+- Fixed Agents reading the same pages again and again, or saying pages did not load, after older page reads were trimmed to save room.
+- Fixed a picture an Agent read from a file making every later step of the chat cost more once that file was changed or deleted.
+- Fixed the Auto model moving a long chat to a cheaper model on Enconvo Cloud even when staying would have cost fewer points.
+- Fixed Enconvo Cloud stopping an agent's task as out of points while the account still had plenty, and the stop card now shows the real balance with Try again.
+- Added Models in use to Settings › AI Model, which lists the features that run on a model of their own, fixes one whose model can't run in one click, and holds Task models as Background tasks.
+- Added reasoning efforts to models of a provider you made from OpenAI or Anthropic, with a Supports reasoning switch in Edit Model, each effort's name and value, your own levels, and the one to start on.
+- Fixed the chat's model menu saying Select Model for a model of an Anthropic-compatible provider whose server lists no display name.
+
+## Account and Billing
+
+- Fixed Top Up and the plans dialog doing nothing when the payment page couldn't be opened: the dialog now says why, keeps the pack or plan you picked, and offers Try again or Sign in.
+- Fixed Manage billing in Settings › Account doing nothing, or failing whenever the Enconvo website couldn't answer: the billing page now comes from Enconvo's own servers, and when it can't open, the button says why with Try again or Sign in.
+- Fixed the Device limit notice's line for a Seat checkout that couldn't be opened showing in English in every language.
+
+## Friend Chat
+
+- Changed a picture you send in a Friend Chat to show itself while it goes, with a ring that fills as it uploads and Stop sending in its middle.
+- Changed Open on a file saved from a Friend Chat that the preview can't show, such as a disk image or an archive, to open it in its own app at once.
+- Fixed Stop sending on a file in a Friend Chat leaving the file stuck at full size with a turning mark in the chat list.
+
+## Arabic
+
+- Added Arabic as an interface language on the Mac, iPhone and Android: choose it in Settings › General › App Language, or it follows your system language.
+- Added a right-to-left layout for Arabic on the Mac, where windows, menus, Settings and the chat pages mirror while code, terminals, diffs and charts keep reading left to right, and Settings offers Relaunch to switch.
+- Added Arabic page layout on the iPhone and Android, where chats and the Mac's pages lay out right to left when the app mirrors.
+
+## Settings and Other Fixes
+
+- Removed Enconvo Cloud from Settings › Devices on the Mac, iPhone and Android for now.
+- Fixed device rows in Settings › Devices opening a device's page only when you clicked its name; a click anywhere on the row now opens it.
+- Fixed Enconvo never finishing starting, with blank Settings pages, on a Mac where the port for the browser connection couldn't be opened: Enconvo now starts without it and connects the browser once the port is free.
+- Fixed Screen Doodle freezing after Save or Insert Image on macOS 26, where the save panel opened hidden behind the frozen screen.
+- Fixed the folded Dynamic Island, such as Result ready, ignoring clicks on a display without a notch when Leave the notch to other apps was on.
+- Fixed a Memory card's Undo in a Workspace other than Personal acting on Personal's Memory.
+
+## Enconvo Keyboard
+
+- Changed Enconvo Keyboard on iOS 26 and later to look like the iPhone's own keyboard, with one key color, no key shadows and lighter letters, in light and dark mode.
+- Added Russian and Ukrainian layouts to Enconvo Keyboard, turned on in Settings › Keyboard › Languages, with ё, ъ, ґ, ї and ’ on a long press, swipe typing, and the next likeliest words above the keys.
+- Changed the language key to go through every layout you have on, with a long press that lists them, and added Language Key to turn it off for a wider space bar and Swipe Space to Switch Language to change layouts with a swipe on the space bar.
+- Added a trackpad to the space bar when Hold Space to Talk is off: hold the space bar, then move your finger to place the cursor anywhere, across lines too.
+- Changed Hold Space to Talk to a cleaner panel, with your words at the top, a sound wave in the middle, and Cancel and the field's own Return on the space row, so letting go on Return inserts your words and searches or sends.
+- Added hands-free dictation to Hold Space to Talk: slide up while holding to keep listening after you let go, then tap ✓ to insert or ✕ to cancel.
+- Changed Voice Input from the keyboard's toolbar to show a red stop button where you tapped it, without the speech model's name on the space bar.
+- Changed Translate in Enconvo Keyboard to keep up while you type instead of waiting for a pause, and an edit retranslates only the sentence you changed.
+- Changed the Emoji panel to scroll through every category in one list, with Recent first and the category bar following along.
+- Added a 123 Key setting that opens either the number pad or a Numbers & Symbols page laid out like the iPhone keyboard's own, and Key Hints to hide the small digits and symbols above the letters.
+- Added a Show Hide Keyboard Button switch to Customize Toolbar, which a long press on the toolbar now opens, and changed the Toolbox button to a four-square grid.
+- Changed the return key to show a magnifying glass in search fields on the English, Russian and Ukrainian keyboards.
+- Fixed Enconvo Keyboard coming up with tiny keys in search fields such as Settings' and the App Store's: the toolbar now steps aside there so the keys keep their full size.
+
+## iPhone and Android
+
+- Added the Project designs to the iPhone and Android apps: a Project opens its own chat, whose title menu lists its other chats and Todos, a Todo with tasks opens its own page with the tasks grouped by what needs you, what runs and what to review, and Today shows the first waiting question as a card you answer in place.
+- Removed the Board tab from a Project's page on the iPhone and Android: a Todo's tasks show on that Todo's page, where on Android a long press on a task opens its details, such as Merge and its pull request.
+- Changed a Project's chat on the iPhone and Android to manage the team's work inside the chat, as the Mac does, with a plan's Drop, Change plan and Start on its card in the Lead's message and Pause and Stop plan once it runs.
+- Changed tapping a Team member in a phone chat to open its work in a sheet over the chat, with Stop while it works, and Android to show a running Team plan only once, in the chat's tasks card.
+- Added a Teamwork run's points to its Live Activity on the iPhone's Lock Screen, beside the time it has run.
+- Added what Dictation does on the iPhone and Android when your free Cloud Fast time runs out: the words already heard stay, an on-device model, TheWhisper on the iPhone or Parakeet TDT V3 on Android, transcribes the rest, and the next dictations use it until Cloud Fast is back.
+- Added Saved recordings to Settings › Dictation on the iPhone and Android, which keeps each recording no on-device model could transcribe, Enconvo Keyboard's included on the iPhone, and on Android transcribes it with Cloud Fast once your time is back.
+- Added Enconvo to Android's digital assistant apps: pick it in Settings, then hold the power button or use your phone's assistant gesture to start a voice chat or hang one up.
+- Changed the iPhone and Android apps so a message you send right after opening the app goes straight to your computer while the app connects, and one sent to a computer that turns out to be offline waits in the outbox instead of coming back with an error.
+- Changed the iPhone and Android apps to reach your computer about a second sooner when the first try doesn't get through, and the Android app about half a second sooner when you open it.
+- Fixed the Android app staying offline after Wi-Fi came back when it had started with no working connection, and the iPhone app now tries again the moment Wi-Fi joins.
+- Fixed iPhone chats that never finished loading and Team member chats on Android opening blank: they now say why and offer Retry.
+- Fixed the iPhone app's question card in a Project's chat showing only its answer box while the team's plan ran below it.
+- Fixed the iPhone and Android apps showing the primary computer's menus and cards, the Runs on menu and a chat's Permissions modes in English, and on the iPhone the Calls list, the call button's menu and the Add Model sheet.
+- Fixed the Side Panel's Files on iPhone not scrolling, and a thin scroll bar from the background tasks list staying in the middle of the iPhone chat after a side panel closed.
+- Fixed Change plan, Edit and Skills on Android leaving the keyboard down when you had put it away with Back.
+- Changed Settings › Connections on the Mac to show the iPhone and Android download QR codes only after you press Open TestFlight, Google Play or Download APK, so the pairing code is the only code on the page.
+
+---
+
 # Enconvo 2.5.18 Changelog (2026-11-25)
 
 Thanks for all the feedback during the beta. This release brings Teamwork, where a Project's team of agents splits your request and works on it together, adds Todos for everything you mean to do, makes Dictation on Enconvo Cloud free of points, turns Screen Doodle into a full screen capture with recording, sorts your mail and alerts you with Mail Triage, lists every device on your account in Settings › Devices, and gives the phones a tab bar. Update the iPhone app to 1.2.17 and the Android app to 1.4.27 to try the phone changes.
