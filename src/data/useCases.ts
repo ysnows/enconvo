@@ -19,13 +19,13 @@ export interface UseCase {
 
 export const useCases: UseCase[] = [
   {
-    slug: 'install-as-app-email',
-    title: 'Install as App: turn a Space into a Mac app',
+    slug: 'install-as-app',
+    title: 'Install as App: turn anything you make into a Mac app',
     description:
-      'Right-click a Space’s icon in the Chat Window and choose Install as App: it lands in your Dock and opens in a window of its own, like any other Mac app. This film installs the Email Space.',
-    youtubeId: 'j4XnwwpVVOk',
+      'Anything you make in Enconvo can become an app of its own: install a page you made in chat with an icon you pick, or a Space from the Chat Window, and it gets its own Dock icon, ⌘Tab entry and window. On Android, pin the same Space to your home screen.',
+    youtubeId: 'vpwNu0NLVwY',
     category: 'Tutorials',
-    date: '2026-11-29',
+    date: '2026-11-30',
     docsUrl: 'https://docs.enconvo.ai/changelog',
   },
   {
