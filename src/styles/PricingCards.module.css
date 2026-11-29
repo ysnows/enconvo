@@ -64,6 +64,8 @@
 .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 800ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .note { margin: 10px 0 16px; color: #9c9c9d; font-size: 12px; line-height: 18px; text-wrap: pretty; }
+/* Checkout didn't open: the first line of the note, right under the button that was pressed. */
+.fail { display: block; margin-bottom: 4px; color: #f87171; }
 
 /* A lifetime sale (lifetimeSale in lifetime-pricing.ts): the Lifetime card and the heading turn gold. */
 .eyebrowGold { color: #ffc533; }

@@ -1,5 +1,4 @@
 import { I18nText } from '@/i18n/I18nText'
-import { localizePath, type Locale } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import auroraBloom from '@/images/hero-aurora-bloom.webp'
 import styles from '@/styles/Home.module.css'
@@ -10,11 +9,7 @@ import Link from 'next/link'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { AffiliateOffer } from '@/components/AffiliateOffer'
 import { SaleCountdown, saleLastDay } from '@/components/Sale'
-import { trackEvent } from '@/lib/analytics'
-import { LEFT_FOR_CHECKOUT_KEY } from '@/lib/auth-flow'
-import { reportAffiliateDownload } from '@/lib/affiliate-journey'
-import { reportCampaignDownload } from '@/lib/campaign-journey'
-import { trackXDownload } from '@/lib/x-pixel'
+import { startCheckout, type CheckoutPlacement } from '@/lib/plan-checkout'
 import {
   lifetimePrices,
   lifetimeSale,
@@ -55,82 +50,52 @@ function CheckIcon({ className }: CheckIconProps) {
   )
 }
 
-async function startCheckout(
+/**
+ * A plan button's press. The button waits while checkout opens, and tells its card or column
+ * through `onFailed` when it didn't (lib/plan-checkout.ts): false as a press starts, true when
+ * that press came to nothing.
+ */
+function useStartCheckout(
   lookupKey: string,
-  setIsLoading: (loading: boolean) => void,
-  locale: Locale,
-  extra?: Record<string, unknown>,
-  placement: 'plan_card' | 'comparison' = 'plan_card'
+  onFailed?: (failed: boolean) => void,
+  placement?: CheckoutPlacement
 ) {
-  try {
+  const { locale } = useI18n()
+  const [isLoading, setIsLoading] = useState(false)
+  const start = async (extra?: Record<string, unknown>) => {
     setIsLoading(true)
-    if (lookupKey === 'free') {
-      trackEvent('download_click', {
-        arch: 'auto',
-        placement:
-          placement === 'comparison' ? 'pricing_comparison' : 'pricing_free',
-      })
-      reportAffiliateDownload()
-      reportCampaignDownload()
-      trackXDownload()
-      window.location.href = 'https://api.enconvo.com/app/download'
-      return
-    }
-
-    // Loaded on demand, like SiteNav's: the client stays out of the homepage's first load.
-    const { supabase } = await import('@/lib/supabase')
-    const {
-      data: { session },
-    } = await supabase.auth.getSession()
-    trackEvent('begin_checkout', {
-      plan: lookupKey,
-      placement,
-      signed_in: Boolean(session),
-      ...(extra?.ownCode ? { own_code: true } : {}),
-    })
-
-    if (!session) {
-      const returnUrl = `/pricing?plan=${lookupKey}${
-        extra?.ownCode ? '&code=own' : ''
-      }`
-      // A new purchase: signed in, it goes on to checkout (components/ResumeCheckout).
-      try {
-        sessionStorage.removeItem(LEFT_FOR_CHECKOUT_KEY)
-      } catch {}
-      window.location.href = localizePath(
-        `/login?returnUrl=${encodeURIComponent(returnUrl)}`,
-        locale
-      )
-      return
-    }
-
-    const response = await fetch('/api/subscription/checkout_sessions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        lookupKey,
-        locale,
-        email: session.user.email,
-        ...extra,
-      }),
-    })
-
-    if (response.status === 200) {
-      const data = await response.json()
-      if (data.url) {
-        window.location.href = data.url
-      }
-    } else {
-      const error = await response.json()
-      console.error('Payment error:', error)
-    }
-  } catch (error) {
-    console.error('Error initiating checkout:', error)
-  } finally {
+    onFailed?.(false)
+    const leaving = await startCheckout(lookupKey, locale, extra, placement)
+    if (!leaving) onFailed?.(true)
     setIsLoading(false)
   }
+  return { isLoading, start }
+}
+
+/**
+ * Whether the last checkout started from a card or a column didn't open. It is about the plan
+ * the button offered when it was pressed: the line goes for good once the card shows another
+ * tier or billing period, and an answer that comes in after that shows nothing.
+ */
+function useCheckoutFailed(lookupKey: string) {
+  const [failedKey, setFailedKey] = useState<string | null>(null)
+  useEffect(() => setFailedKey(null), [lookupKey])
+  const setFailed = (failed: boolean) => setFailedKey(failed ? lookupKey : null)
+  return [failedKey === lookupKey, setFailed] as const
+}
+
+/**
+ * Says that checkout didn't open, at the head of the note under the button that was pressed.
+ * The button is the way to try again: it keeps the tier, the period and the seats. It sits in
+ * the note because the button and the note are rows the cards and the columns share.
+ */
+function CheckoutFailed({ className }: { className: string }) {
+  const { t } = useI18n()
+  return (
+    <span role="alert" className={className}>
+      {t('Could not open checkout. Please try again.')}
+    </span>
+  )
 }
 
 interface Renewal {
@@ -166,8 +131,14 @@ function RenewalTerms({
   period,
   compact = false,
   className,
+  before,
   after,
-}: Renewal & { compact?: boolean; className: string; after?: ReactNode }) {
+}: Renewal & {
+  compact?: boolean
+  className: string
+  before?: ReactNode
+  after?: ReactNode
+}) {
   const { t } = useI18n()
   const values = { p0: amount }
   const text = compact
@@ -185,6 +156,7 @@ function RenewalTerms({
       )
   return (
     <p className={className}>
+      {before}
       {text}
       {after}
     </p>
@@ -588,31 +560,58 @@ function AccessTag({ access }: { access: Access }) {
   )
 }
 
-function PlanCheckoutButton({
+/** A plan column's last two rows: its button, and the note under it. */
+function PlanCheckout({
   lookupKey,
   label,
   planName,
   featured,
+  renewal,
 }: {
   lookupKey: string
   label: string
   planName: string
   featured?: boolean
+  /** A Cloud plan's renewal; without it the note is a one-time purchase's, or Free's. */
+  renewal?: Renewal
 }) {
-  const { t, locale } = useI18n()
-  const [isLoading, setIsLoading] = useState(false)
+  const { t } = useI18n()
+  const [failed, setFailed] = useCheckoutFailed(lookupKey)
+  const { isLoading, start } = useStartCheckout(
+    lookupKey,
+    setFailed,
+    'comparison'
+  )
+  const failure = failed && <CheckoutFailed className={compare.planFail} />
   return (
-    <button
-      type="button"
-      className={clsx(compare.planCta, featured && compare.planCtaFeatured)}
-      disabled={isLoading}
-      aria-label={t('{p0} — {p1}', { p0: t(label), p1: t(planName) })}
-      onClick={() =>
-        startCheckout(lookupKey, setIsLoading, locale, undefined, 'comparison')
-      }
-    >
-      {isLoading ? <span className={cards.spinner} /> : t(label)}
-    </button>
+    <>
+      <button
+        type="button"
+        className={clsx(compare.planCta, featured && compare.planCtaFeatured)}
+        disabled={isLoading}
+        aria-label={t('{p0} — {p1}', { p0: t(label), p1: t(planName) })}
+        onClick={() => start()}
+      >
+        {isLoading ? <span className={cards.spinner} /> : t(label)}
+      </button>
+      {renewal ? (
+        <RenewalTerms
+          compact
+          {...renewal}
+          className={compare.planNote}
+          before={failure}
+        />
+      ) : (
+        <p className={compare.planNote}>
+          {failure}
+          {t(
+            planName === 'Free'
+              ? 'No card needed'
+              : 'One-time payment. Never renews.'
+          )}
+        </p>
+      )}
+    </>
   )
 }
 
@@ -841,15 +840,20 @@ function PlanComparison({
                       {t(planUnit(plan, isAnnual))}
                     </p>
                     {plan.name === 'Teams' ? (
-                      <a
-                        href="#pricing-teams"
-                        className={compare.planCta}
-                        onClick={onChooseTeams}
-                      >
-                        {t('Choose seats')}
-                      </a>
+                      <>
+                        <a
+                          href="#pricing-teams"
+                          className={compare.planCta}
+                          onClick={onChooseTeams}
+                        >
+                          {t('Choose seats')}
+                        </a>
+                        <p className={compare.planNote}>
+                          {t('One-time payment. Never renews.')}
+                        </p>
+                      </>
                     ) : (
-                      <PlanCheckoutButton
+                      <PlanCheckout
                         lookupKey={
                           tier
                             ? isAnnual
@@ -866,25 +870,15 @@ function PlanComparison({
                         }
                         planName={plan.name}
                         featured={plan.featured}
-                      />
-                    )}
-                    {tier ? (
-                      <RenewalTerms
-                        compact
-                        amount={
-                          isAnnual ? tier.annual.price : tier.monthly.price
+                        renewal={
+                          tier && {
+                            amount: isAnnual
+                              ? tier.annual.price
+                              : tier.monthly.price,
+                            period: isAnnual ? 'year' : 'month',
+                          }
                         }
-                        period={isAnnual ? 'year' : 'month'}
-                        className={compare.planNote}
                       />
-                    ) : (
-                      <p className={compare.planNote}>
-                        {t(
-                          plan.name === 'Free'
-                            ? 'No card needed'
-                            : 'One-time payment. Never renews.'
-                        )}
-                      </p>
                     )}
                   </div>
                 )
@@ -1320,20 +1314,23 @@ function TierSwitch<Tier extends string>({
 function CardButton({
   lookupKey,
   extra,
+  onFailed,
   children,
 }: {
   lookupKey: string
   extra?: Record<string, unknown>
+  /** Free's download has nothing to fail, so its card passes none. */
+  onFailed?: (failed: boolean) => void
   children: ReactNode
 }) {
-  const { t, locale } = useI18n()
-  const [isLoading, setIsLoading] = useState(false)
+  const { t } = useI18n()
+  const { isLoading, start } = useStartCheckout(lookupKey, onFailed)
   return (
     <button
       type="button"
       className={cards.cta}
       disabled={isLoading}
-      onClick={() => startCheckout(lookupKey, setIsLoading, locale, extra)}
+      onClick={() => start(extra)}
     >
       {isLoading ? (
         <>
@@ -1355,12 +1352,14 @@ function CardButton({
 function OtherCodeButton({
   lookupKey,
   extra,
+  onFailed,
 }: {
   lookupKey: string
   extra?: Record<string, unknown>
+  onFailed: (failed: boolean) => void
 }) {
-  const { t, locale } = useI18n()
-  const [isLoading, setIsLoading] = useState(false)
+  const { t } = useI18n()
+  const { isLoading, start } = useStartCheckout(lookupKey, onFailed)
   return (
     <>
       {' '}
@@ -1368,12 +1367,7 @@ function OtherCodeButton({
         type="button"
         className={cards.otherCode}
         disabled={isLoading}
-        onClick={() =>
-          startCheckout(lookupKey, setIsLoading, locale, {
-            ...extra,
-            ownCode: true,
-          })
-        }
+        onClick={() => start({ ...extra, ownCode: true })}
       >
         {isLoading ? t('Going to checkout...') : t('Use another code instead')}
       </button>
@@ -1540,6 +1534,8 @@ function LicenseCard({
 }) {
   const { t } = useI18n()
   const [seats, setSeats] = useState(TEAMS_MIN_SEATS)
+  const lookupKey = tier.toLowerCase()
+  const [checkoutFailed, setCheckoutFailed] = useCheckoutFailed(lookupKey)
   const prices = lifetimePrices(now)
   const isTeams = tier === 'Teams'
   const listCents = isTeams
@@ -1612,20 +1608,23 @@ function LicenseCard({
         )}
       </div>
       <CardButton
-        lookupKey={tier.toLowerCase()}
+        lookupKey={lookupKey}
         extra={isTeams ? { seats } : undefined}
+        onFailed={setCheckoutFailed}
       >
         {t(LICENSE_CTA[tier])}
         <ArrowIcon />
       </CardButton>
       <p className={cards.note}>
+        {checkoutFailed && <CheckoutFailed className={cards.fail} />}
         {onSale && `${t('Discount applied at checkout.')} `}
         {t('One-time payment. Never renews.')}
         {isTeams && ` ${t('30-day money back guarantee.')}`}
         {onSale && (
           <OtherCodeButton
-            lookupKey={tier.toLowerCase()}
+            lookupKey={lookupKey}
             extra={isTeams ? { seats } : undefined}
+            onFailed={setCheckoutFailed}
           />
         )}
       </p>
@@ -1710,6 +1709,7 @@ function CloudCard({
   const tier = CLOUD_TIERS.find((item) => item.name === name) ?? CLOUD_TIERS[0]
   const isAnnual = billing === 'annual'
   const lookupKey = isAnnual ? tier.annual.lookupKey : tier.monthly.lookupKey
+  const [checkoutFailed, setCheckoutFailed] = useCheckoutFailed(lookupKey)
   const listPrice = isAnnual ? tier.annual.price : tier.monthly.price
   const firstCents = sale
     ? Math.round((dollarCents(listPrice) * (100 - sale.percentOff)) / 100)
@@ -1780,7 +1780,7 @@ function CloudCard({
         </span>
         <BillingSwitch billing={billing} onBilling={onBilling} />
       </div>
-      <CardButton lookupKey={lookupKey}>
+      <CardButton lookupKey={lookupKey} onFailed={setCheckoutFailed}>
         {t('Subscribe to {p0}', { p0: t(tier.name) })}
         <ArrowIcon />
       </CardButton>
@@ -1788,7 +1788,15 @@ function CloudCard({
         amount={listPrice}
         period={isAnnual ? 'year' : 'month'}
         className={cards.note}
-        after={sale && <OtherCodeButton lookupKey={lookupKey} />}
+        before={checkoutFailed && <CheckoutFailed className={cards.fail} />}
+        after={
+          sale && (
+            <OtherCodeButton
+              lookupKey={lookupKey}
+              onFailed={setCheckoutFailed}
+            />
+          )
+        }
       />
       <div className={cards.body}>
         <CardRows rows={cloudRows(tier)} />

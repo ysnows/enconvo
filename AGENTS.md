@@ -70,6 +70,13 @@ Stripe integration includes:
 - Billing portal management (`src/pages/api/subscription/billing_portal.ts`). One email can hold
   several Stripe customers; the page opens the one whose subscription is charging
   (`src/lib/billing-customer.ts`), as the API Worker's route for the app does
+- The pricing cards and the comparison table start checkout through `src/lib/plan-checkout.ts`.
+  When checkout doesn't open, the card or column says so at the head of the note under the
+  button that was pressed (`CheckoutFailed` in `src/components/Pricing.tsx`), and the same
+  button tries again with the same tier, period and seats. The line lives in the note because
+  the button and the note are subgrid rows the cards and the columns share. A 401 is not a
+  failure to try again: the page drops the refused session and goes to /login with the plan to
+  come back to
 
 ### Component Structure
 

@@ -44,12 +44,14 @@ function release2512(source) {
   return source.replace(GATE, 'const SHOW_2_5_12_FEATURES = true')
 }
 
-// The card shows one Cloud tier at a time, the plan table all of them.
-async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', released = false } = {}) {
+// The card shows one Cloud tier at a time, the plan table all of them. `failed` is the plan
+// whose checkout didn't open (the state that holds it starts at null).
+async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', released = false, failed = null } = {}) {
   const chosen = new Map([
     ['annual', billing],
     ['Plus', cloud],
     ['Standard', license],
+    [null, failed],
   ])
   const react = {
     ...React,
@@ -63,7 +65,6 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
       I18nText: ({ source, values = {} }) =>
         React.createElement(React.Fragment, null, ...source.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? values[part] : part))),
     },
-    '@/i18n/locale': { localizePath: (path) => path },
     '@/styles/Home.module.css': classes,
     '@/styles/PlanComparison.module.css': classes,
     '@/styles/PricingCards.module.css': classes,
@@ -73,9 +74,9 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
       Button: ({ children, variant: _variant, color: _color, ...props }) => React.createElement('button', props, children),
     },
     '@/components/AffiliateOffer': { AffiliateOffer: () => null },
-    '@/lib/analytics': { trackEvent: () => {} },
-    '@/lib/affiliate-journey': { reportAffiliateDownload: () => {} },
-    '@/lib/campaign-journey': { reportCampaignDownload: () => {} },
+    // No sale runs at the date these render at.
+    '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
+    '@/lib/plan-checkout': { startCheckout: async () => true },
     '@/lib/lifetime-pricing': await load('../src/lib/lifetime-pricing.ts', {}),
   }, released ? release2512 : undefined)
   return renderToStaticMarkup(React.createElement(Pricing, { renderedAt: Date.parse('2026-10-25T00:00:00Z') }))
@@ -193,6 +194,46 @@ test('once 2.5.12 ships, Free pairs one other computer and paid plans pair more'
     )
   )
   assert.ok(html.includes('Host conferences<span class="desc">Guests join from a link.</span>'))
+})
+
+test('a checkout that did not open says so at the head of the note under its button', async () => {
+  const LINE = 'Could not open checkout. Please try again.'
+  assert.ok(!(await renderPricing('annual')).includes(LINE))
+
+  // Annual Plus: its card, and its column in the table. The other plans say nothing.
+  const cloud = await renderPricing('annual', { failed: 'yearly' })
+  assert.ok(
+    cloud.includes(
+      `</button><p class="note"><span role="alert" class="fail">${LINE}</span>Renews automatically at $96/year plus tax until you cancel.`
+    ),
+    'card'
+  )
+  assert.ok(
+    cloud.includes(
+      `Subscribe</button><p class="planNote"><span role="alert" class="planFail">${LINE}</span>Auto-renews at $96/year plus tax.</p>`
+    ),
+    'column'
+  )
+  assert.equal(cloud.split(LINE).length - 1, 2)
+
+  // A license: its card and its column, with the one-time note after the line.
+  const license = await renderPricing('annual', { failed: 'standard' })
+  assert.ok(
+    license.includes(`</button><p class="note"><span role="alert" class="fail">${LINE}</span>One-time payment. Never renews.</p>`),
+    'card'
+  )
+  assert.ok(
+    license.includes(
+      `Buy License</button><p class="planNote"><span role="alert" class="planFail">${LINE}</span>One-time payment. Never renews.</p>`
+    ),
+    'column'
+  )
+  assert.equal(license.split(LINE).length - 1, 2)
+
+  // The card moved on to another tier or period: the line was about the plan it showed before.
+  assert.ok(!(await renderPricing('monthly', { failed: 'yearly' })).includes(LINE))
+  assert.ok(!(await renderPricing('annual', { cloud: 'Pro', failed: 'yearly' })).includes(`class="fail"`))
+  assert.ok(!(await renderPricing('annual', { license: 'Premium', failed: 'standard' })).includes(`class="fail"`))
 })
 
 test('the license card follows its tier, and Teams shows its seat price', async () => {
