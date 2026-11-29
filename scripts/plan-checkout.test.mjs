@@ -42,7 +42,7 @@ async function page({ session = SESSION, answer = json(200, { url: CHECKOUT_URL 
   const mocks = {
     '@/i18n/locale': { localizePath: (path, locale) => (locale === 'en' ? path : `/${locale}${path}`) },
     '@/lib/analytics': { trackEvent: (name, params) => seen.events.push({ name, ...params }) },
-    '@/lib/auth-flow': { LEFT_FOR_CHECKOUT_KEY: 'left-for-checkout' },
+    '@/lib/auth-flow': { ...(await authFlow()), LEFT_FOR_CHECKOUT_KEY: 'left-for-checkout' },
     '@/lib/affiliate-journey': { reportAffiliateDownload: () => seen.downloads.push('affiliate') },
     '@/lib/campaign-journey': { reportCampaignDownload: () => seen.downloads.push('campaign') },
     '@/lib/x-pixel': { trackXDownload: () => seen.downloads.push('x') },
@@ -80,6 +80,15 @@ async function page({ session = SESSION, answer = json(200, { url: CHECKOUT_URL 
 
 const failures = (seen) => seen.events.filter((event) => event.name === 'checkout_failed')
 
+/** The real sign-in return (src/lib/auth-flow.ts imports nothing): what the sign-in pages read back. */
+async function authFlow() {
+  const source = await readFile(new URL('../src/lib/auth-flow.ts', import.meta.url), 'utf8')
+  const module = { exports: {} }
+  new Function('module', 'exports', ts.transpileModule(source, { compilerOptions }).outputText)(module, module.exports)
+  return module.exports
+}
+const returnOf = async (href) => (await authFlow()).purchaseReturn({ returnUrl: new URL(href, 'https://www.enconvo.com').searchParams.get('returnUrl') })
+
 test('Free goes to the download and asks nobody for a session', async () => {
   for (const [placement, reported] of [
     [undefined, 'pricing_free'],
@@ -107,6 +116,18 @@ test('a signed-out buyer who wants their own code keeps that choice through sign
   const { start, window } = await page({ session: null })
   assert.equal(await start('yearly', 'en', { ownCode: true }), true)
   assert.equal(window.location.href, `/login?returnUrl=${encodeURIComponent('/pricing?plan=yearly&code=own')}`)
+})
+
+test('a signed-out Teams buyer keeps the seats they chose through sign-in', async () => {
+  const { start, window, seen } = await page({ session: null })
+  assert.equal(await start('teams', 'en', { seats: 12 }), true)
+  assert.equal(window.location.href, `/login?returnUrl=${encodeURIComponent('/pricing?plan=teams&seats=12')}`)
+  assert.deepEqual(await returnOf(window.location.href), { plan: 'teams', ownCode: false, seats: 12 })
+  assert.deepEqual(seen.requests, [])
+
+  const own = await page({ session: null })
+  await own.start('teams', 'ja', { seats: 30, ownCode: true })
+  assert.deepEqual(await returnOf(own.window.location.href), { plan: 'teams', ownCode: true, seats: 30 })
 })
 
 test('a signed-in buyer goes on to the checkout the route made', async () => {
@@ -163,6 +184,12 @@ test('a session the server refuses is dropped here, and the buyer signs in again
   assert.equal(window.location.href, `/fr/login?returnUrl=${encodeURIComponent('/pricing?plan=max_yearly&code=own')}`)
   assert.deepEqual(seen.removed, ['left-for-checkout'])
   assert.deepEqual(failures(seen), [{ name: 'checkout_failed', plan: 'max_yearly', placement: 'plan_card', status: 401 }])
+})
+
+test('a refused session keeps the Teams seats for the sign-in that follows', async () => {
+  const { start, window } = await page({ answer: json(401, { error: 'Invalid token' }) })
+  assert.equal(await start('teams', 'en', { seats: 8 }), true)
+  assert.deepEqual(await returnOf(window.location.href), { plan: 'teams', ownCode: false, seats: 8 })
 })
 
 test('a sign-out that fails still takes the buyer to sign in', async () => {

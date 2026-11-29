@@ -25,6 +25,7 @@ export function useResumeCheckout(
   const started = useRef(false)
   const plan = purchase?.plan
   const ownCode = purchase?.ownCode ?? false
+  const seats = purchase?.seats
 
   const go = useCallback(async () => {
     if (!plan) return
@@ -39,6 +40,8 @@ export function useResumeCheckout(
           locale,
           endorsely_referral: (window as { endorsely_referral?: unknown })
             .endorsely_referral,
+          // The Teams seats chosen on Pricing; the route reads them for that license only.
+          ...(seats ? { seats } : {}),
           // The buyer chose "Use another code instead" (Pricing.tsx).
           ...(ownCode ? { ownCode: true } : {}),
         }),
@@ -54,7 +57,7 @@ export function useResumeCheckout(
       console.error('Checkout did not open:', error)
     }
     setState('failed')
-  }, [plan, ownCode, locale])
+  }, [plan, ownCode, seats, locale])
 
   useEffect(() => {
     // Signed out (Log out on the page): the next sign-in starts checkout again.

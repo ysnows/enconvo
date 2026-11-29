@@ -2,7 +2,7 @@
 
 import { localizePath, type Locale } from '@/i18n/locale'
 import { trackEvent } from '@/lib/analytics'
-import { LEFT_FOR_CHECKOUT_KEY } from '@/lib/auth-flow'
+import { LEFT_FOR_CHECKOUT_KEY, purchaseReturnUrl } from '@/lib/auth-flow'
 import { reportAffiliateDownload } from '@/lib/affiliate-journey'
 import { reportCampaignDownload } from '@/lib/campaign-journey'
 import { trackXDownload } from '@/lib/x-pixel'
@@ -50,9 +50,11 @@ export async function startCheckout(
     })
 
     const signIn = () => {
-      const returnUrl = `/pricing?plan=${lookupKey}${
-        extra?.ownCode ? '&code=own' : ''
-      }`
+      // The Teams seats go along, or checkout would open for the license's first five.
+      const returnUrl = purchaseReturnUrl(lookupKey, {
+        seats: extra?.seats,
+        ownCode: extra?.ownCode,
+      })
       // A new purchase: signed in, it goes on to checkout (components/ResumeCheckout).
       try {
         sessionStorage.removeItem(LEFT_FOR_CHECKOUT_KEY)

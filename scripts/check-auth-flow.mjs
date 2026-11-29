@@ -6,12 +6,41 @@ const require = createRequire(import.meta.url)
 const source = await readFile(new URL('../src/lib/auth-flow.ts', import.meta.url), 'utf8')
 const module = { exports: {} }
 new Function('module', 'exports', ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(module, module.exports)
-const { authFlowHref, oauthCallbackUrl, affiliateReturnPath, emailLinkDestination, purchaseReturn, nativeCodeChallenge } = module.exports
+const { authFlowHref, oauthCallbackUrl, affiliateReturnPath, emailLinkDestination, purchaseReturn, purchaseReturnUrl, nativeCodeChallenge } = module.exports
 // Pricing sends a signed-out buyer to sign in with the plan to buy; signed in, they go on to its checkout.
 assert.deepEqual(purchaseReturn({ returnUrl: '/pricing?plan=standard' }), { plan: 'standard', ownCode: false })
 assert.deepEqual(purchaseReturn({ returnUrl: ['/pricing?plan=cloud_plus_yearly&code=own'] }), { plan: 'cloud_plus_yearly', ownCode: true })
 for (const returnUrl of [undefined, '/', '/pricing', '/pricing?plan=', '/pricing?plan=a%2Fb', '/account?plan=standard', '//pricing?plan=standard', 'https://evil.example/pricing?plan=standard'])
   assert.equal(purchaseReturn({ returnUrl }), null, String(returnUrl))
+// A Teams buyer's seats come back with the plan, or checkout would open for the first five.
+assert.equal(purchaseReturnUrl('standard'), '/pricing?plan=standard')
+assert.equal(purchaseReturnUrl('yearly', { ownCode: true }), '/pricing?plan=yearly&code=own')
+assert.equal(purchaseReturnUrl('teams', { seats: 12 }), '/pricing?plan=teams&seats=12')
+assert.equal(purchaseReturnUrl('teams', { seats: 12, ownCode: true }), '/pricing?plan=teams&seats=12&code=own')
+for (const seats of [undefined, null, 0, -3, 1.5, NaN, Infinity, '12', {}]) assert.equal(purchaseReturnUrl('teams', { seats }), '/pricing?plan=teams', String(seats))
+assert.deepEqual(purchaseReturn({ returnUrl: '/pricing?plan=teams&seats=12' }), { plan: 'teams', ownCode: false, seats: 12 })
+assert.deepEqual(purchaseReturn({ returnUrl: purchaseReturnUrl('teams', { seats: 500, ownCode: true }) }), { plan: 'teams', ownCode: true, seats: 500 })
+for (const seats of ['', '0', '-3', '1.5', '07', '12abc', '1e3', '12345', ' 12', '１２'])
+  assert.deepEqual(purchaseReturn({ returnUrl: `/pricing?plan=teams&seats=${encodeURIComponent(seats)}` }), { plan: 'teams', ownCode: false }, JSON.stringify(seats))
+// Every way back from sign-in keeps them: the sign-in pages' links, Google's callback, the email link.
+const teamsReturn = purchaseReturnUrl('teams', { seats: 12, ownCode: true })
+for (const path of ['/login', '/register'])
+  assert.deepEqual(purchaseReturn({ returnUrl: new URL(authFlowHref(path, { returnUrl: teamsReturn }), 'https://www.enconvo.com').searchParams.get('returnUrl') }), { plan: 'teams', ownCode: true, seats: 12 })
+assert.deepEqual(purchaseReturn({ returnUrl: new URL(oauthCallbackUrl('https://www.enconvo.com', { returnUrl: teamsReturn }, 'en')).searchParams.get('returnUrl') }), { plan: 'teams', ownCode: true, seats: 12 })
+{
+  const redirect = `https://www.enconvo.com${authFlowHref('/login', { returnUrl: teamsReturn, language: 'de' })}`
+  const landed = new URL(emailLinkDestination(`?token_hash=t&type=signup&redirect_to=${encodeURIComponent(redirect)}`, 'https://www.enconvo.com'), 'https://www.enconvo.com')
+  assert.equal(landed.pathname, '/login')
+  assert.deepEqual(purchaseReturn({ returnUrl: landed.searchParams.get('returnUrl') }), { plan: 'teams', ownCode: true, seats: 12 })
+  // Pasted from the email's text, the redirect arrives unescaped: the return's own seats and
+  // code land in the sign-in page's query, beside a return that has lost them.
+  const pasted = new URL(emailLinkDestination(`?token_hash=t&type=signup&redirect_to=${redirect}`, 'https://www.enconvo.com'), 'https://www.enconvo.com')
+  assert.equal(pasted.searchParams.get('returnUrl'), '/pricing?plan=teams')
+  assert.deepEqual(purchaseReturn(Object.fromEntries(pasted.searchParams)), { plan: 'teams', ownCode: true, seats: 12 })
+  // The return's own values win over the page's.
+  assert.deepEqual(purchaseReturn({ returnUrl: '/pricing?plan=teams&seats=7', seats: '9', code: 'own' }), { plan: 'teams', ownCode: true, seats: 7 })
+  assert.deepEqual(purchaseReturn({ returnUrl: '/pricing?plan=standard', seats: ['x'], code: 'abc123' }), { plan: 'standard', ownCode: false })
+}
 const query = { from: 'app', source: 'companion', handoff: 'a+b&c', language: 'zh-CN', returnUrl: '/account?a=b', access_token: 'secret', irrelevant: 'omit' }
 for (const path of ['/login', '/register', '/reset_password_send']) {
   const url = new URL(authFlowHref(path, query), 'https://enconvo.com')

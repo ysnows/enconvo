@@ -77,6 +77,10 @@ Stripe integration includes:
   the button and the note are subgrid rows the cards and the columns share. A 401 is not a
   failure to try again: the page drops the refused session and goes to /login with the plan to
   come back to
+- A buyer who has to sign in first comes back to the same purchase: `purchaseReturnUrl`
+  (`src/lib/auth-flow.ts`) writes the plan, the Teams seats and the own-code choice into the
+  sign-in `returnUrl`, and `ResumeCheckout` opens checkout with them once signed in. Add a
+  choice Pricing sends to checkout there too, or sign-in drops it
 
 ### Component Structure
 

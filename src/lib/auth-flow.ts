@@ -13,12 +13,30 @@ export function affiliateReturnPath(query: AuthQuery): string | null {
 export interface PurchaseReturn {
   plan: string
   ownCode: boolean
+  /** The seats chosen for a Teams license, in all. Absent when the buyer chose none. */
+  seats?: number
+}
+
+/**
+ * Where Pricing sends a buyer to come back to once signed in:
+ * `/pricing?plan=<key>[&seats=<n>][&code=own]` (lib/plan-checkout.ts). `purchaseReturn` reads it.
+ */
+export function purchaseReturnUrl(
+  plan: string,
+  { seats, ownCode }: { seats?: unknown; ownCode?: unknown } = {}
+) {
+  const params = new URLSearchParams({ plan })
+  if (typeof seats === 'number' && Number.isInteger(seats) && seats > 0)
+    params.set('seats', String(seats))
+  if (ownCode) params.set('code', 'own')
+  return `/pricing?${params}`
 }
 
 /**
  * The purchase a sign-in was started for: Pricing sends a signed-out buyer to sign in with
- * `returnUrl=/pricing?plan=<key>[&code=own]` (components/Pricing.tsx). There is no /pricing page;
- * once signed in, the buyer goes on to that plan's checkout (components/ResumeCheckout.tsx).
+ * `returnUrl=` a `purchaseReturnUrl`. There is no /pricing page; once signed in, the buyer goes
+ * on to that plan's checkout (components/ResumeCheckout.tsx). The seats are only read as a whole
+ * number: the checkout route holds them to what a Teams license allows.
  */
 export function purchaseReturn(query: AuthQuery): PurchaseReturn | null {
   const path = value(query.returnUrl)
@@ -26,7 +44,15 @@ export function purchaseReturn(query: AuthQuery): PurchaseReturn | null {
   const params = new URLSearchParams(path.slice('/pricing?'.length))
   const plan = params.get('plan')
   if (!plan || !/^[\w-]+$/.test(plan)) return null
-  return { plan, ownCode: params.get('code') === 'own' }
+  // A confirmation link pasted from an email's text arrives with the return's own query split
+  // into the page's (emailLinkDestination): the page's `seats` and `code` are then the return's.
+  const seats = params.get('seats') ?? value(query.seats)
+  const code = params.get('code') ?? value(query.code)
+  return {
+    plan,
+    ownCode: code === 'own',
+    ...(seats && /^[1-9]\d{0,3}$/.test(seats) ? { seats: Number(seats) } : {}),
+  }
 }
 
 /**
