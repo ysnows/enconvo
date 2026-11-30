@@ -1556,18 +1556,20 @@ function scheduledCents(time, code) {
   )
 }
 
-test('License prices step up on schedule and KENMOO2026 stays 40% off until it ends', () => {
+test('License prices step up on 1 Nov, stay there, and KENMOO2026 stays 40% off until it ends', () => {
   assert.deepEqual(scheduledCents('2026-10-31T23:59:59-07:00'), [4900, 9900, 13900])
   assert.deepEqual(scheduledCents('2026-10-31T23:59:59-07:00', 'kenmoo'), [2940, 5940, 8340])
   assert.deepEqual(scheduledCents('2026-11-01T00:00:00-07:00'), [5900, 11900, 15900])
   assert.deepEqual(scheduledCents('2026-11-01T00:00:00-07:00', 'kenmoo'), [3540, 7140, 9540])
   assert.deepEqual(scheduledCents('2026-12-07T23:59:59-08:00', 'kenmoo'), [3540, 7140, 9540])
-  assert.deepEqual(scheduledCents('2026-12-08T00:00:00-08:00', 'kenmoo'), [6900, 14900, 17900])
+  // The Dec 8 rise was called off: the code ends, the November prices stay.
+  assert.deepEqual(scheduledCents('2026-12-08T00:00:00-08:00', 'kenmoo'), [5900, 11900, 15900])
+  assert.deepEqual(scheduledCents('2027-06-01T00:00:00-07:00'), [5900, 11900, 15900])
   assert.equal(data.isLtdOfferEligible('kenmoo', Date.parse('2026-12-08T00:00:00-08:00')), false)
   for (const [time, seat] of [
     ['2026-10-31T23:59:59-07:00', 2000],
     ['2026-11-01T00:00:00-07:00', 2500],
-    ['2026-12-08T00:00:00-08:00', 3500],
+    ['2026-12-08T00:00:00-08:00', 2500],
   ])
     assert.equal(pricing.lifetimePrices(Date.parse(time)).teams_seat.cents, seat)
   assert.equal(pricing.teamsCents(7, Date.parse('2026-11-01T00:00:00-07:00')), 15900 + 2 * 2500)
@@ -1585,7 +1587,7 @@ test('Black Friday takes 30% off from 20 Nov to 7 Dec for everyone but KenMoo bu
   assert.deepEqual(scheduledCents('2026-11-23T00:00:00-08:00'), [4130, 8330, 11130])
   assert.deepEqual(scheduledCents('2026-11-23T00:00:00-08:00', 'kenmoo'), [3540, 7140, 9540])
   assert.deepEqual(scheduledCents('2026-12-07T23:59:59-08:00'), [4130, 8330, 11130])
-  assert.deepEqual(scheduledCents('2026-12-08T00:00:00-08:00'), [6900, 14900, 17900])
+  assert.deepEqual(scheduledCents('2026-12-08T00:00:00-08:00'), [5900, 11900, 15900])
   for (const sale of pricing.LIFETIME_SALES) assert(sale.percentOff < data.LTD_OFFER.discountPercent)
 })
 

@@ -47,16 +47,8 @@ export const LIFETIME_PRICE_STEPS: {
       teams_seat: { id: 'price_1UNPkdP5mwiRKlICSFv8Kecb', cents: 2500 },
     },
   },
-  {
-    // KENMOO2026 expires at the same instant.
-    from: '2026-12-08T00:00:00-08:00',
-    prices: {
-      standard: { id: 'price_1UNPkYP5mwiRKlICe3uvofoq', cents: 6900 },
-      premium: { id: 'price_1UNPkaP5mwiRKlICEMO0dUXA', cents: 14900 },
-      teams: { id: 'price_1UNPkcP5mwiRKlIC3SPKA0Vi', cents: 17900 },
-      teams_seat: { id: 'price_1UNPkdP5mwiRKlIC1eSSmtnt', cents: 3500 },
-    },
-  },
+  // A Dec 8 step to $69/$149/$179 (seat $35) was called off on 2026-11-30, the user's call:
+  // November's prices stay. Its Stripe prices (price_1UNPkY…, kaP…, kcP…, kdP…1eSS) never sold.
 ]
 
 // The coupon is limited to the lifetime products and stops redeeming at `until`.
@@ -69,7 +61,7 @@ export const LIFETIME_SALES: LifetimeSale[] = [
     campaign: 'black-friday-2026',
     badge: 'Black Friday −{p0}%',
     percentOff: 30,
-    // Started early, on 20 Nov, and ends as the Dec 8 prices take over.
+    // Started early, on 20 Nov, and ends at the end of 7 Dec.
     from: '2026-11-20T00:00:00-08:00',
     until: '2026-12-08T00:00:00-08:00',
   },

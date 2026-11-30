@@ -3,8 +3,9 @@ import { lifetimePrices, lifetimeSale } from '../lib/lifetime-pricing'
 export const LTD_OFFER = {
   path: '/ltd',
   discountPercent: 40,
-  // The community price ends when the new base prices start (lifetime-pricing.ts); the
-  // promotion code expires at the same instant.
+  // The community price ends at the end of 7 Dec, as agreed with KenMoo, and the promotion
+  // code expires at the same instant. The base prices don't rise then: that step was
+  // called off on 2026-11-30 (lifetime-pricing.ts).
   endsAt: '2026-12-08T00:00:00-08:00',
   // Both live in Stripe: the coupon (40% once, license products only) and the
   // promotion code applied at checkout. Checkout refuses a coupon whose percent
