@@ -389,9 +389,11 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
                   : t('Enconvo lifetime licenses')}
               </p>
               <h1 id="offer-title">
-                {t('Your AI assistant')}
-                <br />
-                {t('for Mac.')}
+                {/* The homepage's headline; plain text here, so the offer line stays the only gold. */}
+                <I18nText
+                  source="The {assistant} you were promised."
+                  values={{ assistant: t('assistant') }}
+                />
                 <br />
                 <span>
                   {discounted
