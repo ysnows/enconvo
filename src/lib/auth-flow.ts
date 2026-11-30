@@ -2,6 +2,34 @@ type AuthQuery = Record<string, string | string[] | undefined>
 const value = (entry: string | string[] | undefined) =>
   Array.isArray(entry) ? entry[0] : entry
 
+// Any origin does: a path that stays on it stays on whichever origin serves the page.
+const PATH_BASE = 'https://www.enconvo.com'
+
+/**
+ * `path` when it is a path on this site, else `fallback`. A page that goes on to an address from
+ * its query (`returnUrl`), its fragment or the tab's storage goes through this, so a sign-in never
+ * ends on another site or runs a `javascript:` URL. The path starts with one `/` (`//host` and
+ * `/\host` are other hosts to a browser), has no backslash or control character (browsers drop
+ * tabs and newlines, so `/<tab>/host` turns into `//host`), and resolves to this site's origin.
+ */
+export function safeReturnPath(path: unknown, fallback = '/'): string {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//'))
+    return fallback
+  for (let index = 0; index < path.length; index++) {
+    const code = path.charCodeAt(index)
+    // 0x5c is the backslash.
+    if (code === 0x5c || code < 0x20 || code === 0x7f) return fallback
+  }
+  try {
+    const url = new URL(path, PATH_BASE)
+    // `/.//host` resolves to the path `//host`, which a later step could read as a host.
+    if (url.origin !== PATH_BASE || url.pathname.startsWith('//')) return fallback
+  } catch {
+    return fallback
+  }
+  return path
+}
+
 /** Only the Affiliate portal's own local destinations opt into its sign-in flow. */
 export function affiliateReturnPath(query: AuthQuery): string | null {
   const path = value(query.returnUrl)
@@ -101,8 +129,8 @@ export function oauthCallbackUrl(
   const url = new URL('/auth/callback', origin)
   url.searchParams.set('language', language)
   // A bare path isn't a valid OAuth redirect, so the callback carries a local returnUrl on.
-  const returnUrl = value(query.returnUrl)
-  if (returnUrl?.startsWith('/')) url.searchParams.set('returnUrl', returnUrl)
+  const returnUrl = safeReturnPath(value(query.returnUrl), '')
+  if (returnUrl) url.searchParams.set('returnUrl', returnUrl)
   for (const key of ['from', 'source', 'handoff', ...CHALLENGE_KEYS]) {
     const entry = value(query[key])
     if (entry) url.searchParams.set(key, entry)
@@ -140,5 +168,5 @@ export function emailLinkDestination(search: string, origin: string) {
     if (!EMAIL_LINK_KEYS.has(key) && !target.searchParams.has(key))
       target.searchParams.append(key, value)
   })
-  return `${target.pathname}${target.search}`
+  return safeReturnPath(`${target.pathname}${target.search}`, fallback)
 }

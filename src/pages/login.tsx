@@ -9,7 +9,12 @@ import LoginForm from './components/LoginForm'
 import LoginSuccess from '@/pages/components/LoginSuccess'
 import { LoginAccountChooser } from '@/components/LoginAccountChooser'
 import { NativeRouter } from '@/utils/app/native_router'
-import { affiliateReturnPath, nativeCodeChallenge, purchaseReturn } from '@/lib/auth-flow'
+import {
+  affiliateReturnPath,
+  nativeCodeChallenge,
+  purchaseReturn,
+  safeReturnPath,
+} from '@/lib/auth-flow'
 import { ResumeCheckout, useResumeCheckout } from '@/components/ResumeCheckout'
 import {
   PageCornerActions,
@@ -144,9 +149,12 @@ export default function Login() {
             void router.replace(affiliateDestination)
             return
           }
-          const returnUrl = Array.isArray(router.query.returnUrl)
-            ? router.query.returnUrl[0]
-            : router.query.returnUrl || '/'
+          // Only a path on this site; anything else stays here, signed in.
+          const returnUrl = safeReturnPath(
+            Array.isArray(router.query.returnUrl)
+              ? router.query.returnUrl[0]
+              : router.query.returnUrl
+          )
           // A purchase goes on to checkout from the signed-in state (useResumeCheckout).
           if (returnUrl === '/' || purchaseReturn(router.query)) {
             setLoginState('success')

@@ -108,6 +108,7 @@ test('every sign-in path carries the challenge back to /login', async () => {
   assert.equal(callback.searchParams.get('code_challenge_method'), 'S256')
   // The end of Google's and Apple's sign-in goes back to /login with it.
   const { finishOAuthSignIn } = await loadTs('../src/lib/finish-oauth-sign-in.ts', {
+    '@/lib/auth-flow': authFlow,
     '@/lib/signup-analytics': { recordGoogleSignup() {} },
     '@/lib/email-preferences-client': {
       consumeRegistrationEmailPreference: () => null,

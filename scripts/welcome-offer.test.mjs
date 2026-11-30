@@ -943,6 +943,7 @@ test('a password sign-in from the offer never opens the app; Google returns thro
       '@/i18n/locale': { getLocale: (locale) => locale },
       '@/lib/age-gate': await loadTs('../src/lib/age-gate.ts'),
       '@/lib/finish-oauth-sign-in': await loadTs('../src/lib/finish-oauth-sign-in.ts', {
+        '@/lib/auth-flow': authFlow,
         '@/lib/email-preferences-client': {
           consumeRegistrationEmailPreference: () => null,
           syncCurrentEmailPreference: async () => {},

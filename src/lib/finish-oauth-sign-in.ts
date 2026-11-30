@@ -1,6 +1,7 @@
 import type { NextRouter } from 'next/router'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { recordGoogleSignup } from '@/lib/signup-analytics'
+import { safeReturnPath } from '@/lib/auth-flow'
 import {
   consumeRegistrationEmailPreference,
   syncCurrentEmailPreference,
@@ -47,18 +48,19 @@ export async function finishOAuthSignIn(
   const handoff = Array.isArray(query.handoff)
     ? query.handoff[0]
     : query.handoff
-  const returnUrl = Array.isArray(query.returnUrl)
-    ? query.returnUrl[0]
-    : query.returnUrl
+  // Empty unless it is a path on this site.
+  const returnUrl = safeReturnPath(
+    Array.isArray(query.returnUrl) ? query.returnUrl[0] : query.returnUrl,
+    ''
+  )
   // A page that sent the user to sign in (e.g. /redeem/<code>) gets them back
   // directly; /login only fires SIGNED_IN for a sign-in made on that page. A
   // purchase (/pricing?plan=, which is no page) goes back to /login, which takes
   // a signed-in buyer on to checkout (components/ResumeCheckout).
   if (
     !from &&
-    returnUrl?.startsWith('/') &&
+    returnUrl &&
     returnUrl !== '/' &&
-    !returnUrl.startsWith('//') &&
     !returnUrl.startsWith('/pricing?plan=')
   ) {
     await router.push(returnUrl, undefined, { locale })
@@ -74,7 +76,7 @@ export async function finishOAuthSignIn(
     const entry = Array.isArray(raw) ? raw[0] : raw
     if (entry) params.set(key, entry)
   }
-  if (returnUrl?.startsWith('/')) params.set('returnUrl', returnUrl)
+  if (returnUrl) params.set('returnUrl', returnUrl)
   const qs = params.toString()
   await router.push(qs ? `/login?${qs}` : '/login', undefined, { locale })
 }

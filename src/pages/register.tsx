@@ -8,7 +8,11 @@ import RegisterForm from '@/pages/components/RegisterForm'
 import RegisterSuccess from '@/pages/components/RegisterSuccess'
 import LoginSuccess from '@/pages/components/LoginSuccess'
 import type { AuthChangeEvent, User } from '@supabase/supabase-js'
-import { nativeCodeChallenge, purchaseReturn } from '@/lib/auth-flow'
+import {
+  nativeCodeChallenge,
+  purchaseReturn,
+  safeReturnPath,
+} from '@/lib/auth-flow'
 import { ResumeCheckout, useResumeCheckout } from '@/components/ResumeCheckout'
 
 export default function Register() {
@@ -75,9 +79,12 @@ export default function Register() {
             setTimeout(openAppByItself, 0)
             return
           }
-          const returnUrl = Array.isArray(router.query.returnUrl)
-            ? router.query.returnUrl[0]
-            : router.query.returnUrl || '/'
+          // Only a path on this site; anything else goes home.
+          const returnUrl = safeReturnPath(
+            Array.isArray(router.query.returnUrl)
+              ? router.query.returnUrl[0]
+              : router.query.returnUrl
+          )
           if (purchaseReturn(router.query)) {
             // Goes on to checkout from the signed-in state (useResumeCheckout).
             setUser(session?.user ?? null)

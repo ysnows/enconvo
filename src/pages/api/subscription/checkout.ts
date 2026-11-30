@@ -6,6 +6,30 @@ import Stripe from 'stripe'
 // Initialize Stripe with the secret key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 
+/**
+ * `id` when that Stripe customer is the signed-in account's (its email, or the Supabase id this
+ * route gave it), else null. A stored id that named another account's customer would put their
+ * saved cards in this checkout.
+ */
+async function ownCustomer(
+  id: unknown,
+  user: { id: string; email?: string }
+): Promise<string | null> {
+  if (typeof id !== 'string' || !id) return null
+  let found: Stripe.Customer | Stripe.DeletedCustomer
+  try {
+    found = await stripe.customers.retrieve(id)
+  } catch (error) {
+    if ((error as { code?: string }).code === 'resource_missing') return null
+    throw error
+  }
+  if (found.deleted) return null
+  const { email, metadata } = found as Stripe.Customer
+  const sameEmail =
+    !!user.email && email?.toLowerCase() === user.email.toLowerCase()
+  return sameEmail || metadata?.supabase_id === user.id ? id : null
+}
+
 export default async function handler(req, res) {
   // Only allow POST method
   if (req.method !== 'POST') {
@@ -53,9 +77,9 @@ export default async function handler(req, res) {
       return res.status(500).json({ code: 500, message: 'Error fetching user data' })
     }
     
-    // Get or create Stripe customer
-    let customerId = userData.stripe_customer_id
-    
+    // Get or create Stripe customer: the stored one only when it is this account's.
+    let customerId = await ownCustomer(userData.stripe_customer_id, session.user)
+
     if (!customerId) {
       // Create a new customer in Stripe
       const customer = await stripe.customers.create({

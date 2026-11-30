@@ -200,6 +200,7 @@ for (const locale of locales) {
         '@/lib/finish-oauth-sign-in': await loadTs(
           '../src/lib/finish-oauth-sign-in.ts',
           {
+            '@/lib/auth-flow': await loadTs('../src/lib/auth-flow.ts'),
             '@/lib/email-preferences-client': {
               consumeRegistrationEmailPreference: () => null,
               syncCurrentEmailPreference: async () => {},

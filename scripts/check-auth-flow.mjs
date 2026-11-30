@@ -126,6 +126,44 @@ for (const redirect of ['https://evil.example/login', '//evil.example/login', '/
   assert.equal(emailLinkDestination(`?token_hash=x&type=signup&redirect_to=${encodeURIComponent(redirect)}`, site), '/login')
 assert.equal(emailLinkDestination('?token_hash=x&type=recovery&redirect_to=https%3A%2F%2Fevil.example', site), '/reset_password')
 assert.equal(emailLinkDestination('', site), '/login')
+// Where a sign-in goes next (/login, /register, Google's and Apple's return): a path on this site,
+// never another site or a script.
+{
+  const { safeReturnPath } = module.exports
+  const backslash = String.fromCharCode(92)
+  for (const path of ['/', '/account', '/account?tab=plan#devices', '/redeem/ABCD-EFGH?via=partner', purchaseReturnUrl('teams', { seats: 12, ownCode: true }), '/?offer=fake0offer0token'])
+    assert.equal(safeReturnPath(path), path, path)
+  const outside = [
+    undefined, null, 42, ['/account'], '', 'account', 'https://evil.example', 'HTTPS://evil.example/account',
+    '//evil.example', '///evil.example', `/${backslash}evil.example`, `/${backslash}/evil.example`, `${backslash}${backslash}evil.example`,
+    'javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' /account', 'data:text/html,x', '/.//evil.example', '/a/..//evil.example',
+    ...[0, 9, 10, 13, 127].map((code) => `/${String.fromCharCode(code)}/evil.example`),
+  ]
+  for (const path of outside) assert.equal(safeReturnPath(path), '/', JSON.stringify(path))
+  assert.equal(safeReturnPath('https://evil.example', ''), '')
+  assert.equal(new URL(oauthCallbackUrl(site, { returnUrl: `/${backslash}evil.example` }, 'en')).searchParams.has('returnUrl'), false)
+
+  const finishSource = await readFile(new URL('../src/lib/finish-oauth-sign-in.ts', import.meta.url), 'utf8')
+  const finish = { exports: {} }
+  const finishMocks = {
+    '@/lib/auth-flow': module.exports,
+    '@/lib/signup-analytics': { recordGoogleSignup() {} },
+    '@/lib/email-preferences-client': { consumeRegistrationEmailPreference: () => null, syncCurrentEmailPreference: async () => {}, updateCurrentEmailPreference: async () => {} },
+  }
+  new Function('require', 'module', 'exports', ts.transpileModule(finishSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText)(
+    (name) => finishMocks[name] ?? require(name), finish, finish.exports)
+  const pricing = '/pricing?plan=standard'
+  for (const [returnUrl, landed] of [
+    ['/account?tab=plan', '/account?tab=plan'],
+    [pricing, `/login?${new URLSearchParams({ returnUrl: pricing })}`],
+    ...['https://evil.example', '//evil.example', `/${backslash}evil.example`, 'javascript:alert(1)'].map((path) => [path, '/login']),
+  ]) {
+    const pushes = []
+    const router = { query: {}, push: async (...args) => pushes.push(args) }
+    await finish.exports.finishOAuthSignIn({ auth: {} }, { access_token: 'a', user: { id: 'u' } }, router, 'en', { returnUrl })
+    assert.equal(pushes[0][0], landed, returnUrl)
+  }
+}
 // A sign-up the app opened keeps its hand-off through the email: RegisterForm's emailRedirectTo
 // becomes {{ .RedirectTo }}, which Supabase percent-encodes into the link's redirect_to.
 const appSignup = { from: 'app', source: 'settings', handoff: 'exchange', version: '2.5.11', client_id: 'device' }

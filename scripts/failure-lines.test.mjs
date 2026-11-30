@@ -30,6 +30,14 @@ const catalog = async (locale) =>
   JSON.parse(await readFile(new URL(`../src/i18n/messages/${locale}.json`, import.meta.url), 'utf8'))
 const ja = await catalog('ja')
 const inJapanese = (text) => ja[text] ?? text
+// Where a sign-in page goes next, checked as the pages check it. auth-flow.ts imports nothing.
+const authFlow = { exports: {} }
+new Function(
+  'module',
+  'exports',
+  ts.transpileModule(await readFile(new URL('../src/lib/auth-flow.ts', import.meta.url), 'utf8'), { compilerOptions }).outputText
+)(authFlow, authFlow.exports)
+const { safeReturnPath } = authFlow.exports
 /** Lets what a handler started finish: a timer it set for right after, then its promises. */
 const settle = async () => {
   await new Promise((resolve) => setTimeout(resolve, 5))
@@ -193,7 +201,7 @@ test('/login keeps the line for its signed-in view, from its own button and from
       query: { from: 'app', source: 'settings' },
       mocks: {
         '@/utils/app/native_router': openApp(answer),
-        '@/lib/auth-flow': { purchaseReturn: () => null, affiliateReturnPath: () => null, nativeCodeChallenge: () => undefined },
+        '@/lib/auth-flow': { purchaseReturn: () => null, affiliateReturnPath: () => null, nativeCodeChallenge: () => undefined, safeReturnPath },
         '@/components/ResumeCheckout': { ResumeCheckout: marker('ResumeCheckout'), useResumeCheckout: () => ({ state: 'idle', retry() {} }) },
         '@/pages/components/LoginSuccess': asDefault(Success),
         './components/LoginForm': asDefault(Form),
@@ -231,7 +239,7 @@ test('/register keeps the line for its signed-in view', async () => {
       query: { from: 'app' },
       mocks: {
         '@/utils/app/native_router': openApp(answer),
-        '@/lib/auth-flow': { purchaseReturn: () => null, nativeCodeChallenge: () => undefined },
+        '@/lib/auth-flow': { purchaseReturn: () => null, nativeCodeChallenge: () => undefined, safeReturnPath },
         '@/components/ResumeCheckout': { ResumeCheckout: marker('ResumeCheckout'), useResumeCheckout: () => ({ state: 'idle', retry() {} }) },
         '@/pages/components/LoginSuccess': asDefault(Success),
       },
@@ -260,7 +268,7 @@ test('/register opened by an app stays on its signed-in view and opens the app o
       mocks: {
         // `answer` undefined: a hand-off that never comes back.
         '@/utils/app/native_router': { NativeRouter: { openApp: (...args) => (calls.push(args), answer === undefined ? new Promise(() => {}) : Promise.resolve(answer)) } },
-        '@/lib/auth-flow': { purchaseReturn: () => null, nativeCodeChallenge: () => undefined },
+        '@/lib/auth-flow': { purchaseReturn: () => null, nativeCodeChallenge: () => undefined, safeReturnPath },
         '@/components/ResumeCheckout': { ResumeCheckout: marker('ResumeCheckout'), useResumeCheckout: () => ({ state: 'idle', retry() {} }) },
         '@/pages/components/LoginSuccess': asDefault(Success),
         '@/lib/supabase': {
