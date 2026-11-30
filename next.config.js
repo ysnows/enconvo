@@ -40,6 +40,17 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Every page: only enconvo.com itself may frame it. A page someone else frames can have its buttons
+        // clicked unseen (the device sign-in's Approve, account and billing actions), and a published Site at
+        // <name>.site.enconvo.com counts as the same site, so SameSite cookies don't stop it. The blocks below
+        // come later and so win for their pages, which allow no framing at all.
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        ],
+      },
+      {
         // The email unsubscribe page: no other site may frame its button, its address (which
         // carries the link's token until the page drops it) goes to no other site, and search
         // engines leave it out.
