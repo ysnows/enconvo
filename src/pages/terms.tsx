@@ -12,7 +12,7 @@ import { COMPANY_NAME, COPYRIGHT_NOTICE_EMAIL, DMCA_AGENT } from '@/data/legal'
 import { MINIMUM_AGE } from '@/lib/age-gate'
 
 // An ISO date parses as UTC midnight, so the UTC format below shows this day in every time zone.
-const LAST_UPDATED = '2026-10-31'
+const LAST_UPDATED = '2026-12-02'
 
 export default function Terms() {
   const { t, locale } = useI18n()
@@ -23,7 +23,7 @@ export default function Terms() {
         <title>{t('Enconvo Terms of Use')}</title>
         <meta
           name="description"
-          content={t('Terms of use for the Enconvo macOS application.')}
+          content={t('Terms of use for the Enconvo apps and Enconvo Cloud.')}
         />
         <link
           rel="canonical"
@@ -256,6 +256,21 @@ export default function Terms() {
             )}
           </p>
           <p className="mt-6">{t('This section takes effect on November 14, 2026.')}</p>
+        </div>
+        <div className="mt-16 max-w-2xl">
+          <h2 className="text-2xl font-bold tracking-tight text-gray-900">
+            {t('Friends, calls and conferences')}
+          </h2>
+          <p className="mt-6">
+            {t(
+              'Enconvo lets you message and call people you add as friends, and meet with guests in conferences. There is no tolerance for objectionable content or abusive people: you may not send or show sexual content, harassment, threats, hate, violence, spam or anything illegal, and you may not use these features to bully, impersonate or exploit anyone.'
+            )}
+          </p>
+          <p className="mt-6">
+            {t(
+              "You can block or report anyone from the chat, the person's page or the call. We review reports within 24 hours and act on them, which can mean removing the content and suspending or closing the account that posted it. Write to support@enconvo.com about any concern."
+            )}
+          </p>
         </div>
         <div className="mt-16 max-w-2xl">
           <h2 className="text-2xl font-bold tracking-tight text-gray-900">
