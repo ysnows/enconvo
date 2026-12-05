@@ -11,7 +11,13 @@ import { HeroShowcase } from '@/components/HeroShowcase'
 import { HeroBackdrop } from '@/components/HeroBackdrop'
 import { HeroLayout } from '@/components/home/HeroLayout'
 import { trackEvent } from '@/lib/analytics'
-import { MOBILE_APP_SECTION_ID } from '@/data/iphoneApp'
+import { ANDROID_APP_SECTION_ID } from '@/data/androidApp'
+import { IPHONE_APP_SECTION_ID, MOBILE_APP_SECTION_ID } from '@/data/iphoneApp'
+import {
+  AppleLogoIcon,
+  LinuxLogoIcon,
+  WindowsLogoIcon,
+} from '@/components/PlatformIcons'
 import { sourceNames, type LoveSource } from '@/data/love'
 import loveHome from '@/data/loveHome.json'
 
@@ -19,6 +25,97 @@ declare global {
   interface Window {
     endorsely_referral?: any
   }
+}
+
+function PhoneIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+      <path d="M11 18h2" />
+    </svg>
+  )
+}
+
+const heroPlatforms = [
+  {
+    os: 'mac',
+    name: 'macOS',
+    href: '/download#mac',
+    beta: false,
+    icon: <AppleLogoIcon className="h-[13px] w-[13px]" />,
+  },
+  {
+    os: 'windows',
+    name: 'Windows',
+    href: '/download#windows',
+    beta: true,
+    icon: <WindowsLogoIcon className="h-3 w-3" />,
+  },
+  {
+    os: 'linux',
+    name: 'Linux',
+    href: '/download#linux',
+    beta: true,
+    icon: <LinuxLogoIcon className="h-[13px] w-[13px]" />,
+  },
+  {
+    os: 'ios',
+    name: 'iPhone',
+    href: `#${IPHONE_APP_SECTION_ID}`,
+    beta: false,
+    icon: <PhoneIcon className="h-3 w-3" />,
+  },
+  {
+    os: 'android',
+    name: 'Android',
+    href: `#${ANDROID_APP_SECTION_ID}`,
+    beta: false,
+    icon: <PhoneIcon className="h-3 w-3" />,
+  },
+]
+
+/** Above the headline when no sale runs: the Windows Beta, linked to its download. */
+function WindowsBetaPill() {
+  const { t, locale } = useI18n()
+  return (
+    <div className={styles.newsPillRow}>
+      <a
+        className={styles.newsPill}
+        href={localizePath('/download#windows', locale)}
+        onClick={() =>
+          trackEvent('announcement_click', {
+            target: 'windows_beta',
+            placement: 'hero',
+          })
+        }
+      >
+        <b>
+          <WindowsLogoIcon className="h-3 w-3" />
+          {t('Beta')}
+        </b>
+        <span>{t('Enconvo now runs on Windows')}</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </a>
+    </div>
+  )
 }
 
 export function Hero({
@@ -60,7 +157,7 @@ export function Hero({
         <div className={styles.heroInner}>
           <div className="w-full">
             <div className={styles.heroCopy}>
-              {sale && <SalePill sale={sale} />}
+              {sale ? <SalePill sale={sale} /> : <WindowsBetaPill />}
               <h1 className={styles.heroTitle}>
                 <I18nText
                   source="The {assistant} you were promised."
@@ -114,9 +211,37 @@ export function Hero({
                   <span>{t('iPhone & Android app')}</span>
                 </a>
               </div>
-              <p className={styles.requirements}>
-                {t('Free to start · macOS 14+ · Intel & Apple Silicon')}
-              </p>
+              {/* Every app Enconvo has, each a link; html[data-os] lights the visitor's own (Home.module.css). */}
+              <div className={styles.platforms}>
+                <span className={styles.platformsLabel}>
+                  {t('Free to start on')}
+                </span>
+                {heroPlatforms.map((item) => (
+                  <a
+                    key={item.os}
+                    href={localizePath(item.href, locale)}
+                    data-os-chip={item.os}
+                    className={styles.platformChip}
+                    onClick={() =>
+                      item.os === 'ios' || item.os === 'android'
+                        ? trackEvent('mobile_app_click', {
+                            platform: item.os,
+                            placement: 'hero_platforms',
+                          })
+                        : trackEvent('platform_link_click', {
+                            platform: item.os,
+                            placement: 'hero_platforms',
+                          })
+                    }
+                  >
+                    {item.icon}
+                    <span>{item.name}</span>
+                    {item.beta ? (
+                      <span className={styles.platformBeta}>{t('Beta')}</span>
+                    ) : null}
+                  </a>
+                ))}
+              </div>
               {/* One post from the "What people say" section, which the link scrolls to. */}
               <a
                 href="#testimonials"

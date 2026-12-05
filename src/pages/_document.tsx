@@ -1,5 +1,7 @@
 import { Head, Html, Main, NextScript } from 'next/document'
 
+import { VISITOR_OS_SCRIPT } from '@/lib/visitor-os'
+
 export default function Document(props) {
   let pageProps = props.__NEXT_DATA__?.props?.pageProps
 
@@ -9,7 +11,10 @@ export default function Document(props) {
       className="h-full bg-[#07080A] antialiased [font-feature-settings:'calt','kern','liga','ss03'] [@media(hover:hover)]:scroll-smooth"
       lang={props.__NEXT_DATA__?.locale || 'en'}
     >
-      <Head />
+      <Head>
+        {/* Sets <html data-os> before the first paint, so the hero shows the visitor's Download. */}
+        <script dangerouslySetInnerHTML={{ __html: VISITOR_OS_SCRIPT }} />
+      </Head>
       <body className="flex h-full flex-col">
         <Main {...pageProps} />
         <NextScript />

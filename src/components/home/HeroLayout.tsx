@@ -26,7 +26,20 @@ const layout = `
 .${styles.heroDescription} { max-width: 680px; margin: 20px auto 0; color: #cdcdcd; font-size: 18px; line-height: 1.6; text-wrap: pretty; }
 .${styles.heroActions} { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 24px; }
 .${styles.downloadButton} { min-height: 48px; padding: 12px 22px; border-radius: 10px; font-size: 14px; }
-.${styles.requirements} { margin-top: 12px; font-size: 12px; line-height: 18px; color: #9c9c9d; }
+.${styles.downloadLabel} { display: none; align-items: center; gap: 8px; }
+.${styles.downloadLabel}[data-for='any'] { display: inline-flex; }
+html[data-os='mac'] .${styles.downloadLabel}[data-for='any'], html[data-os='windows'] .${styles.downloadLabel}[data-for='any'], html[data-os='linux'] .${styles.downloadLabel}[data-for='any'] { display: none; }
+html[data-os='mac'] .${styles.downloadLabel}[data-for='mac'], html[data-os='windows'] .${styles.downloadLabel}[data-for='windows'], html[data-os='linux'] .${styles.downloadLabel}[data-for='linux'] { display: inline-flex; }
+.${styles.downloadBeta} { height: 18px; padding: 0 6px; border: 1px solid rgba(7,8,10,.22); border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 16px; text-transform: uppercase; }
+.${styles.platforms} { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 16px; color: #9c9c9d; }
+.${styles.platformsLabel} { margin-inline-end: 4px; }
+.${styles.platformChip} { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #cdcdcd; }
+.${styles.platformBeta} { font-size: 10px; font-weight: 600; text-transform: uppercase; color: #9c9c9d; }
+html[data-os='mac'] .${styles.platformChip}[data-os-chip='mac'], html[data-os='windows'] .${styles.platformChip}[data-os-chip='windows'], html[data-os='linux'] .${styles.platformChip}[data-os-chip='linux'], html[data-os='ios'] .${styles.platformChip}[data-os-chip='ios'], html[data-os='android'] .${styles.platformChip}[data-os-chip='android'] { border-color: rgba(255,255,255,.42); background: rgba(255,255,255,.07); color: #f4f4f6; font-weight: 500; }
+.${styles.newsPillRow} { display: flex; justify-content: center; margin: 0 0 26px; }
+.${styles.newsPill} { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; padding-inline: 4px 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; color: #f4f4f6; font-size: 14px; font-weight: 500; line-height: 20px; }
+.${styles.newsPill} b { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #f4f4f6; color: #07080a; font-size: 12px; font-weight: 600; }
+.${styles.newsPill} > svg { width: 14px; height: 14px; flex: none; }
 .${styles.browseButton} { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 18px; border: 1px solid var(--home-stroke-strong, rgba(255,255,255,.2)); border-radius: 10px; color: #f4f4f6; font-size: 14px; font-weight: 500; }
 .${styles.heroProof} { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; min-height: 44px; margin-top: 20px; padding: 6px 14px 6px 10px; border: 1px solid var(--home-stroke, rgba(255,255,255,.1)); border-radius: 22px; color: #cdcdcd; font-size: 13px; line-height: 18px; }
 .${styles.heroProofFaces} { display: flex; align-items: center; }
@@ -65,6 +78,11 @@ const layout = `
   .${styles.heroTitle} { font-size: 34px; line-height: 1.15; }
   .${styles.heroDescription} { font-size: 16px; line-height: 1.65; margin-top: 16px; }
   .${styles.heroActions} { margin-top: 20px; }
+  .${styles.platforms} { margin-top: 12px; gap: 8px 6px; }
+  .${styles.platformsLabel} { flex-basis: 100%; margin-inline-end: 0; }
+  .${styles.platformChip} { min-height: 36px; }
+  .${styles.newsPillRow} { margin-bottom: 18px; }
+  .${styles.newsPill} { gap: 8px; font-size: 13px; }
   .${styles.heroProof} { margin-top: 16px; padding: 8px 14px; border-radius: 16px; }
   .${styles.heroProofFaces}, .${styles.heroProof} svg { display: none; }
   .${styles.showcase} { margin-top: 24px; }

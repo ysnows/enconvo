@@ -177,7 +177,34 @@
   border-radius: 12px;
 }
 
-.requirements { margin-top: 12px; font-size: 12px; line-height: 18px; color: #9c9c9d; }
+.downloadLabel { display: none; align-items: center; gap: 8px; }
+.downloadLabel[data-for='any'] { display: inline-flex; }
+/* html[data-os] comes from the inline script in _document (lib/visitor-os): the visitor's own label shows. */
+:global(html[data-os='mac']) .downloadLabel[data-for='any'],
+:global(html[data-os='windows']) .downloadLabel[data-for='any'],
+:global(html[data-os='linux']) .downloadLabel[data-for='any'] { display: none; }
+:global(html[data-os='mac']) .downloadLabel[data-for='mac'],
+:global(html[data-os='windows']) .downloadLabel[data-for='windows'],
+:global(html[data-os='linux']) .downloadLabel[data-for='linux'] { display: inline-flex; }
+.downloadBeta { height: 18px; padding: 0 6px; border: 1px solid rgba(7, 8, 10, 0.22); border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #3d4046; }
+
+.platforms { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 16px; color: #9c9c9d; }
+.platformsLabel { margin-inline-end: 4px; }
+.platformChip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; color: #cdcdcd; transition: border-color 160ms, background-color 160ms, color 160ms; }
+.platformChip:hover { border-color: rgba(255, 255, 255, 0.28); color: #f4f4f6; }
+.platformBeta { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9c9c9d; }
+:global(html[data-os='mac']) .platformChip[data-os-chip='mac'],
+:global(html[data-os='windows']) .platformChip[data-os-chip='windows'],
+:global(html[data-os='linux']) .platformChip[data-os-chip='linux'],
+:global(html[data-os='ios']) .platformChip[data-os-chip='ios'],
+:global(html[data-os='android']) .platformChip[data-os-chip='android'] { border-color: rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.07); color: #f4f4f6; font-weight: 500; }
+
+/* Above the headline when no sale runs (the sale pill takes the place while one does). */
+.newsPillRow { display: flex; justify-content: center; margin: 0 0 26px; }
+.newsPill { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; padding-block: 0; padding-inline: 4px 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: #f4f4f6; font-size: 14px; font-weight: 500; line-height: 20px; transition: border-color 160ms, background-color 160ms; }
+.newsPill:hover { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08); }
+.newsPill b { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #f4f4f6; color: #07080a; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.newsPill > svg { width: 14px; height: 14px; flex: none; color: #c2c6c9; }
 .browseButton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 18px; border: 1px solid var(--home-stroke-strong); border-radius: 10px; color: #f4f4f6; font-size: 14px; font-weight: 500; background: rgba(255,255,255,.035); transition: background-color 160ms; }
 .browseButton:hover { background: rgba(255,255,255,.08); }
 .heroProof { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; min-height: 44px; margin-top: 20px; padding: 6px 14px 6px 10px; border: 1px solid var(--home-stroke); border-radius: 22px; background: rgba(255,255,255,.035); color: #cdcdcd; font-size: 13px; line-height: 18px; transition: border-color 160ms, background-color 160ms; }
@@ -583,6 +610,11 @@
   .heroTitle { font-size: 34px; line-height: 1.15; }
   .heroDescription { font-size: 16px; line-height: 1.65; margin-top: 16px; }
   .heroActions { margin-top: 20px; }
+  .platforms { margin-top: 12px; gap: 8px 6px; }
+  .platformsLabel { flex-basis: 100%; margin-inline-end: 0; }
+  .platformChip { min-height: 36px; }
+  .newsPillRow { margin-bottom: 18px; }
+  .newsPill { gap: 8px; font-size: 13px; }
   .heroProof { margin-top: 16px; padding: 8px 14px; border-radius: 16px; }
   .heroProofFaces, .heroProof svg { display: none; }
   .showcase { margin-top: 24px; }
@@ -637,6 +669,8 @@
   .player::after { display: none; }
   .heroTitleAccent { background: none; color: CanvasText; -webkit-text-fill-color: currentColor; animation: none; }
   .downloadButton { background-image: none; box-shadow: none; border: 1px solid ButtonText; }
+  .downloadBeta { border-color: ButtonText; color: ButtonText; }
+  .newsPill b { border: 1px solid CanvasText; }
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

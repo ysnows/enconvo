@@ -7,7 +7,7 @@ const faqs = [
     {
       question: 'What is Enconvo?',
       answer:
-        'Enconvo is a native AI assistant and agent for Mac. It works beside your apps, understands screen and selected-text context, and helps with writing, research, app automation, dictation, and document search.',
+        'Enconvo is an AI assistant and agent for your Mac, with Windows and Linux in open beta. It works beside your apps, understands screen and selected-text context, and helps with writing, research, app automation, dictation, and document search.',
     },
     {
       question: 'Is Enconvo free to use?',
@@ -27,9 +27,9 @@ const faqs = [
   ],
   [
     {
-      question: 'Which Macs does Enconvo support?',
+      question: 'Which computers does Enconvo support?',
       answer:
-        'Enconvo requires macOS 14 or later and supports both Intel and Apple Silicon Macs. Choose the matching installer from the Download menu.',
+        'Mac: macOS 14 or later, on Apple Silicon or Intel. Windows, in open beta: Windows 10 (2004) or later, or Windows 11, 64-bit. Linux, in open beta: Ubuntu 22.04, Debian 12, RHEL 9 or newer, 64-bit. Choose yours from the Download menu.',
     },
     {
       question: 'Does Enconvo use my data for training?',
@@ -39,19 +39,19 @@ const faqs = [
     {
       question: 'Is Enconvo an Electron app?',
       answer:
-        'No, Enconvo is a native macOS application built for optimal performance and system integration.',
+        'No. On the Mac, Enconvo is a native macOS app. On Windows and Linux, a native shell (WinUI 3 on Windows, GTK on Linux) runs the same engine, with no Electron.',
     },
     {
       question: 'Can Enconvo work fully offline?',
       answer:
-        'Yes. Run local models through MLX, Ollama, or LM Studio — including on-device speech recognition — and your data never leaves your Mac.',
+        'Yes. Run local models through Ollama or LM Studio, or MLX on the Mac, along with on-device speech recognition, and your data never leaves your computer.',
     },
   ],
   [
     {
       question: 'How do local models and Cloud differ?',
       answer:
-        'Local models run on your Mac through MLX, Ollama, or LM Studio. Cloud models use online providers. Enconvo Cloud includes points for supported services; you can also bring your own API keys, with any provider charges billed separately.',
+        'Local models run on your computer through Ollama or LM Studio, or MLX on the Mac. Cloud models use online providers. Enconvo Cloud includes points for supported services; you can also bring your own API keys, with any provider charges billed separately.',
     },
     {
       question: 'What is your refund policy?',
@@ -91,7 +91,7 @@ export function Faqs() {
           </h2>
           <p className="mt-4 text-lg tracking-tight text-content-muted">
             {t(
-              'Learn how Enconvo works, which Macs it supports, and how to choose between local models, your own API keys, and Cloud.'
+              'Learn how Enconvo works, which computers it supports, and how to choose between local models, your own API keys, and Cloud.'
             )}
           </p>
         </div>

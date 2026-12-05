@@ -48,13 +48,16 @@ for (const agent of ['Googlebot', 'OAI-SearchBot', 'PerplexityBot']) {
   const graph = json.find((item) => item['@graph'])?.['@graph']
   assert.equal(graph?.length, 4)
   const app = graph.find((item) => item['@type'] === 'SoftwareApplication')
-  assert.equal(app.operatingSystem, 'macOS 14 or later')
+  assert.equal(
+    app.operatingSystem,
+    'macOS 14 or later, Windows 10 or later, Linux'
+  )
   assert.equal(app.featureList.length, 7)
   assert.ok(!app.aggregateRating && !app.review, 'no invented review signals')
   assert.equal(app.offers.price, '0')
   assert.ok(
     html.includes('What is Enconvo?') &&
-      html.includes('Which Macs does Enconvo support?')
+      html.includes('Which computers does Enconvo support?')
   )
   assert.ok(
     html.includes('summary_large_image') &&
