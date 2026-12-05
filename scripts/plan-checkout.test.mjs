@@ -29,7 +29,7 @@ const json = (status, body) => ({
  * Loads the module beside stand-ins for the page (location, storage, fetch) and for what it
  * imports, and records what it did.
  */
-async function page({ session = SESSION, answer = json(200, { url: CHECKOUT_URL }), signOut, getSession } = {}) {
+async function page({ session = SESSION, answer = json(200, { url: CHECKOUT_URL }), signOut, getSession, os = null } = {}) {
   const seen = { events: [], requests: [], signOuts: [], downloads: [], removed: [], errors: [] }
   const window = { location: { href: 'https://www.enconvo.com/#pricing' } }
   const sessionStorage = { removeItem: (key) => seen.removed.push(key) }
@@ -46,6 +46,11 @@ async function page({ session = SESSION, answer = json(200, { url: CHECKOUT_URL 
     '@/lib/affiliate-journey': { reportAffiliateDownload: () => seen.downloads.push('affiliate') },
     '@/lib/campaign-journey': { reportCampaignDownload: () => seen.downloads.push('campaign') },
     '@/lib/x-pixel': { trackXDownload: () => seen.downloads.push('x') },
+    '@/lib/visitor-os': { readVisitorOs: () => os },
+    '@/lib/desktop-downloads': {
+      desktopDownloadUrl: (platform) =>
+        `/api/desktop-download?platform=${platform}`,
+    },
     '@/lib/supabase': {
       supabase: {
         auth: {
@@ -100,6 +105,26 @@ test('Free goes to the download and asks nobody for a session', async () => {
     assert.deepEqual(seen.events, [{ name: 'download_click', arch: 'auto', placement: reported }])
     assert.deepEqual(seen.downloads, ['affiliate', 'campaign', 'x'])
     assert.deepEqual(seen.requests, [])
+  }
+})
+
+test("Free on Windows or Linux downloads that system's Beta", async () => {
+  for (const [os, channel] of [
+    ['windows', 'exe'],
+    ['linux', 'deb'],
+  ]) {
+    const { start, window, seen } = await page({ os })
+    assert.equal(await start('free', 'en'), true)
+    assert.equal(window.location.href, `/api/desktop-download?platform=${os}`)
+    assert.deepEqual(seen.events, [
+      {
+        name: 'download_click',
+        platform: os,
+        channel,
+        placement: 'pricing_free',
+      },
+    ])
+    assert.deepEqual(seen.downloads, ['affiliate', 'campaign', 'x'])
   }
 })
 

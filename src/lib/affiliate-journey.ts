@@ -158,12 +158,20 @@ export async function reportAffiliateSignIn(accessToken: string | undefined, use
   }
 }
 
-/** Whether `href` downloads the Mac app (the Worker's `/app/download`, any build). */
+/**
+ * Whether `href` downloads a desktop app: the Mac app (the Worker's `/app/download`, any build),
+ * or the Windows or Linux Beta (this site's `/api/desktop-download`, which redirects to the file).
+ */
 export function isAppDownloadLink(href: string | null | undefined): boolean {
   if (!href) return false
   try {
     const url = new URL(href, location.href)
-    return url.origin === WORKER_API_ORIGIN && url.pathname === '/app/download'
+    return (
+      (url.origin === WORKER_API_ORIGIN && url.pathname === '/app/download') ||
+      (url.origin === location.origin &&
+        url.pathname === '/api/desktop-download' &&
+        !url.searchParams.has('info'))
+    )
   } catch {
     return false
   }

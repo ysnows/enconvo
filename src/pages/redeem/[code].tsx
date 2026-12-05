@@ -224,14 +224,14 @@ function LicenseRedeemed({
         {tier === 'teams' ? (
           <I18nText
             source={
-              '{p1} is now the Team admin of {p0} lifetime Seats and holds the first one, and {p2} Cloud points were added to its balance to share with your team. Open Enconvo on your Mac, sign in with this account, and assign the other Seats under Settings → Account → Teams.'
+              '{p1} is now the Team admin of {p0} lifetime Seats and holds the first one, and {p2} Cloud points were added to its balance to share with your team. Open Enconvo on your computer, sign in with this account, and assign the other Seats under Settings → Account → Teams.'
             }
             values={{ p0: seats.toLocaleString(locale), p1: account, p2: points.toLocaleString(locale) }}
           />
         ) : (
           <I18nText
             source={
-              'Your lifetime {p0} license is on {p1}, and {p2} Cloud points were added to your balance. Open Enconvo on your Mac and sign in with this account to start using it.'
+              'Your lifetime {p0} license is on {p1}, and {p2} Cloud points were added to your balance. Open Enconvo on your computer and sign in with this account to start using it.'
             }
             values={{
               p0: t(license.name),
@@ -416,7 +416,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                   <p className="mt-5 max-w-xl text-lg leading-8 text-content-body">
                     <I18nText
                       source={
-                        'This code makes your Enconvo account the Team admin of {p0} lifetime Seats, each one a Mac with Premium features, with {p1} Cloud points to share with your team.'
+                        'This code makes your Enconvo account the Team admin of {p0} lifetime Seats, each one a computer with Premium features, with {p1} Cloud points to share with your team.'
                       }
                       values={{
                         p0: <span className="font-semibold text-content">{seats.toLocaleString(locale)}</span>,
@@ -569,7 +569,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                       </div>
                     )}
                     <div className="flex items-baseline justify-between gap-4 py-4">
-                      <dt className="text-content-muted">{t('Macs')}</dt>
+                      <dt className="text-content-muted">{t('Computers')}</dt>
                       <dd className="text-content">{license.devices}</dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-4 py-4">

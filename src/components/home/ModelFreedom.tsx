@@ -79,7 +79,7 @@ const CLAIMS = [
   {
     icon: Laptop,
     title: 'Cloud when easy, local when private',
-    body: 'Skip the setup with Enconvo Cloud, or run MLX, Ollama, and LM Studio models fully offline on your Mac.',
+    body: 'Skip the setup with Enconvo Cloud, or run Ollama and LM Studio models, or MLX on the Mac, fully offline on your computer.',
   },
 ]
 
@@ -102,9 +102,7 @@ export function ModelFreedom() {
               {t('Any AI. Your terms.')}
             </p>
             <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
-              {t(
-                'Use OpenAI, Anthropic, Gemini or local models in one Mac app'
-              )}
+              {t('Use OpenAI, Anthropic, Gemini or local models in one app')}
             </h2>
             <p className="mt-4 text-lg text-content-muted">
               {t(

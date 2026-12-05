@@ -53,7 +53,7 @@ export function AlwaysWithYou() {
           </p>
           <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
             {t(
-              'Track your agents on the desktop and command your Mac from Telegram or Discord'
+              'Track your agents on the desktop and command your computer from Telegram or Discord'
             )}
           </h2>
         </div>
@@ -93,11 +93,11 @@ export function AlwaysWithYou() {
                 {t('IM Channels')}
               </span>
               <h3 className="font-display mt-2 text-xl font-semibold text-content">
-                {t('Command your Mac from anywhere')}
+                {t('Command your computer from anywhere')}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-content-muted">
                 {t(
-                  "Away from your desk? Message your agent from Telegram or Discord — it runs the task on your Mac and reports back when it's done."
+                  "Away from your desk? Message your agent from Telegram or Discord — it runs the task on your computer and reports back when it's done."
                 )}
               </p>
             </div>
@@ -114,11 +114,11 @@ export function AlwaysWithYou() {
                 {t('iPhone & Android app')}
               </span>
               <h3 className="font-display mt-2 text-xl font-semibold text-content">
-                {t("Your Mac's chats, in your pocket")}
+                {t("Your computer's chats, in your pocket")}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-content-muted">
                 {t(
-                  'Pair your iPhone or Android phone with Enconvo on your Mac to reach its projects and chats from anywhere. Every chat keeps running on your Mac, and messages are end-to-end encrypted.'
+                  'Pair your iPhone or Android phone with Enconvo on your computer to reach its projects and chats from anywhere. Every chat keeps running on your computer, and messages are end-to-end encrypted.'
                 )}
               </p>
             </div>

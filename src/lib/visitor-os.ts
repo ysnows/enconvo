@@ -4,6 +4,8 @@
 // CSS shows the visitor's, so nothing changes width once the page hydrates. React reads the
 // same attribute after mount for what only shows on a click (the Download menu).
 
+import { useEffect, useState } from 'react'
+
 export type VisitorOs = 'mac' | 'windows' | 'linux' | 'ios' | 'android'
 
 /**
@@ -23,4 +25,11 @@ export function readVisitorOs(): VisitorOs | null {
     os === 'android'
     ? os
     : null
+}
+
+/** The visitor's system, read after mount: null on the server and in the first render. */
+export function useVisitorOs() {
+  const [os, setOs] = useState<VisitorOs | null>(null)
+  useEffect(() => setOs(readVisitorOs()), [])
+  return os
 }

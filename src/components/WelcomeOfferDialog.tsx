@@ -15,6 +15,8 @@ import { useI18n } from '@/i18n/I18nProvider'
 import { I18nText } from '@/i18n/I18nText'
 import { metaLabel, primaryButton, secondaryButton } from '@/components/landing-styles'
 import { trackEvent } from '@/lib/analytics'
+import { desktopDownloadUrl } from '@/lib/desktop-downloads'
+import { useVisitorOs } from '@/lib/visitor-os'
 import { formatRewardUsd } from '@/lib/invite'
 import { burstConfetti } from '@/lib/ltd-confetti'
 import {
@@ -380,6 +382,9 @@ function ClaimedStep({
   const endsOn = formatOfferDate(claim.ends_at, locale, 'short')
   const download = (arch: 'arm64' | 'x64') =>
     trackEvent('download_click', { arch, placement: 'welcome_offer' })
+  // The dialog opens after a click, so the visitor's system is known by then.
+  const os = useVisitorOs()
+  const beta = os === 'windows' || os === 'linux' ? os : null
   return (
     <>
       <div className="text-center">
@@ -436,7 +441,11 @@ function ClaimedStep({
           <p className={`${metaLabel} mt-6`}>{t('Next steps')}</p>
           <ol className="mt-3 space-y-3">
             {[
-              t('Download Enconvo for Mac.'),
+              beta === 'windows'
+                ? t('Download Enconvo for Windows.')
+                : beta === 'linux'
+                ? t('Download Enconvo for Linux.')
+                : t('Download Enconvo for Mac.'),
               state.email ? (
                 <I18nText
                   key="sign-in"
@@ -469,14 +478,33 @@ function ClaimedStep({
       <Rise i={4}>
         <Actions>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <a
-              ref={focusRef}
-              href={DOWNLOAD_ARM64}
-              onClick={() => download('arm64')}
-              className={`${primaryButton} flex-1`}
-            >
-              {t('Download for Mac')}
-            </a>
+            {beta ? (
+              <a
+                ref={focusRef}
+                href={desktopDownloadUrl(beta)}
+                onClick={() =>
+                  trackEvent('download_click', {
+                    platform: beta,
+                    channel: beta === 'windows' ? 'exe' : 'deb',
+                    placement: 'welcome_offer',
+                  })
+                }
+                className={`${primaryButton} flex-1`}
+              >
+                {beta === 'windows'
+                  ? t('Download for Windows')
+                  : t('Download for Linux')}
+              </a>
+            ) : (
+              <a
+                ref={focusRef}
+                href={DOWNLOAD_ARM64}
+                onClick={() => download('arm64')}
+                className={`${primaryButton} flex-1`}
+              >
+                {t('Download for Mac')}
+              </a>
+            )}
             <button
               type="button"
               onClick={closeWelcomeOffer}
@@ -486,13 +514,23 @@ function ClaimedStep({
             </button>
           </div>
           <p className="text-xs leading-5 text-content-ash">
-            <a
-              href={DOWNLOAD_X64}
-              onClick={() => download('x64')}
-              className="text-content-muted underline decoration-hairline-strong underline-offset-4 hover:text-content"
-            >
-              {t('Intel Mac download')}
-            </a>
+            {beta ? (
+              <Link
+                href="/download"
+                onClick={closeWelcomeOffer}
+                className="text-content-muted underline decoration-hairline-strong underline-offset-4 hover:text-content"
+              >
+                {t('All downloads')}
+              </Link>
+            ) : (
+              <a
+                href={DOWNLOAD_X64}
+                onClick={() => download('x64')}
+                className="text-content-muted underline decoration-hairline-strong underline-offset-4 hover:text-content"
+              >
+                {t('Intel Mac download')}
+              </a>
+            )}
           </p>
         </Actions>
       </Rise>

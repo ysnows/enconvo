@@ -971,7 +971,7 @@ export default function CloudPricingPage() {
                     </div>
                   )}
                   <div className="mt-3 text-[11px] text-content-ash">
-                    {t('5 Mac devices · live catalog prices')}
+                    {t('5 devices · live catalog prices')}
                   </div>
                 </button>
               )

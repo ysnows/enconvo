@@ -197,7 +197,7 @@ function ShareTopBar({
         <button
           type="button"
           onClick={onContinue}
-          title={t('Open this chat in Enconvo on your Mac and keep chatting')}
+          title={t('Open this chat in Enconvo on your computer and keep chatting')}
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--share-primary)] px-3 text-xs font-semibold text-[color:var(--share-primary-text)] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#57C1FF]/60"
         >
           <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -331,7 +331,7 @@ export default function SharedChatPage({ share, id }: SharePageProps) {
   }, [share])
 
   const title = share?.title ? `${share.title} - Enconvo` : t('Shared chat - Enconvo')
-  const description = t('A chat shared from Enconvo, the AI assistant for your Mac.')
+  const description = t('A chat shared from Enconvo, the AI assistant for your computer.')
 
   let body: JSX.Element | null = null
   if (!share) {
@@ -409,7 +409,7 @@ export default function SharedChatPage({ share, id }: SharePageProps) {
             className="flex shrink-0 items-center gap-3 border-b border-[color:var(--share-line)] bg-[color:var(--share-card)] px-4 py-2.5 text-sm"
           >
             <p className="min-w-0 flex-1 text-[color:var(--share-muted)]">
-              {t("Enconvo didn't open. Install Enconvo for Mac, then click Continue in Enconvo again.")}
+              {t("Enconvo didn't open. Install Enconvo, then click Continue in Enconvo again.")}
             </p>
             <Link
               href="/download"

@@ -17,11 +17,14 @@ import {
   secondaryButton,
 } from '@/components/landing-styles'
 import { SiteNav } from '@/components/SiteNav'
+import { ByVisitorOs } from '@/components/ByVisitorOs'
+import { LinuxLogoIcon, WindowsLogoIcon } from '@/components/PlatformIcons'
 import { IPHONE_APP_TESTFLIGHT_URL } from '@/data/iphoneApp'
 import { SITE_URL } from '@/data/siteMetadata'
 import { affiliateCode } from '@/lib/affiliate-journey'
 import { hasConsent, onCookieConsentChange } from '@/lib/cookie-consent'
 import { trackEvent } from '@/lib/analytics'
+import { desktopDownloadUrl, type BetaPlatform } from '@/lib/desktop-downloads'
 import { supabase } from '@/lib/supabase'
 import { useInviteRedeemed } from '@/lib/invite-auto-redeem'
 import {
@@ -109,48 +112,102 @@ function AppleLogoIcon({ className }: { className?: string }) {
   )
 }
 
+/** The visitor's own app: the Mac app, or the Windows or Linux Beta on those systems. */
 function DownloadButton({ primary }: { primary: boolean }) {
   const { t, locale } = useI18n()
+  const className = primary ? primaryButton : secondaryButton
+  const beta = (platform: BetaPlatform) => (
+    <a
+      href={desktopDownloadUrl(platform)}
+      onClick={() =>
+        trackEvent('download_click', {
+          platform,
+          channel: platform === 'windows' ? 'exe' : 'deb',
+          placement: 'invite',
+        })
+      }
+      className={className}
+    >
+      {platform === 'windows' ? (
+        <WindowsLogoIcon className="h-4 w-4" />
+      ) : (
+        <LinuxLogoIcon className="h-4 w-4" />
+      )}
+      {platform === 'windows'
+        ? t('Download for Windows')
+        : t('Download for Linux')}
+    </a>
+  )
 
   return (
-    <a
-      href={localizePath(DOWNLOAD_ARM64, locale)}
-      onClick={() =>
-        trackEvent('download_click', { arch: 'arm64', placement: 'invite' })
+    <ByVisitorOs
+      mac={
+        <a
+          href={localizePath(DOWNLOAD_ARM64, locale)}
+          onClick={() =>
+            trackEvent('download_click', { arch: 'arm64', placement: 'invite' })
+          }
+          className={className}
+        >
+          <AppleLogoIcon className="h-4 w-4" />
+          {t('Download for Mac')}
+        </a>
       }
-      className={primary ? primaryButton : secondaryButton}
-    >
-      <AppleLogoIcon className="h-4 w-4" />
-      {t('Download for Mac')}
-    </a>
+      windows={beta('windows')}
+      linux={beta('linux')}
+    />
   )
 }
 
-function IntelNote() {
-  const { t, locale } = useI18n()
+const noteLink =
+  'text-content-muted underline decoration-hairline-strong underline-offset-4 hover:text-content'
 
-  return (
+/** Under the download: the Intel build on a Mac, every download on Windows and Linux. */
+function DownloadNote() {
+  const { t, locale } = useI18n()
+  const allDownloads = (
     <p className="mt-3 text-xs leading-5 text-content-ash">
       <I18nText
-        source={'Free to start · macOS 14+ · {p0}'}
+        source={'Free to start · Beta · {p0}'}
         values={{
           p0: (
-            <a
-              href={localizePath(DOWNLOAD_X64, locale)}
-              onClick={() =>
-                trackEvent('download_click', {
-                  arch: 'x64',
-                  placement: 'invite',
-                })
-              }
-              className="text-content-muted underline decoration-hairline-strong underline-offset-4 hover:text-content"
-            >
-              {t('Intel Mac download')}
-            </a>
+            <Link href="/download" className={noteLink}>
+              {t('All downloads')}
+            </Link>
           ),
         }}
       />
     </p>
+  )
+
+  return (
+    <ByVisitorOs
+      mac={
+        <p className="mt-3 text-xs leading-5 text-content-ash">
+          <I18nText
+            source={'Free to start · macOS 14+ · {p0}'}
+            values={{
+              p0: (
+                <a
+                  href={localizePath(DOWNLOAD_X64, locale)}
+                  onClick={() =>
+                    trackEvent('download_click', {
+                      arch: 'x64',
+                      placement: 'invite',
+                    })
+                  }
+                  className={noteLink}
+                >
+                  {t('Intel Mac download')}
+                </a>
+              ),
+            }}
+          />
+        </p>
+      }
+      windows={allDownloads}
+      linux={allDownloads}
+    />
   )
 }
 
@@ -357,7 +414,7 @@ export default function InvitePage({
                 {t('See what Enconvo does')}
               </Link>
             </div>
-            <IntelNote />
+            <DownloadNote />
           </main>
           <Footer />
         </div>
@@ -493,7 +550,7 @@ export default function InvitePage({
                 )}
               </div>
               {signedIn ? (
-                <IntelNote />
+                <DownloadNote />
               ) : (
                 <p className="mt-4 text-sm text-content-muted">
                   {t('Already have an account?')}{' '}

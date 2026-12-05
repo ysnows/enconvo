@@ -1,6 +1,6 @@
 import { i18nStaticProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
-import { canonicalUrl } from '@/i18n/locale'
+import { canonicalUrl, localizePath } from '@/i18n/locale'
 import Head from 'next/head'
 import { Check, Download, Smartphone } from 'lucide-react'
 import { Footer } from '@/components/Footer'
@@ -22,10 +22,8 @@ import { IPHONE_APP_TESTFLIGHT_URL } from '@/data/iphoneApp'
 import { trackEvent } from '@/lib/analytics'
 
 // Where the Android app is installed from: Google Play or the APK, how to
-// sideload the APK, and how to pair. The homepage card, the QR codes and the Mac
+// sideload the APK, and how to pair. The homepage card, the QR codes and the desktop
 // app's Connections card all lead here.
-
-const MAC_DOWNLOAD_URL = 'https://api.enconvo.com/app/download'
 
 const STEPS = [
   {
@@ -34,11 +32,11 @@ const STEPS = [
   },
   {
     title: 'Open Enconvo',
-    body: 'Open Enconvo on your phone. On Connect your Mac, tap Scan pairing code.',
+    body: 'Open Enconvo on your phone. On Connect your computer, tap Scan pairing code.',
   },
   {
-    title: 'Pair with your Mac',
-    body: "On your Mac, open Enconvo Settings → Connections and click Show pairing code, or Pair another phone if a phone is already paired. Scan the code, and the phone signs in with your Mac's Enconvo account.",
+    title: 'Pair with your computer',
+    body: "On your computer, open Enconvo Settings → Connections and click Show pairing code, or Pair another phone if a phone is already paired. Scan the code, and the phone signs in with your computer's Enconvo account.",
   },
 ]
 
@@ -83,7 +81,7 @@ export default function AndroidPage() {
               </h1>
               <p className="mt-5 text-base leading-7 text-content-body sm:text-lg sm:leading-8">
                 {t(
-                  'Pair your Android phone with Enconvo on your Mac and take its agents and chats with you. Mac chats keep running on your Mac, and messages are end-to-end encrypted. The phone has chats of its own too, so you can start before you pair.'
+                  'Pair your Android phone with Enconvo on your computer and take its agents and chats with you. Its chats keep running on your computer, and messages are end-to-end encrypted. The phone has chats of its own too, so you can start before you pair.'
                 )}
               </p>
               <div className="mt-8">
@@ -207,7 +205,7 @@ export default function AndroidPage() {
               <ul className="mt-4 space-y-3 text-sm leading-6 text-content-body">
                 {[
                   t(
-                    'A Mac running Enconvo, signed in to your Enconvo account. Pairing signs the phone in to the same account.'
+                    'A Mac, Windows PC or Linux PC running Enconvo, signed in to your Enconvo account. Pairing signs the phone in to the same account.'
                   ),
                   t('An Android phone with Android {android} or later.', versions),
                   t(
@@ -224,18 +222,18 @@ export default function AndroidPage() {
                 ))}
               </ul>
               <p className="mt-5 text-sm text-content-muted">
-                {t("Don't have Enconvo on your Mac yet?")}{' '}
+                {t("Don't have Enconvo on your computer yet?")}{' '}
                 <a
-                  href={MAC_DOWNLOAD_URL}
+                  href={localizePath('/download', locale)}
                   onClick={() =>
-                    trackEvent('download_click', {
-                      arch: 'auto',
+                    trackEvent('platform_link_click', {
+                      platform: 'all',
                       placement: 'android_page',
                     })
                   }
                   className="font-medium text-content underline decoration-hairline-strong underline-offset-4 hover:decoration-content"
                 >
-                  {t('Download for macOS')}
+                  {t('Download Enconvo')}
                 </a>
               </p>
             </div>
@@ -244,7 +242,7 @@ export default function AndroidPage() {
               <h2 className="text-lg font-semibold">{t('On an iPhone?')}</h2>
               <p className="mt-4 text-sm leading-6 text-content-body">
                 {t(
-                  'The Enconvo iPhone app is in beta on TestFlight. It pairs with your Mac the same way.'
+                  'The Enconvo iPhone app is in beta on TestFlight. It pairs with your computer the same way.'
                 )}
               </p>
               <div className="mt-5 sm:mt-auto sm:pt-5">

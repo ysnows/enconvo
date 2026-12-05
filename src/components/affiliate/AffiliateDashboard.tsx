@@ -709,7 +709,7 @@ function Activity({ data }: { data: Dashboard }) {
     results.downloads !== undefined && {
       label: 'Downloaded the app',
       value: results.downloads.toLocaleString(locale),
-      hint: `People from your link who clicked to download the Mac app${
+      hint: `People from your link who clicked to download the app${
         period ? ` in the last ${period.days} days` : ''
       }, each counted once.`,
     },

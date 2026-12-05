@@ -19,7 +19,7 @@ import {
   WINDOWS_GUIDE_URL,
   type BetaPlatform,
 } from '@/lib/desktop-downloads'
-import { readVisitorOs, type VisitorOs } from '@/lib/visitor-os'
+import { useVisitorOs } from '@/lib/visitor-os'
 import styles from '@/styles/Home.module.css'
 
 type MacArch = 'arm64' | 'x64'
@@ -158,13 +158,6 @@ function ChevronGlyph() {
       <path d="M9 6l6 6-6 6" />
     </svg>
   )
-}
-
-/** The visitor's system, read after mount; the menu only shows on a click. */
-function useVisitorOs() {
-  const [os, setOs] = useState<VisitorOs | null>(null)
-  useEffect(() => setOs(readVisitorOs()), [])
-  return os
 }
 
 type Lead = 'mac' | BetaPlatform

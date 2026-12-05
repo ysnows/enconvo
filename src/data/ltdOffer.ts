@@ -22,8 +22,8 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'standard',
     name: 'Standard',
-    description: 'Your everyday Mac assistant.',
-    devices: '1 Mac device',
+    description: 'Your everyday AI assistant.',
+    devices: '1 device',
     deviceCount: 1,
     updates: '1 year of free updates',
     bonusPoints: '50,000 Cloud points',
@@ -31,8 +31,8 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'premium',
     name: 'Premium',
-    description: 'For all your Macs, with lifetime updates.',
-    devices: '3 Mac devices',
+    description: 'For all your computers, with lifetime updates.',
+    devices: '3 devices',
     deviceCount: 3,
     updates: 'Lifetime free updates',
     bonusPoints: '150,000 Cloud points',
@@ -41,8 +41,8 @@ const LTD_PLAN_DETAILS = [
     key: 'teams',
     name: 'Teams',
     description: 'Five seats, each on its own account.',
-    // One Mac per Seat, so the per-Mac price is the per-seat price.
-    devices: '5 seats, one Mac each',
+    // One computer per Seat, so the per-computer price is the per-seat price.
+    devices: '5 seats, one computer each',
     deviceCount: 5,
     updates: 'Lifetime free updates',
     bonusPoints: '250,000 Cloud points',

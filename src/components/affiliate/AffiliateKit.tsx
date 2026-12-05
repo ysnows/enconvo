@@ -36,7 +36,7 @@ const IMAGES = [
 ] as const
 
 const shortPost = (link: string) =>
-  `Enconvo is a native AI assistant for Mac that works across your apps. Automate tasks, dictate, search your documents, and use cloud AI or local models. ${link}`
+  `Enconvo is an AI assistant for Mac, Windows and Linux that works across your apps. Automate tasks, dictate, search your documents, and use cloud AI or local models. ${link}`
 
 const DISCLOSURE =
   'I earn a commission if you buy Enconvo through my link, at no extra cost to you.'
@@ -50,9 +50,9 @@ function snippets(link: string) {
     {
       name: 'Description',
       text: [
-        "Enconvo is a native AI assistant and agent for Mac. It works beside the apps you already use, with what's on your screen and the text you select as context, so you can ask it to organize files, write, research or run a task across apps.",
-        'It comes with an App Sidebar, PopBar for selected text, system-wide dictation, live captions and meeting notes, and a knowledge base for your documents. Use cloud AI, your own API keys, or local models through MLX, Ollama or LM Studio.',
-        'Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and has a free tier.',
+        "Enconvo is an AI assistant and agent for your Mac, with Windows and Linux in open beta. It works beside the apps you already use, with what's on your screen and the text you select as context, so you can ask it to organize files, write, research or run a task across apps.",
+        'It comes with an App Sidebar, PopBar for selected text, system-wide dictation, live captions and meeting notes, and a knowledge base for your documents. Use cloud AI, your own API keys, or local models through Ollama or LM Studio, or MLX on the Mac.',
+        'Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and in open beta on Windows 10 or later and 64-bit Linux. It has a free tier.',
         link,
       ].join('\n\n'),
     },

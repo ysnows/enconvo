@@ -8,6 +8,8 @@ import clsx from 'clsx'
 import Link from 'next/link'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { AffiliateOffer } from '@/components/AffiliateOffer'
+import { ByVisitorOs } from '@/components/ByVisitorOs'
+import { LinuxLogoIcon, WindowsLogoIcon } from '@/components/PlatformIcons'
 import { SaleCountdown, saleLastDay } from '@/components/Sale'
 import { startCheckout, type CheckoutPlacement } from '@/lib/plan-checkout'
 import {
@@ -191,12 +193,12 @@ const PLAN_COLUMNS: PlanColumn[] = [
   {
     name: 'Standard',
     group: 'You bring the AI',
-    best: 'One Mac, your own API keys.',
+    best: 'One computer, your own API keys.',
   },
   {
     name: 'Premium',
     group: 'You bring the AI',
-    best: 'Lifetime updates on up to 3 Macs.',
+    best: 'Lifetime updates on up to 3 computers.',
   },
   {
     name: 'Teams',
@@ -294,7 +296,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
     ],
   },
   {
-    feature: 'Mac devices',
+    feature: 'Devices',
     hint: 'Signed in at the same time',
     cells: [
       amount('1'),
@@ -308,7 +310,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
   },
   {
     feature: 'Sync storage',
-    hint: 'Chats, settings & knowledge across Macs',
+    hint: 'Chats, settings & knowledge across computers',
     cells: [
       NONE,
       amount('50 MB'),
@@ -397,8 +399,7 @@ const FEATURE_GROUPS: {
     items: [
       {
         name: 'Computer Use',
-        description:
-          'Agents operate your Mac apps — click, type, read the screen.',
+        description: 'Agents operate your apps — click, type, read the screen.',
         access: ALL,
       },
       {
@@ -410,7 +411,7 @@ const FEATURE_GROUPS: {
     ],
   },
   {
-    title: 'Everywhere on your Mac',
+    title: 'Everywhere on your desktop',
     subtitle: 'One shortcut away',
     icon: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
     span: 6,
@@ -513,19 +514,19 @@ const FEATURE_GROUPS: {
   },
   {
     title: 'Phone & Sync',
-    subtitle: 'Your Mac, wherever you are',
+    subtitle: 'Your computer, wherever you are',
     icon: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
     span: 7,
     columns: 2,
     items: [
       {
         name: 'iPhone & Android app',
-        description: 'Chat with your Mac’s assistant on the go.',
+        description: 'Chat with your computer’s assistant on the go.',
         access: ALL,
       },
       {
         name: 'Remote',
-        description: 'Use your Mac from your phone.',
+        description: 'Use your computer from your phone.',
         access: ALL,
       },
       {
@@ -534,9 +535,9 @@ const FEATURE_GROUPS: {
         access: ALL,
       },
       {
-        name: 'Sync across Macs',
+        name: 'Sync across computers',
         description:
-          'Chats, settings and knowledge bases stay the same on every Mac.',
+          'Chats, settings and knowledge bases stay the same on every computer.',
         access: PAID,
       },
     ],
@@ -1010,7 +1011,7 @@ function PlanComparison({
 const SHOW_2_5_12_FEATURES = false
 
 // Teams lifetime license (ADR 0112): the buyer becomes the Team admin and
-// assigns each Seat to one person's own account, with one Mac per Seat.
+// assigns each Seat to one person's own account, with one computer per Seat.
 // The base price covers five seats; each one after that is the seat price
 // (lifetime-pricing.ts).
 const TEAMS_MIN_SEATS = TEAMS_BASE_SEATS
@@ -1065,7 +1066,7 @@ const FREE_ROWS: CardRow[] = [
 // dictation time is the exception: every plan has some (CLOUD_FAST_TIME has the paid
 // plans'). The long labels sit in the grid's wider middle column, so a new limit goes last.
 const FREE_LIMITS: { label: string; value: string }[] = [
-  { label: 'Mac device', value: '1' },
+  { label: 'Devices', value: '1' },
   { label: 'Meetings / mo', value: '60 min' },
   { label: 'Captions / mo', value: '60 min' },
   { label: 'Live Talk / mo', value: '5 min' },
@@ -1148,7 +1149,10 @@ function licenseRows(
           },
         ]
       : []),
-    { text: '{p0} Sync across Macs', strong: lifetime ? '100 MB' : '50 MB' },
+    {
+      text: '{p0} Sync across computers',
+      strong: lifetime ? '100 MB' : '50 MB',
+    },
     isTeams
       ? {
           text: '{p0} Cloud points to share',
@@ -1163,14 +1167,14 @@ function licenseRows(
     { text: '{p0} free updates', strong: lifetime ? 'Lifelong' : '1 year' },
     isTeams
       ? {
-          text: '{p0} Mac per seat',
+          text: '{p0} computer per seat',
           strong: '1',
           desc: 'Each person signs in with their own account. More seats any time at {p0} each.',
           descValues: { p0: seatPrice },
         }
       : tier === 'Premium'
-      ? { text: '{p0} Mac devices', strong: '3' }
-      : { text: '{p0} Mac device', strong: '1' },
+      ? { text: '{p0} devices', strong: '3' }
+      : { text: '{p0} device', strong: '1' },
   ]
 }
 
@@ -1200,7 +1204,7 @@ function cloudRows(tier: CloudTier): CardRow[] {
           text: 'Standard model rates',
           desc: 'Pro and Max pay 1/2 and 1/4 on DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash.',
         },
-    { text: '5 Mac devices' },
+    { text: '5 devices' },
     { text: 'Updates + priority support' },
   ]
 }
@@ -1488,12 +1492,37 @@ function FreeCard() {
       <div className={cards.sub}>
         <span>{t('No card needed')}</span>
       </div>
+      {/* The visitor's own app: the Windows or Linux Beta on those systems (lib/plan-checkout). */}
       <CardButton lookupKey="free">
-        <AppleIcon />
-        {t('Download for Mac')}
+        <ByVisitorOs
+          mac={
+            <>
+              <AppleIcon />
+              {t('Download for Mac')}
+            </>
+          }
+          windows={
+            <>
+              <WindowsLogoIcon />
+              {t('Download for Windows')}
+            </>
+          }
+          linux={
+            <>
+              <LinuxLogoIcon />
+              {t('Download for Linux')}
+            </>
+          }
+        />
       </CardButton>
       <p className={cards.note}>
-        {t('Requires macOS 14 or later and a free account.')}
+        <ByVisitorOs
+          mac={t('Requires macOS 14 or later and a free account.')}
+          windows={t(
+            'Open beta. Requires Windows 10 or later and a free account.'
+          )}
+          linux={t('Open beta. Requires 64-bit Linux and a free account.')}
+        />
       </p>
       <div className={cards.body}>
         <CardRows rows={FREE_ROWS} />

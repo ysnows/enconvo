@@ -59,7 +59,7 @@ export const socialPages: Record<string, SocialPage> = {
   },
   '/terms': {
     title: 'Enconvo Terms of Use',
-    description: 'Terms of use for the Enconvo macOS application.',
+    description: 'Terms of use for the Enconvo apps.',
     ...brandImage,
   },
 }

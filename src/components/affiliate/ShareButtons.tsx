@@ -52,7 +52,7 @@ const LINK_NETWORKS = [
   },
 ] as const
 
-const SUBJECT = 'Enconvo, an AI assistant for Mac'
+const SUBJECT = 'Enconvo, an AI assistant for Mac, Windows and Linux'
 
 export function ShareButtons({
   code,

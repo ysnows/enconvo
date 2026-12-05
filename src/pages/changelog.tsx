@@ -1812,9 +1812,22 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
                 </div>
                 <p className="mt-3.5 text-[13.5px] tabular-nums text-content-ash">
                   <I18nText
-                    source={'Version {p0} · macOS 12 or later'}
+                    source={'Version {p0} · macOS 14 or later'}
                     values={{ p0: latest.version }}
                   />
+                  {' · '}
+                  <a
+                    href={localizePath('/download', locale)}
+                    onClick={() =>
+                      trackEvent('platform_link_click', {
+                        platform: 'all',
+                        placement: 'changelog',
+                      })
+                    }
+                    className="text-content-muted underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-content"
+                  >
+                    {t('All downloads')}
+                  </a>
                 </p>
               </div>
             )}

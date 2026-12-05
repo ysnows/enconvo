@@ -46,7 +46,7 @@ export function OpenPlatform() {
           </p>
           <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
             {t(
-              'Extend your Mac AI agent with MCP servers, plugins, skills and workflows'
+              'Extend your AI agent with MCP servers, plugins, skills and workflows'
             )}
           </h2>
           <p className="mt-4 text-lg text-content-muted">

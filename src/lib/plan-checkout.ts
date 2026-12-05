@@ -7,6 +7,8 @@ import { LEFT_FOR_CHECKOUT_KEY, purchaseReturnUrl } from '@/lib/auth-flow'
 import { reportAffiliateDownload } from '@/lib/affiliate-journey'
 import { reportCampaignDownload } from '@/lib/campaign-journey'
 import { trackXDownload } from '@/lib/x-pixel'
+import { desktopDownloadUrl } from '@/lib/desktop-downloads'
+import { readVisitorOs } from '@/lib/visitor-os'
 
 export type CheckoutPlacement = 'plan_card' | 'comparison' | 'cloud_points'
 
@@ -26,15 +28,22 @@ export async function startCheckout(
   let status: number | undefined
   try {
     if (lookupKey === 'free') {
+      // Free is a download: the visitor's own app, the Windows or Linux Beta on those systems.
+      const os = readVisitorOs()
+      const beta = os === 'windows' || os === 'linux' ? os : null
       trackEvent('download_click', {
-        arch: 'auto',
+        ...(beta
+          ? { platform: beta, channel: beta === 'windows' ? 'exe' : 'deb' }
+          : { arch: 'auto' }),
         placement:
           placement === 'comparison' ? 'pricing_comparison' : 'pricing_free',
       })
       reportAffiliateDownload()
       reportCampaignDownload()
       trackXDownload()
-      window.location.href = 'https://api.enconvo.com/app/download'
+      window.location.href = beta
+        ? desktopDownloadUrl(beta)
+        : 'https://api.enconvo.com/app/download'
       return true
     }
 
