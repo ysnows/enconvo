@@ -49,3 +49,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# written by `npm run build` from the pages the build rendered
+/public/sitemap.xml

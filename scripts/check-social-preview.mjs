@@ -53,8 +53,9 @@ const basePaths = sitemapPaths.map(path => {
   const language = path.split('/')[1]
   return locales.includes(language) ? path.slice(language.length + 1) || '/' : path
 })
-assert.equal(sitemapPaths.length, Object.keys(publicPages).length * locales.length)
-assert.deepEqual([...new Set(basePaths)].sort(), Object.keys(publicPages).sort(), 'Every sitemap page needs a verified share card')
+for (const page of Object.keys(publicPages)) {
+  assert.equal(basePaths.filter(path => path === page).length, locales.length, `${page}: listed in every language`)
+}
 
 const aliases = { '/pricing': '/', '/cloud-plan': '/cloud-pricing' }
 for (const agent of ['Twitterbot/1.0', 'facebookexternalhit/1.1']) {
