@@ -137,13 +137,81 @@ skip, as a custom domain. `worker.ts` is the entry: it sends the .ai addresses o
 https://www.enconvo.com (301, except what a flow begun there still needs), http:// and enconvo.com on
 to https://www, then hands the request to the Next.js server.
 
+### Deploying
+
+Each push to `main` deploys. GitHub Actions (`.github/workflows/deploy.yml`) checks out the pushed
+commit, installs with `pnpm install --frozen-lockfile` (the pnpm that `packageManager` in
+`package.json` names, on Node 24), then runs `npx opennextjs-cloudflare build` (next build, then
+the Worker in `.open-next/`) and `npx opennextjs-cloudflare deploy` (upload it, fill the R2 page
+cache, update the routes).
+
+- Deploys run one at a time, and a running one is never cancelled. A run whose commit is no
+  longer the tip of `main`, before its build or before its upload, stops without deploying: the
+  newer push's run deploys, so an older build can't roll the site back.
+- Actions > Deploy > Run workflow deploys `main` again without a push.
+- A pull request is installed, type-checked and built, never deployed.
+- Until the repository has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is skipped with a
+  notice instead of failing.
+- Vercel may still build each push, but it serves no address any more.
+
+`pnpm run deploy` is the only way to deploy by hand, for when CI can't (not `pnpm deploy`, which
+is pnpm's own command). It runs `scripts/deploy-guard.mjs`, the build, the guard again, then the
+upload. The guard fetches `main` from GitHub and refuses unless the clone's origin is
+ysnows/enconvo, the working tree has no edited, staged or untracked files, and `HEAD` is
+`origin/main` itself. A local clone that is behind, ahead or edited would otherwise put that on
+the live site. Never run `opennextjs-cloudflare deploy` or `wrangler deploy` yourself: they skip
+the guard. `DEPLOY_GUARD_OVERRIDE="<reason>" pnpm run deploy` deploys anyway, with a loud
+warning; it is for emergencies, and `main` has to be deployed again once it is over. A manual
+build reads the public values from `.env.production.local` (see Environment Variables) and
+deploys with your `npx wrangler login`.
+
+### Secrets and variables
+
+In GitHub, Settings > Secrets and variables > Actions:
+
+| Name | Kind | Value |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Secret | The API token below |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | The id of the account that holds `enconvo-website` (dashboard: Workers & Pages, Account details; or `npx wrangler whoami`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Variable | The Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Variable | The Supabase anon key (public; the browser gets it) |
+| `NEXT_PUBLIC_SITE_URL` | Variable, optional | `https://www.enconvo.com`, the default when unset |
+
+These are the values the build inlines. Two more need nothing: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is
+in `.env.production` (a variable of the same name would win over it, even empty, so set none),
+and `NEXT_PUBLIC_WORKER_API_ORIGIN` and `NEXT_PUBLIC_CLOUD_PRICING_API_ORIGIN` default to
+`https://api.enconvo.com`. `SITE_BUILT_AT` is set by `next.config.js`.
+
+Runtime secrets are not build inputs. `STRIPE_SECRET_KEY` is a secret of the Worker in Cloudflare
+(`npx wrangler secret put STRIPE_SECRET_KEY`); deploys keep it, and OpenNext hands the Worker's
+secrets to the server as `process.env`. Never put it in GitHub or in an env file the build reads.
+
+The API token (My Profile > API Tokens > Create Token, from the "Edit Cloudflare Workers"
+template), limited to the Enconvo account and the enconvo.com and enconvo.ai zones:
+
+- Account: Workers Scripts Edit (the upload, including Durable Object classes and their
+  migrations and the self service binding), Workers R2 Storage Edit (deploy fills the page cache
+  bucket `enconvo-website-cache`), Account Settings Read.
+- Zone, enconvo.com and enconvo.ai: Workers Routes Edit (the four routes and the
+  test.enconvo.com custom domain).
+- The template's Workers KV Storage, Workers Tail, User Details and Memberships permissions do no
+  harm; drop KV if you want the token narrower.
+
+### Rolling back
+
 ```bash
-npx opennextjs-cloudflare build    # next build, then the Worker in .open-next/
-npx opennextjs-cloudflare deploy   # upload it, fill the R2 page cache, update the routes
+npx wrangler deployments list           # recent deployments, newest first, with their version ids
+npx wrangler versions list              # recent versions
+npx wrangler rollback <version-id>      # serve that version to all traffic (no id: the one before)
 ```
 
-- A push doesn't deploy: run both commands. Vercel may still build each push, but it serves no
-  address any more.
+- Rollback needs `npx wrangler login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in
+  the environment. It changes which version serves, not the data: the R2 page cache and the
+  routes stay as they are, and Cloudflare refuses it across a Durable Object migration.
+- The next push to `main` deploys again, so revert the bad commit on `main` right after.
+
+### Running on Workers
+
 - The site's DNS records in Cloudflare stay proxied (orange cloud). They still name Vercel, but
   the routes hand every request to the Worker first. To hand an address back to Vercel, set its
   record to DNS only (grey cloud): in the dashboard, or with Cloudflare's `cf` CLI

@@ -9,7 +9,9 @@
     "start": "node scripts/next-cli.cjs start",
     "lint": "eslint src",
     "prebuild": "node scripts/generate-i18n-message-map.mjs",
-    "check:i18n": "node scripts/generate-i18n-message-map.mjs && node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/generate-i18n-message-map.mjs && node scripts/check-i18n.mjs",
+    "deploy:guard": "node scripts/deploy-guard.mjs",
+    "deploy": "node scripts/deploy-guard.mjs && opennextjs-cloudflare build && node scripts/deploy-guard.mjs --tip-only && opennextjs-cloudflare deploy"
   },
   "browserslist": "defaults, not ie <= 11",
   "dependencies": {
