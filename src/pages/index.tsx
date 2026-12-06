@@ -19,7 +19,7 @@ import { faqPageStructuredData } from '@/data/faqs'
 import { SITE_DESCRIPTION } from '@/data/siteMetadata'
 import { getHomepageStructuredData, jsonLd } from '@/data/structuredData'
 
-const TITLE = 'Enconvo — AI Assistant & Agent for Your Computer and Phone'
+const TITLE = 'Native AI Assistant & Agent for Mac | Enconvo'
 const DESCRIPTION = SITE_DESCRIPTION
 
 export default function Home({ renderedAt }: { renderedAt: number }) {

@@ -25,7 +25,7 @@ export function Love() {
             {t('From the community')}
           </p>
           <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
-            {t('Loved by the people who use it every day')}
+            {t('What Mac and desktop users say about Enconvo')}
           </h2>
           <p className="mt-4 text-lg text-content-muted" suppressHydrationWarning>
             {t('Real posts from {p0}.', {
@@ -50,7 +50,7 @@ export function Love() {
             }
           >
             <SourceGlyph source="discord" />
-            {t('Join the Discord')}
+            {t('Join the Enconvo Discord community')}
           </a>
         </div>
       </Container>

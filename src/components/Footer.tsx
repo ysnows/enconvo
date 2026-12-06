@@ -75,7 +75,9 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-content-muted">
-              {t('Free forever on your own API keys. Upgrade when you need more.')}
+              {t(
+                'Native AI assistant and agent for Mac, with Windows and Linux in open beta. Free forever on your own API keys.'
+              )}
             </p>
             <a
               href={localizePath('/download', locale)}
@@ -87,7 +89,7 @@ export function Footer() {
               }
               className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-white bg-gradient-to-b from-white to-[#edf2f5] px-[18px] text-sm font-semibold text-canvas shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgba(255,255,255,.12)] transition-shadow hover:shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgba(255,255,255,.24),0_4px_24px_rgba(180,217,239,.18)] [@media(forced-colors:active)]:border [@media(forced-colors:active)]:border-[ButtonText]"
             >
-              {t('Get started for free')}
+              {t('Download Enconvo free')}
               <svg
                 aria-hidden="true"
                 className="h-3.5 w-3.5 rtl:-scale-x-100"

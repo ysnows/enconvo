@@ -40,12 +40,12 @@ export const heroTabs: HeroTab[] = [
         id: 'launch-film',
         benefitLabel: 'A day with Enconvo',
         productName: 'Enconvo',
-        tagline: 'The AI that does the work, everywhere you work.',
+        tagline: 'An AI assistant and agent that works across your Mac apps, plugins, and browser.',
         subScenes: [
             {
                 id: 'launch-film',
                 label: 'Launch film',
-                caption: 'One working day: AI in every app, plugins, Computer Use, and an agent team that ships the launch.',
+                caption: 'See one workday with Enconvo: AI in every app, plugins, Computer Use, and agent teams.',
                 media: { type: 'video', src: 'https://file.enconvo.com/videos/enconvo-launch-film-v28c.mp4', poster: launchFilmPoster.src },
             },
         ],
@@ -54,12 +54,12 @@ export const heroTabs: HeroTab[] = [
         id: 'app-sidebar',
         benefitLabel: 'Works beside your apps',
         productName: 'App Sidebar',
-        tagline: 'Dock an AI agent next to any app — it sees the app and works inside it.',
+        tagline: 'Dock an AI agent beside any Mac app to read the active window and act inside it.',
         subScenes: [
             {
                 id: 'launch-film',
                 label: 'Launch film',
-                caption: 'YouTube, Finder, Notes, and Numbers — one sidebar does the work in every app.',
+                caption: 'Run one AI sidebar beside YouTube, Finder, Notes, and Numbers to finish tasks in place.',
                 media: { type: 'video', src: 'https://file.enconvo.com/videos/app-sidebar-launch-v67.mp4', poster: appSidebarPoster.src },
             },
         ],
@@ -68,12 +68,12 @@ export const heroTabs: HeroTab[] = [
         id: 'popbar',
         benefitLabel: 'Fix any text instantly',
         productName: 'PopBar',
-        tagline: 'Select text in any app and a toolbar appears with one-click actions.',
+        tagline: 'Select text in any app to translate, rewrite, fix grammar, or run custom AI actions in one click.',
         subScenes: [
             {
                 id: 'launch-film',
                 label: 'Launch film',
-                caption: 'Translate, fix in place, read aloud, doodle on screen, and add extensions — one selection, every action.',
+                caption: 'Select text once to translate, edit in place, read aloud, annotate the screen, or trigger extensions.',
                 media: { type: 'video', src: 'https://file.enconvo.com/videos/popbar-launch-v7-20261018.mp4', poster: popbarPoster.src },
             },
         ],
@@ -82,54 +82,54 @@ export const heroTabs: HeroTab[] = [
         id: 'dynamic-island',
         benefitLabel: 'One glance away',
         productName: 'Dynamic Island',
-        tagline: 'A tiny always-on surface at the top of your screen. Hover, ask, done.',
+        tagline: 'Keep an always-ready AI bar at the top of your screen for voice, screen questions, and live status.',
         subScenes: [
             {
                 id: 'launch-film',
                 label: 'Launch film',
-                caption: 'Voice, Live Screen, Doodle, and instant translation — one island does it all.',
+                caption: 'Start voice commands, share your screen, doodle, or translate instantly from the top of your screen.',
                 media: { type: 'video', src: 'https://file.enconvo.com/videos/dynamic-island-everyday-v1-20261021.mp4', poster: dynamicIslandPoster.src },
             },
         ],
     },
     {
         id: 'voice',
-        benefitLabel: "Speak, don't type",
+        benefitLabel: 'Dictate in any app',
         productName: 'Voice & Dictation',
-        tagline: 'System-wide dictation and live captions — online or fully offline.',
+        tagline: 'System-wide voice dictation into any app, powered by cloud speech or offline on-device models.',
         subScenes: [
             {
                 id: 'launch-film',
                 label: 'Launch film',
-                caption: 'Hold a key, talk, and the text lands wherever your cursor is.',
+                caption: 'Hold a hotkey, speak naturally, and insert accurate text wherever your cursor is.',
                 media: { type: 'video', src: 'https://file.enconvo.com/videos/dictation-launch-v32-web.mp4' },
             },
         ],
     },
     {
         id: 'meeting-caption',
-        benefitLabel: 'Catch every word',
+        benefitLabel: 'Live meeting notes',
         productName: 'Meetings & Live Captions',
-        tagline: 'Live captions, instant translation, and meeting notes — stay in the conversation.',
+        tagline: 'Record meetings, show real-time captions and translations, and generate structured meeting notes.',
         subScenes: [
             {
                 id: 'launch-film',
                 label: 'Launch film',
-                caption: 'Caption any app, translate as people speak, and turn meetings into clear notes.',
+                caption: 'Caption audio from any app, translate speech live, and summarize meetings into clear notes.',
                 media: { type: 'video', src: 'https://file.enconvo.com/videos/meeting-caption-launch-v21-web.mp4' },
             },
         ],
     },
     {
         id: 'ai-companion',
-        benefitLabel: 'Your AI companion, in action',
-        productName: 'Enconvo',
-        tagline: 'Meet Enconvo Live Avatar',
+        benefitLabel: 'Live voice avatar',
+        productName: 'Live Avatar',
+        tagline: 'Have real-time voice conversations with an interactive avatar on your Mac or paired phone.',
         subScenes: [
             {
                 id: 'walkthrough',
                 label: 'Walkthrough',
-                caption: 'Meet Enconvo Live Avatar',
+                caption: 'Talk aloud with an interactive Enconvo Live Avatar connected to your assistant.',
                 media: {
                     type: 'video',
                     src: 'https://file.enconvo.com/videos/enconvo-live-avatar-fullscreen-20261020.mp4',

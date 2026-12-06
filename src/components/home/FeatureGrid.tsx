@@ -24,16 +24,18 @@ export function FeatureGrid() {
       <div className={styles.container}>
         <div className={styles.heading}>
           <div>
-            <p className={styles.eyebrow}>{t('Made for the work you do.')}</p>
-            <h2 id="discovery-title">{t('What will you do with Enconvo?')}</h2>
+            <p className={styles.eyebrow}>{t('AI workflows in action')}</p>
+            <h2 id="discovery-title">
+              {t('Automate writing, research, and Mac tasks with AI')}
+            </h2>
             <p className={styles.intro}>
               {t(
-                'Write, research, build, and take care of the everyday. See real tasks come together on a Mac, one walkthrough at a time.'
+                'Watch how Enconvo handles real desktop work across Mac apps, spreadsheets, email, and documents in short video walkthroughs.'
               )}
             </p>
           </div>
           <Link href="/use-cases" className={styles.allLink}>
-            {t('All walkthroughs ')}
+            {t('Explore all walkthroughs ')}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -41,12 +43,12 @@ export function FeatureGrid() {
         <div className={styles.footnote}>
           <p>
             {t(
-              '100+ built-in AI tools for writing, search, translation, and more.'
+              'Includes 100+ built-in AI tools for writing, web search, OCR, translation, and document Q&A.'
             )}
           </p>
           <p>
             <I18nText
-              source={'Make them your own with {p0}.'}
+              source={'Extend them with {p0}.'}
               values={{
                 p0: <a href="#platform">{t('plugins, skills & workflows')}</a>,
               }}

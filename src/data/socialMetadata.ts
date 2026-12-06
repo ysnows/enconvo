@@ -1,4 +1,4 @@
-import { SITE_URL } from './siteMetadata'
+import { SITE_DESCRIPTION, SITE_URL } from './siteMetadata'
 
 interface SocialPage {
   title: string
@@ -10,46 +10,57 @@ interface SocialPage {
 const brandImage = {
   image: '/og/enconvo-speak-select-ask-v3.jpg',
   imageAlt:
-    'Enconvo — Speak it. Select it. Ask it. The Dynamic Island, the PopBar over selected text, and the SmartBar.',
+    'Enconvo native AI assistant for Mac showing Dynamic Island, PopBar over selected text, and SmartBar.',
 }
 
 // Public pages only. Private, payment, auth, API and placeholder routes must not
 // inherit a public marketing card. Images are static, versioned JPEGs.
 export const socialPages: Record<string, SocialPage> = {
   '/': {
-    title: 'Enconvo — The assistant you were promised.',
+    title: 'Native AI Assistant & Agent for Mac | Enconvo',
+    description: SITE_DESCRIPTION,
+    ...brandImage,
+  },
+  '/download': {
+    title: 'Download for Mac, Windows & Linux | Enconvo',
     description:
-      'An AI agent that understands your screen and works inside your apps, on your computer and your phone. Organize files, write, research, and get things done with Enconvo.',
+      'Download Enconvo for macOS 14 or later (Apple Silicon and Intel), or install the open beta for 64-bit Windows and Linux. Start free with your own keys.',
     ...brandImage,
   },
   '/use-cases': {
-    title: 'Enconvo Use Cases — See what Enconvo can do.',
+    title: 'AI Assistant Use Cases & Walkthroughs | Enconvo',
     description:
-      'Explore real video walkthroughs for writing, research, Excel, workflows, and AI agents.',
+      'Watch real video walkthroughs of Enconvo automating Mac apps, Excel spreadsheets, research, writing, voice dictation, and multi-step AI agent workflows.',
     image: '/og/enconvo-use-cases-v2.jpg',
     imageAlt:
-      'Enconvo — See what Enconvo can do. Illustrated video previews show a spreadsheet, a website, and an automated workflow.',
+      'Enconvo video walkthroughs showing an AI agent working across a spreadsheet, website, and automated workflow.',
   },
   '/cloud-pricing': {
-    title: 'Enconvo Cloud Pricing — Models & Services',
+    title: 'Cloud Pricing: Models & Point Rates | Enconvo',
     description:
-      'Explore Enconvo Cloud point rates for chat, image and video generation, speech, search, and document services.',
+      'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.',
     image: '/og/enconvo-cloud-pricing-v1.jpg',
     imageAlt:
-      'Enconvo Cloud — One balance. Every kind of AI. A glass panel presents Chat, Images, Video, Speech, and Search.',
+      'Enconvo Cloud pricing overview displaying Chat, Images, Video, Speech, and Search point rates.',
+  },
+  '/affiliate': {
+    title: 'Affiliate Program & Partner Payouts | Enconvo',
+    description:
+      'Join the Enconvo Affiliate program and earn recurring cash commissions on referred lifetime licenses and Cloud plans, paid monthly via PayPal or Wise.',
+    ...brandImage,
   },
   '/changelog': {
-    title: 'Enconvo Releases — A better assistant, every release.',
+    title: 'Releases & Changelog | Enconvo',
     description:
-      'Read the latest Enconvo release notes, beta updates, new features, improvements, and fixes.',
+      'Read the latest Enconvo release notes and beta updates covering new Mac AI agent features, Windows and Linux improvements, companion updates, and fixes.',
     image: '/og/enconvo-changelog-v2.jpg',
     imageAlt:
-      'Enconvo — A better assistant, every release. A release timeline highlights New features, Improvements, and Fixes.',
+      'Enconvo release timeline showing new features, improvements, and bug fixes across Mac and desktop updates.',
   },
   '/android': {
-    title: 'Enconvo for Android — Google Play and APK',
+    title: 'Android Companion App (Google Play & APK) | Enconvo',
     description:
-      'Get Enconvo for Android on Google Play or as an APK, and pair it with Enconvo on your computer to use its agents and chats from your phone.',
+      'Download Enconvo for Android on Google Play or as an APK. Pair it with your Mac, Windows, or Linux computer for end-to-end encrypted mobile access to chats.',
     ...brandImage,
   },
   '/privacy': {
