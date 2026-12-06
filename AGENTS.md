@@ -143,7 +143,10 @@ npx opennextjs-cloudflare deploy   # upload it, fill the R2 page cache, update t
   address any more.
 - The site's DNS records in Cloudflare stay proxied (orange cloud). They still name Vercel, but
   the routes hand every request to the Worker first. To hand an address back to Vercel, set its
-  record to DNS only (grey cloud).
+  record to DNS only (grey cloud): in the dashboard, or with Cloudflare's `cf` CLI
+  (`npx cf dns records list -z <zone>` for the record id, then
+  `npx cf dns records edit <id> -z <zone> --body '{"proxied":false}'`). Wrangler's login can't
+  change DNS records; `cf auth login` can.
 - On Cloudflare (OpenNext), middleware gets the address with the visitor's cookie language
   already added, so locale-sensitive redirects live in `next.config.js` with `locale: false`.
   A `getServerSideProps` `notFound` renders a bare page, so pages return `notFoundPage()`
