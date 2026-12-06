@@ -1717,7 +1717,7 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
   return (
     <>
       <Head>
-        <title>{t('Enconvo Releases - Changelog')}</title>
+        <title>{t('Releases & Changelog | Enconvo')}</title>
         <link
           rel="canonical"
           href={canonicalUrl('/changelog', locale)}
@@ -1726,7 +1726,7 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
         <meta
           name="description"
           content={t(
-            'Read the latest Enconvo release notes, beta build updates, product improvements, and fixes.'
+            'Read the latest Enconvo release notes and beta updates covering new Mac AI agent features, Windows and Linux improvements, companion updates, and fixes.'
           )}
         />
       </Head>
@@ -1769,12 +1769,12 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
                   betaHead && 'mt-[26px]'
                 )}
               >
-                {t('What’s new in Enconvo')}
+                {t('Enconvo Releases & Changelog')}
               </h1>
               <p className="mt-4 max-w-[60ch] text-[15.5px] leading-[1.6] text-content-muted sm:text-[16.5px]">
                 <I18nText
                   source={
-                    'New features, improvements, and fixes in every release{p0} .'
+                    'Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.'
                   }
                   values={{
                     p0: oldest

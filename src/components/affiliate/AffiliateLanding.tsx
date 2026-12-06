@@ -56,14 +56,14 @@ export function AffiliateHero({ terms }: { terms: ProgramTerms }) {
         </span>
         <h1 className="mt-6 max-w-2xl text-4xl font-semibold leading-tight text-content sm:text-5xl sm:leading-[1.1]">
           <I18nText
-            source={'Earn {p0}% of what your referrals pay. Renewals included.'}
+            source={'Earn {p0}% recurring commission with Enconvo'}
             values={{ p0: terms.commission_rate }}
           />
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-8 text-content-body">
           <I18nText
             source={
-              'Share Enconvo with people who want an AI assistant on their computer. When someone buys through your link, you earn {p0}% of every payment they make, for as long as they keep paying.'
+              'Recommend Enconvo, the native AI assistant and agent for Mac and desktop. Earn {p0}% of every payment from customers you refer, including lifetime licenses and ongoing Cloud plan renewals.'
             }
             values={{ p0: terms.commission_rate }}
           />
@@ -205,7 +205,7 @@ export function EarningsCalculator({
   return (
     <section id="earnings" className="scroll-mt-28">
       <h2 className="text-2xl font-semibold text-content">
-        {t('What you could earn')}
+        {t('Estimate your affiliate earnings')}
       </h2>
       <p className="mt-2 max-w-2xl text-[15px] leading-7 text-content-muted">
         {t(
@@ -339,7 +339,7 @@ export function HowItWorks() {
   return (
     <section>
       <h2 className="text-2xl font-semibold text-content">
-        {t('How it works')}
+        {t('How the Enconvo Affiliate program works')}
       </h2>
       <ol className="mt-6 grid gap-4 md:grid-cols-3">
         {steps.map((step, index) => (
@@ -403,7 +403,9 @@ export function AffiliateFaq({ terms }: { terms: ProgramTerms }) {
   ]
   return (
     <section>
-      <h2 className="text-2xl font-semibold text-content">{t('Questions')}</h2>
+      <h2 className="text-2xl font-semibold text-content">
+        {t('Affiliate program FAQ')}
+      </h2>
       <div className="mt-4 divide-y divide-hairline border-y border-hairline">
         {faqs.map((faq, index) => (
           <details key={faq.q} className="group" open={index === 0}>

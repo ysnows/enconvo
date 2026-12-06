@@ -69,25 +69,30 @@ export default function MCPInstall() {
   return (
     <>
       <Head>
-        <title>{t('Install {p0} — Enconvo MCP', { p0: name })}</title>
+        <title>{t('Install {p0} MCP Server | Enconvo', { p0: name })}</title>
         <meta
           name="description"
-          content={t(`Add the ${name} MCP server to Enconvo`)}
+          content={t(
+            'Install the {p0} Model Context Protocol (MCP) server in Enconvo to connect its tools to your desktop AI agents and workflows.',
+            { p0: name }
+          )}
         />
       </Head>
 
       <div className="flex min-h-screen flex-col items-center justify-center bg-white px-4">
         <div className="w-full max-w-xl text-center">
           <h1 className="text-2xl font-bold text-gray-900">
-            {t('Launched Enconvo')}
+            {t('Opening Enconvo to install MCP server')}
           </h1>
           <p className="mt-2 text-base text-gray-600">
-            {t('MCP server installation should be starting in Enconvo.')}
+            {t(
+              'Enconvo should open automatically to install this Model Context Protocol (MCP) server.'
+            )}
           </p>
 
           <p className="mt-8 text-sm text-gray-400">
             {t(
-              "If Enconvo didn't open automatically, you can manually add the MCP server with the configuration below:"
+              'If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.'
             )}
           </p>
 
@@ -146,7 +151,7 @@ export default function MCPInstall() {
                     href="https://enconvo.com"
                     className="text-gray-600 underline hover:text-gray-800"
                   >
-                    {t('Download')}
+                    {t('Download Enconvo')}
                   </a>
                 ),
               }}

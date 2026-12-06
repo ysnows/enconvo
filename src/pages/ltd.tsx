@@ -186,13 +186,15 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
     formatUsd(ltdPriceCents(plan, 'kenmoo', now))
   )
   const title = discounted
-    ? `Enconvo × KenMoo | ${percent}% Off Lifetime Licenses`
-    : 'Enconvo Lifetime Licenses | Pay Once'
+    ? `${percent}% Off Lifetime Licenses (KenMoo) | Enconvo`
+    : 'Lifetime Licenses (Pay Once) | Enconvo'
   const description = discounted
-    ? `An exclusive offer for the KenMoo community. Get ${percent}% off Enconvo Standard, Premium, and Teams: ${offerPrices[0]}, ${offerPrices[1]}, and ${offerPrices[2]}. Pay once, with a 30-day money-back guarantee.`
-    : `Get Enconvo with a one-time Standard, Premium, or Teams license: ${usd(
+    ? `KenMoo offer: ${percent}% off Enconvo Mac lifetime licenses (${offerPrices[0]}, ${offerPrices[1]}, and ${offerPrices[2]}). One-time payment for Mac and desktop with a 30-day money-back guarantee.`
+    : `Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard ${usd(
         plans[0].originalCents
-      )}, ${usd(plans[1].originalCents)}, and ${usd(plans[2].originalCents)}.`
+      )}, Premium ${usd(plans[1].originalCents)}, or Teams ${usd(
+        plans[2].originalCents
+      )}. Includes 30-day refund guarantee.`
   const pageUrl = `${canonicalUrl(LTD_OFFER.path, locale)}${
     discounted ? '?via=kenmoo' : ''
   }`
@@ -322,7 +324,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         />
         <meta
           property="og:image:alt"
-          content={t('Enconvo AI assistant for Mac')}
+          content={t('Enconvo native AI assistant and agent for Mac')}
         />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={t(title)} />
@@ -391,8 +393,8 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
               <h1 id="offer-title">
                 {/* The homepage's headline; plain text here, so the offer line stays the only gold. */}
                 <I18nText
-                  source="The {assistant} you were promised."
-                  values={{ assistant: t('assistant') }}
+                  source="The {assistant} built for your Mac."
+                  values={{ assistant: t('AI assistant') }}
                 />
                 <br />
                 <span>
@@ -403,7 +405,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
               </h1>
               <p className={styles.subtitle}>
                 {t(
-                  'One payment. Everyday AI, powerful knowledge bases, and voice tools, right where you work.'
+                  'Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.'
                 )}
               </p>
               {discounted && (
@@ -864,7 +866,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         >
           <p className={styles.sectionLabel}>{t('See Enconvo in action')}</p>
           <h2 id="features-title">
-            {t('One app. More ways to get things done.')}
+            {t('See what Enconvo does across your Mac')}
           </h2>
           <p className={styles.sectionIntro}>
             {t('Short demos of what Enconvo does on your Mac every day.')}
@@ -876,7 +878,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
 
         <section id="faq" className={styles.faq} aria-labelledby="faq-title">
           <div className={styles.faqIntro}>
-            <h2 id="faq-title">{t('A few things to know')}</h2>
+            <h2 id="faq-title">{t('Lifetime license FAQ')}</h2>
             <p>
               <I18nText
                 source={'Still have a question? Email {p0}.'}
