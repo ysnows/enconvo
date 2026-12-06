@@ -25,6 +25,9 @@ import nextServer from './.open-next/worker.js'
 export { DOQueueHandler } from './.open-next/worker.js'
 
 const SITE = 'https://www.enconvo.com'
+// Sent on the redirects answered over https, as next.config.js headers() sends it on the pages
+// (browsers ignore it over http). Keep the two values the same.
+const HSTS = 'max-age=63072000'
 const ENCONVO_AI = new Set(['www.enconvo.ai', 'enconvo.ai'])
 const BARE_DOMAINS = new Set(['enconvo.com', 'enconvo.ai'])
 
@@ -46,23 +49,24 @@ function staysOnEnconvoAi(request: Request, url: URL): boolean {
   return AUTH_RETURN_KEYS.some((key) => url.searchParams.has(key))
 }
 
+function redirect(status: number, location: string, overHttps: boolean) {
+  const headers: Record<string, string> = { Location: location }
+  if (overHttps) headers['Strict-Transport-Security'] = HSTS
+  return new Response(null, { status, headers })
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> {
     const url = new URL(request.url)
+    const overHttps = url.protocol === 'https:'
     if (ENCONVO_AI.has(url.hostname) && !staysOnEnconvoAi(request, url)) {
-      return new Response(null, {
-        status: 301,
-        headers: { Location: `${SITE}${url.pathname}${url.search}` },
-      })
+      return redirect(301, `${SITE}${url.pathname}${url.search}`, overHttps)
     }
     const bare = BARE_DOMAINS.has(url.hostname)
-    if (url.protocol === 'http:' || bare) {
+    if (!overHttps || bare) {
       url.protocol = 'https:'
       if (bare) url.hostname = `www.${url.hostname}`
-      return new Response(null, {
-        status: 308,
-        headers: { Location: url.toString() },
-      })
+      return redirect(308, url.toString(), overHttps)
     }
     return nextServer.fetch(request, env, ctx)
   },
