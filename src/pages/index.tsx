@@ -37,10 +37,13 @@ export default function Home({ renderedAt }: { renderedAt: number }) {
           href={canonicalUrl('/', locale)}
           key="canonical"
         />
+        {/* The first video's poster is the largest paint on desktop. React 18 knows no
+            fetchPriority prop, so the lowercase attribute goes through as is. */}
         <link
           rel="preload"
           as="image"
           href={heroTabs[0].subScenes[0].media?.poster}
+          {...{ fetchpriority: 'high' }}
         />
         <link rel="preconnect" href="https://file.enconvo.com" />
         <meta
