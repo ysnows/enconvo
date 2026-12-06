@@ -2807,5 +2807,9 @@
   "Resources": "资源",
   "Partners": "合作",
   "Legal": "法律",
-  "Free forever on your own API keys. Upgrade when you need more.": "使用你自己的 API key，永久免费。需要更多功能时再升级。"
+  "Free forever on your own API keys. Upgrade when you need more.": "使用你自己的 API key，永久免费。需要更多功能时再升级。",
+  "enconvo.com also uses Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing in your browser, so it runs without asking. It records the page address without its query string, and it is not loaded on sign-in, account, invitation or shared chat pages.": "enconvo.com 还使用 Cloudflare Web Analytics 统计页面浏览量并测量页面加载速度。它不设置 Cookie，也不在你的浏览器中存储任何内容，因此无需征得同意即可运行。它记录的页面地址不含查询字符串，并且不会在登录、账户、邀请和共享聊天页面上加载。",
+  "Website page views and page speed, without cookies.": "网站页面浏览量和加载速度，不使用 Cookie。",
+  "We also use Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing on your device, so it does not need your consent. It is not loaded on sign-in, account, invitation or shared chat pages.": "我们还使用 Cloudflare Web Analytics 统计页面浏览量并测量页面加载速度。它不设置 Cookie，也不在你的设备上存储任何内容，因此无需你的同意。它不会在登录、账户、邀请和共享聊天页面上加载。",
+  "Cloudflare Web Analytics": "Cloudflare Web Analytics"
 }

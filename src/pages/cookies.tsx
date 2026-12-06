@@ -6,6 +6,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { ReactNode } from 'react'
 import { openCookieSettings } from '@/lib/cookie-consent'
+import { cfWebAnalyticsEnabled } from '@/lib/web-analytics'
 
 // An ISO date parses as UTC midnight, so the UTC format below shows this day in every time zone.
 const LAST_UPDATED = '2026-11-14'
@@ -256,6 +257,13 @@ export default function Cookies() {
             )}
           </p>
           <Table rows={ANALYTICS} />
+          {cfWebAnalyticsEnabled && (
+            <p className="mt-4">
+              {t(
+                'We also use Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing on your device, so it does not need your consent. It is not loaded on sign-in, account, invitation or shared chat pages.'
+              )}
+            </p>
+          )}
         </Section>
 
         <Section title="Marketing">

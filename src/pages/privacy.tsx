@@ -5,6 +5,7 @@ import { canonicalUrl } from '@/i18n/locale'
 import Head from 'next/head'
 import Link from 'next/link'
 import { ReactNode } from 'react'
+import { cfWebAnalyticsEnabled } from '@/lib/web-analytics'
 
 // An ISO date parses as UTC midnight, so the UTC format below shows this day in every time zone.
 const LAST_UPDATED = '2026-11-20'
@@ -449,6 +450,13 @@ export default function Privacy() {
               }}
             />
           </p>
+          {cfWebAnalyticsEnabled && (
+            <p>
+              {t(
+                'enconvo.com also uses Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing in your browser, so it runs without asking. It records the page address without its query string, and it is not loaded on sign-in, account, invitation or shared chat pages.'
+              )}
+            </p>
+          )}
           <p>
             {t(
               "While product analytics is on in the desktop app, or Settings > Share usage data is on in the iPhone and Android apps, the apps also send crash and freeze reports to Sentry so we can find and fix problems. A report contains the stack trace, the app version, device and system details such as the model, system version and memory, the device identifier and the country of your region setting. We do not attach your prompts, chat content, files, API keys or email address to reports. Error messages are shortened, your home folder is removed from file paths, and Sentry is set not to store IP addresses. Our API servers also report errors to Sentry, with the request's route but not its content."
@@ -477,6 +485,11 @@ export default function Privacy() {
               {t('Crash, freeze and error reports.')}
             </Item>
             <Item title={t('Google Analytics')}>{t('Website analytics.')}</Item>
+            {cfWebAnalyticsEnabled && (
+              <Item title={t('Cloudflare Web Analytics')}>
+                {t('Website page views and page speed, without cookies.')}
+              </Item>
+            )}
             <Item title={t('Resend')}>
               {t('Account and product update emails.')}
             </Item>
