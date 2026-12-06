@@ -1,25 +1,40 @@
 # Enconvo
 
-> Enconvo is an AI assistant and agent for macOS 14 or later, on Intel and Apple Silicon Macs, with Windows 10 or later and 64-bit Linux in open beta. It works alongside the apps on the computer, using screen and selection context to help people complete tasks.
+> Enconvo is a native AI assistant and agent for Mac (Windows and Linux in open beta) that works inside your apps with cloud AI, your API keys, or local models.
 
-## Product
+Enconvo is built by THE GREAT LIONHEART PTE. LTD. On Mac it is a native Swift/SwiftUI/AppKit application (not Electron); on Windows and Linux open beta, native shells (WinUI 3 on Windows, GTK on Linux) host the same extension runtime.
 
-- [Overview](https://www.enconvo.com/): Product capabilities and live demonstrations.
-- [Use cases](https://www.enconvo.com/use-cases): Video walkthroughs for app automation, writing, research, providers, and workflows.
-- [Download](https://www.enconvo.com/download): The Mac app for Apple Silicon or Intel, and the Windows and Linux Betas.
-- [Android app](https://www.enconvo.com/android): The Enconvo Android app, on Google Play or as an APK, that pairs with Enconvo on a Mac, Windows PC or Linux PC.
+For a complete plain-text product, platform, pricing, privacy, and FAQ reference, see [llms-full.txt](https://www.enconvo.com/llms-full.txt).
 
-App Sidebar works beside Mac apps (Mac only). Dynamic Island provides quick access to AI. PopBar acts on selected text. Voice & Dictation provides system-wide speech input. Meetings & Live Captions supports captions, translation, and meeting notes. Knowledge Base makes documents and captured ideas searchable and available in chat.
+## Product pages
 
-Enconvo supports cloud providers, users' own API keys, and local models through Ollama or LM Studio, or MLX on the Mac. Local operation depends on selecting local models and tools; cloud providers and online tools require network access.
+- [Overview and plans](https://www.enconvo.com/): Core capabilities, interactive video showcase, pricing plans, and FAQ.
+- [Download](https://www.enconvo.com/download): Native Mac installers (Apple Silicon and Intel, macOS 14 or later) and 64-bit Windows and Linux open beta builds.
+- [Android companion app](https://www.enconvo.com/android): Google Play and APK downloads for Android 9 or later, pairing with Mac, Windows, or Linux over end-to-end encryption.
+- [Use cases and walkthroughs](https://www.enconvo.com/use-cases): Searchable video walkthroughs for Mac app automation, Excel, writing, research, dictation, email triage, and workflows.
+- [Cloud pricing](https://www.enconvo.com/cloud-pricing): Live Enconvo Cloud point rates across language, image, video, speech, search, and document services, plus Plus, Pro, and Max plans.
+- [Releases and changelog](https://www.enconvo.com/changelog): Stable releases and numbered beta build notes.
+- [Affiliate program](https://www.enconvo.com/affiliate): Recurring cash commission terms and monthly USD payouts via PayPal or Wise.
 
-## Pricing and documentation
+## Core capabilities
 
-- [Plans and FAQ](https://www.enconvo.com/#pricing): Free and paid licenses, optional Cloud subscriptions, and current plan terms. Own-key and local-model usage is not metered by Enconvo; external API providers may charge separately.
-- [Cloud model and service rates](https://www.enconvo.com/cloud-pricing): Current Cloud point costs. Refer to this page for changing model availability and rates.
-- [Documentation](https://docs.enconvo.ai/): Setup and product documentation.
-- [Releases](https://www.enconvo.com/changelog): Release notes and beta updates.
-- [Privacy](https://www.enconvo.com/privacy): Published privacy policy.
-- [Terms](https://www.enconvo.com/terms): Published terms of service.
+- Desktop surfaces: App Sidebar (Mac only, docked beside active apps), SmartBar, PopBar (one-click actions on selected text), Dynamic Island, Screenshot/OCR, and Screen Doodle.
+- Agents and automation: Computer Use, Browser Use, multi-step Agent mode, visual Workflows, scheduled tasks, Desktop Pet, and Telegram/Discord IM channels.
+- Voice and meetings: System-wide dictation, voice commands, read aloud, meeting recording and summaries, real-time captions and translation, Live Talk, and Live Avatar.
+- Knowledge and extensibility: Local Knowledge Bases, Memory, 80+ open-source extensions on GitHub, custom Skills, and Model Context Protocol (MCP) servers over HTTP, SSE, or stdio.
+- AI providers: Enconvo Cloud (no API keys required), 20+ own-key API providers (unlimited on every plan including Free), sign-in with existing ChatGPT, Claude, or Grok subscriptions, and local models via Ollama, LM Studio, or MLX on Apple Silicon Macs.
 
-This file is a navigation aid. The linked product, pricing, and policy pages are the authoritative sources.
+## Pricing summary
+
+- Free tier ($0 forever): Core desktop features, unlimited own-key and local AI, 5,000 one-time Cloud points, 1 device, and Free limits on meetings, captions, Live Talk, knowledge bases, workflows, scheduled tasks, and IM bots.
+- Lifetime Licenses (one-time payment): Standard, Premium, and Teams unlock all desktop features and remove Free caps; own-key and local AI stay unlimited. 30-day money-back guarantee.
+- Enconvo Cloud plans (monthly or annual): Plus, Pro, and Max unlock all desktop features while subscribed and add monthly Cloud points with no API key setup. Licenses and Cloud plans stack.
+
+## Documentation and legal
+
+- [Documentation](https://docs.enconvo.ai/): Setup, provider guides, feature references, and troubleshooting.
+- [Open-source extensions](https://github.com/enconvo): Source code for Enconvo extensions and plugins.
+- [Privacy Policy](https://www.enconvo.com/privacy): Local storage, system permissions, and Cloud handling rules.
+- [Terms of Service](https://www.enconvo.com/terms): Published terms of use.
+
+This file is a navigation index. Refer to the linked pages and [llms-full.txt](https://www.enconvo.com/llms-full.txt) for full details.
