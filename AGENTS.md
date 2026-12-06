@@ -131,8 +131,9 @@ committed) before building. `STRIPE_SECRET_KEY` is a secret of the Worker
 Since 2026-12-06 the site runs on Cloudflare Workers (the `enconvo-website` Worker) instead of
 Vercel. `wrangler.jsonc` holds the Worker and its addresses: www.enconvo.com, enconvo.com,
 www.enconvo.ai and enconvo.ai through Worker routes, and test.enconvo.com, which search engines
-skip, as a custom domain. `worker.ts` is the entry: it sends http:// and the bare domains on to
-https://www, then hands the request to the Next.js server.
+skip, as a custom domain. `worker.ts` is the entry: it sends the .ai addresses on to
+https://www.enconvo.com (301, except what a flow begun there still needs), http:// and enconvo.com on
+to https://www, then hands the request to the Next.js server.
 
 ```bash
 npx opennextjs-cloudflare build    # next build, then the Worker in .open-next/
@@ -152,3 +153,7 @@ npx opennextjs-cloudflare deploy   # upload it, fill the R2 page cache, update t
   A `getServerSideProps` `notFound` renders a bare page, so pages return `notFoundPage()`
   (`src/i18n/server.ts`) and render `NotFoundView` instead.
 - Images are served as they are (`images.unoptimized`): Workers has no resizing service built in.
+- Caching: `public/` and `/_next/static/` are served before the Worker runs, so their
+  `Cache-Control` comes from `public/_headers`, not `next.config.js`. Rendered pages live in R2
+  with a copy in each data center's cache, and a page's background render after its hour runs in
+  the `DOQueueHandler` Durable Object (`open-next.config.ts`, `wrangler.jsonc`).
