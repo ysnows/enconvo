@@ -1,0 +1,14 @@
+# Headers for the files Cloudflare serves from the assets directory (public/ and /_next/static)
+# before the Worker runs. They don't reach pages or API routes: those get theirs from
+# next.config.js headers(). Every rule that matches a path applies, so a block for some paths
+# below adds to this one; a header two rules both set is sent once with both values.
+
+# Security: the same values as SECURITY_HEADERS in next.config.js
+# (scripts/security-headers.test.mjs keeps them alike). Don't set these six in another block.
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), magnetometer=(), display-capture=(), screen-wake-lock=(), idle-detection=(), xr-spatial-tracking=()
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'

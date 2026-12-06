@@ -36,6 +36,158 @@ const TRIAL_CODE_RETURNS = ['', '/en'].flatMap((prefix) => {
   ]
 })
 
+const originOf = (url) => {
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+}
+
+// Powerful browser features the site never uses, turned off for its pages and anything they frame.
+// Features it does use stay at the browser's default: autoplay and fullscreen (the hero videos and
+// the YouTube players), clipboard-write, web-share and picture-in-picture.
+const PERMISSIONS_POLICY = [
+  'camera',
+  'microphone',
+  'geolocation',
+  'payment',
+  'usb',
+  'serial',
+  'hid',
+  'bluetooth',
+  'midi',
+  'magnetometer',
+  'display-capture',
+  'screen-wake-lock',
+  'idle-detection',
+  'xr-spatial-tracking',
+]
+  .map((feature) => `${feature}=()`)
+  .join(', ')
+
+// Sent with every page and API response here, and with every static file in public/_headers, which
+// the assets layer serves before the Worker runs (scripts/security-headers.test.mjs keeps the two
+// alike). Only enconvo.com itself may frame a page: a page someone else frames can have its buttons
+// clicked unseen (the device sign-in's Approve, account and billing actions), and a published Site at
+// <name>.site.enconvo.com counts as the same site, so SameSite cookies don't stop it.
+// includeSubDomains: every enconvo.com and enconvo.ai address in use answers over https (checked
+// 2026-12-06).
+const SECURITY_HEADERS = [
+  {
+    key: 'Strict-Transport-Security',
+    value: 'max-age=63072000; includeSubDomains',
+  },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+]
+
+const CSP_REPORT_PATH = '/api/csp-report'
+const CSP_REPORT_GROUP = 'csp-endpoint'
+
+// Google Analytics and the Google Ads conversion tag, after consent (Google's CSP guide; the ad
+// pings to country domains such as www.google.de can't be listed and will show up in reports).
+const GOOGLE_TAG = {
+  script: [
+    'https://www.googletagmanager.com',
+    'https://www.googleadservices.com',
+    'https://www.google.com',
+  ],
+  ping: [
+    'https://www.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://*.analytics.google.com',
+    'https://*.google.com',
+    'https://*.doubleclick.net',
+    'https://www.googleadservices.com',
+    'https://pagead2.googlesyndication.com',
+  ],
+  frame: ['https://www.googletagmanager.com', 'https://*.doubleclick.net'],
+}
+// The X conversion pixel, after consent (lib/x-pixel): uwt.js and the pings it sends.
+const X_PIXEL = {
+  script: ['https://static.ads-twitter.com'],
+  ping: [
+    'https://t.co',
+    'https://analytics.twitter.com',
+    'https://analytics.x.com',
+  ],
+}
+// Supabase Auth in the browser, and the Enconvo Worker (lib/worker-api, lib/cloud-pricing).
+const API_ORIGINS = [
+  originOf(process.env.NEXT_PUBLIC_SUPABASE_URL) || 'https://*.supabase.co',
+  'https://api.enconvo.com',
+  originOf(process.env.NEXT_PUBLIC_WORKER_API_ORIGIN),
+  originOf(process.env.NEXT_PUBLIC_CLOUD_PRICING_API_ORIGIN),
+]
+
+// What the pages load. Inline scripts stay allowed: _document's visitor-OS script and the consent-gated
+// Google tag and X pixel snippets are inline, and the pages are cached, so they can't carry a nonce.
+const CSP_DIRECTIVES = {
+  'default-src': ["'self'"],
+  'script-src': [
+    "'self'",
+    "'unsafe-inline'",
+    ...GOOGLE_TAG.script,
+    ...X_PIXEL.script,
+    // Turnstile (components/Turnstile) and Cloudflare Web Analytics (_document).
+    'https://challenges.cloudflare.com',
+    'https://static.cloudflareinsights.com',
+  ],
+  'style-src': ["'self'", "'unsafe-inline'"],
+  'img-src': [
+    "'self'",
+    'data:',
+    'blob:',
+    // next.config.js images.remotePatterns: sign-in pictures and Enconvo's own hosts.
+    'https://*.enconvo.com',
+    'https://*.googleusercontent.com',
+    'https://*.githubusercontent.com',
+    'https://github.com',
+    // Use case and changelog video thumbnails.
+    'https://i.ytimg.com',
+    ...GOOGLE_TAG.ping,
+    ...X_PIXEL.ping,
+  ],
+  'media-src': ["'self'", 'blob:', 'https://*.enconvo.com'],
+  'font-src': ["'self'", 'data:'],
+  'connect-src': [
+    "'self'",
+    ...API_ORIGINS,
+    ...GOOGLE_TAG.ping,
+    ...X_PIXEL.ping,
+    'https://challenges.cloudflare.com',
+    'https://cloudflareinsights.com',
+  ],
+  'frame-src': [
+    "'self'",
+    // A shared chat's snapshot (share/[id]) and the YouTube players.
+    'https://api.enconvo.com',
+    'https://www.youtube-nocookie.com',
+    'https://challenges.cloudflare.com',
+    ...GOOGLE_TAG.frame,
+  ],
+  'worker-src': ["'self'", 'blob:'],
+  'object-src': ["'none'"],
+  'base-uri': ["'self'"],
+  'report-uri': [CSP_REPORT_PATH],
+  'report-to': [CSP_REPORT_GROUP],
+}
+
+function contentSecurityPolicy(extra = {}) {
+  return Object.entries(CSP_DIRECTIVES)
+    .map(([name, sources]) => {
+      const all = [
+        ...new Set([...sources, ...(extra[name] || [])].filter(Boolean)),
+      ]
+      return [name, ...all].join(' ')
+    })
+    .join('; ')
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -74,16 +226,36 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Every page: only enconvo.com itself may frame it. A page someone else frames can have its buttons
-        // clicked unseen (the device sign-in's Approve, account and billing actions), and a published Site at
-        // <name>.site.enconvo.com counts as the same site, so SameSite cookies don't stop it. The blocks below
-        // come later and so win for their pages, which allow no framing at all.
+        // Every page and API response (SECURITY_HEADERS). The blocks below come later and so win for
+        // their pages. The Report-Only policy blocks nothing: browsers report what it would have
+        // blocked to /api/csp-report, so the list can be checked before it is ever enforced.
         source: '/:path*',
         headers: [
-          // Browsers keep to https for two years, as Vercel told them.
-          { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          ...SECURITY_HEADERS,
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: contentSecurityPolicy(),
+          },
+          {
+            key: 'Reporting-Endpoints',
+            value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`,
+          },
+        ],
+      },
+      {
+        // A shared chat's snapshot shows inside the page (srcdoc), under the page's policy, with the
+        // pictures, media and styles of whatever the chat held.
+        source: '/share/:id',
+        headers: [
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: contentSecurityPolicy({
+              'img-src': ['https:'],
+              'media-src': ['https:'],
+              'font-src': ['https:'],
+              'style-src': ['https:'],
+            }),
+          },
         ],
       },
       {
