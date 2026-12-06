@@ -37,7 +37,7 @@ Architecture:
 - Live Talk & Live Avatar: Real-time two-way spoken conversations with an AI agent, including an interactive Live Avatar on Mac or a paired phone.
 - Knowledge Base & Memory: Index local documents, notes, and folders for grounded answers in chat; Memory retains user preferences and recurring context across chats.
 - Computer Use & Browser Use: AI agents that click, type, read the screen, navigate web pages, fill forms, and complete multi-step tasks across desktop apps and browsers.
-- Extensibility: 100+ built-in AI tools, 80+ open-source plugins/extensions on GitHub, custom Skills for repeatable procedures, a visual Workflow editor with hotkeys, scheduled tasks, and MCP server support over HTTP, SSE, or stdio.
+- Extensibility: 100+ built-in AI tools, open-source extensions on GitHub, custom Skills for repeatable procedures, a visual Workflow editor with hotkeys, scheduled tasks, and MCP server support over HTTP, SSE, or stdio.
 - Desktop Pet & IM Channels: Lightweight desktop pet reflecting live agent status (compatible with the open Codex pet-pack format), plus Telegram and Discord bots that run tasks locally on the user's computer and reply in chat.
 
 ## Supported AI Models, Providers, and Offline Use
@@ -103,7 +103,7 @@ Enconvo runs natively on Mac (macOS 14 or later, Apple Silicon and Intel), with 
 Download the installer for your system from the Enconvo download page and sign in with a free account. On Mac, open the Apple Silicon or Intel DMG and drag Enconvo into Applications. On Windows, run the 64-bit beta installer; on Linux, install the DEB, RPM, or portable tar.gz package. To pair a phone, scan the QR code in Settings → Connections.
 
 ### Is Enconvo free to use?
-Yes, Enconvo has a free forever plan with core features included and unlimited AI usage when you bring your own API keys or run local models. Free accounts receive 5,000 one-time Cloud points, 1 device, and monthly caps on meetings (60 min), live captions (60 min), Live Talk (5 min), knowledge bases (1), workflows (1), scheduled tasks (1), and IM bots (1).
+Yes, Enconvo has a free forever plan with core features included and unlimited AI usage when you bring your own API keys or run local models. Free accounts get 5,000 one-time Cloud points, 1 device, and monthly limits of 60 minutes of meetings, 60 minutes of live captions, and 5 minutes of Live Talk. They can also have 1 knowledge base, 1 workflow, 1 active scheduled task, and 1 running IM bot.
 
 ### How do Enconvo pricing and Cloud points work?
 Enconvo separates the desktop app from AI usage. Buy a one-time Lifetime License (Standard, Premium, or Teams) to unlock all desktop features on your own keys, or subscribe to an Enconvo Cloud plan (Plus, Pro, or Max) for monthly Cloud points with no key setup. Licenses and Cloud plans stack. Subscription points reset monthly, while purchased top-up points never expire.
@@ -121,7 +121,7 @@ Your chats, knowledge bases, settings, and API keys stay stored locally on your 
 No, Enconvo is not built on Electron. On Mac, it is a native macOS app written with Swift, SwiftUI, and AppKit for low memory overhead and tight integration with macOS accessibility, audio, and window controls. On Windows and Linux open beta, native shells (WinUI 3 on Windows and GTK on Linux) host the same extension runtime without bundling Electron.
 
 ### Is Enconvo open source, and can I build extensions?
-The core Enconvo desktop app is closed source, while Enconvo’s 80+ extensions and plugins are open source on GitHub at github.com/enconvo. You can also extend Enconvo with custom Skills, visual Workflows, and any Model Context Protocol (MCP) server over HTTP, SSE, or stdio, giving your AI agents access to local tools and external services.
+The core Enconvo desktop app is closed source, while all Enconvo extensions are open source on GitHub at github.com/enconvo. You can also extend Enconvo with custom Skills, visual Workflows, and any Model Context Protocol (MCP) server over HTTP, SSE, or stdio, giving your AI agents access to local tools and external services.
 
 ### What is Enconvo’s refund policy and student discount?
 Every Standard, Premium, and Teams Lifetime License includes a 30-day money-back guarantee. Request a refund inside Enconvo under Settings → Account or by emailing support@enconvo.com. Enconvo Cloud subscriptions can be canceled anytime under Manage billing and stay active through the end of the paid period. Students can email support@enconvo.com for a 30% discount code.

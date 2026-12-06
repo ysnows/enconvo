@@ -12,7 +12,7 @@ const PILLARS = [
   },
   {
     icon: Puzzle,
-    title: '80+ Open-Source Plugins',
+    title: 'Open-Source Plugins',
     body: 'Install built-in and community extensions for web search, OCR, media, and documents. Every Enconvo extension is open source on GitHub.',
   },
   {

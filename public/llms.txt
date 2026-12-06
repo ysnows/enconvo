@@ -21,7 +21,7 @@ For a complete plain-text product, platform, pricing, privacy, and FAQ reference
 - Desktop surfaces: App Sidebar (Mac only, docked beside active apps), SmartBar, PopBar (one-click actions on selected text), Dynamic Island, Screenshot/OCR, and Screen Doodle.
 - Agents and automation: Computer Use, Browser Use, multi-step Agent mode, visual Workflows, scheduled tasks, Desktop Pet, and Telegram/Discord IM channels.
 - Voice and meetings: System-wide dictation, voice commands, read aloud, meeting recording and summaries, real-time captions and translation, Live Talk, and Live Avatar.
-- Knowledge and extensibility: Local Knowledge Bases, Memory, 80+ open-source extensions on GitHub, custom Skills, and Model Context Protocol (MCP) servers over HTTP, SSE, or stdio.
+- Knowledge and extensibility: Local Knowledge Bases, Memory, open-source extensions on GitHub, custom Skills, and Model Context Protocol (MCP) servers over HTTP, SSE, or stdio.
 - AI providers: Enconvo Cloud (no API keys required), 20+ own-key API providers (unlimited on every plan including Free), sign-in with existing ChatGPT, Claude, or Grok subscriptions, and local models via Ollama, LM Studio, or MLX on Apple Silicon Macs.
 
 ## Pricing summary

@@ -27,7 +27,7 @@ export const faqs = [
     {
       question: 'Is Enconvo free to use?',
       answer:
-        'Yes, Enconvo has a free forever plan with core features included and unlimited AI usage when you bring your own API keys or run local models. Free accounts receive 5,000 one-time Cloud points, 1 device, and monthly caps on meetings (60 min), live captions (60 min), Live Talk (5 min), knowledge bases (1), workflows (1), scheduled tasks (1), and IM bots (1).',
+        'Yes, Enconvo has a free forever plan with core features included and unlimited AI usage when you bring your own API keys or run local models. Free accounts get 5,000 one-time Cloud points, 1 device, and monthly limits of 60 minutes of meetings, 60 minutes of live captions, and 5 minutes of Live Talk. They can also have 1 knowledge base, 1 workflow, 1 active scheduled task, and 1 running IM bot.',
     },
     {
       question: 'How do Enconvo pricing and Cloud points work?',
@@ -59,7 +59,7 @@ export const faqs = [
     {
       question: 'Is Enconvo open source, and can I build extensions?',
       answer:
-        'The core Enconvo desktop app is closed source, while Enconvo’s 80+ extensions and plugins are open source on GitHub at github.com/enconvo. You can also extend Enconvo with custom Skills, visual Workflows, and any Model Context Protocol (MCP) server over HTTP, SSE, or stdio, giving your AI agents access to local tools and external services.',
+        'The core Enconvo desktop app is closed source, while all Enconvo extensions are open source on GitHub at github.com/enconvo. You can also extend Enconvo with custom Skills, visual Workflows, and any Model Context Protocol (MCP) server over HTTP, SSE, or stdio, giving your AI agents access to local tools and external services.',
     },
     {
       question: 'What is Enconvo’s refund policy and student discount?',
