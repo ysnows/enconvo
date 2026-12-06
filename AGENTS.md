@@ -137,9 +137,10 @@ https://www, then hands the request to the Next.js server.
 ### Deploying
 
 Each push to `main` deploys. GitHub Actions (`.github/workflows/deploy.yml`) checks out the pushed
-commit, installs with `pnpm install --frozen-lockfile` (pnpm 10.33.2, Node 24), then runs
-`npx opennextjs-cloudflare build` (next build, then the Worker in `.open-next/`) and
-`npx opennextjs-cloudflare deploy` (upload it, fill the R2 page cache, update the routes).
+commit, installs with `pnpm install --frozen-lockfile` (the pnpm that `packageManager` in
+`package.json` names, on Node 24), then runs `npx opennextjs-cloudflare build` (next build, then
+the Worker in `.open-next/`) and `npx opennextjs-cloudflare deploy` (upload it, fill the R2 page
+cache, update the routes).
 
 - Deploys run one at a time, and a running one is never cancelled. A run whose commit is no
   longer the tip of `main`, before its build or before its upload, stops without deploying: the
