@@ -87,13 +87,13 @@ const unlocks = [
 const finderOptions: { plan: LtdPlanKey; label: string; hint?: string }[] = [
   {
     plan: 'standard',
-    label: 'Just 1 computer',
+    label: '1 computer',
     hint: 'Want lifetime updates too? Premium includes them.',
   },
   { plan: 'premium', label: '2–3 computers' },
   {
     plan: 'teams',
-    label: '5 people, 1 computer each',
+    label: 'Team of 5',
     hint: 'Each person signs in with their own Enconvo account.',
   },
 ]
