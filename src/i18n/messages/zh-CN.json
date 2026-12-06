@@ -2807,5 +2807,12 @@
   "Resources": "资源",
   "Partners": "合作",
   "Legal": "法律",
-  "Free forever on your own API keys. Upgrade when you need more.": "使用你自己的 API key，永久免费。需要更多功能时再升级。"
+  "Free forever on your own API keys. Upgrade when you need more.": "使用你自己的 API key，永久免费。需要更多功能时再升级。",
+  "Loading release notes…": "正在加载发行说明…",
+  "Couldn’t load the release notes. Check your connection and try again.": "无法加载发行说明。请检查网络连接后重试。",
+  "All releases": "全部版本",
+  "Enconvo {p0} Release Notes": "Enconvo {p0} 发行说明",
+  "What’s new in Enconvo {p0}: {p1}": "Enconvo {p0} 新功能：{p1}",
+  "Newer release": "较新版本",
+  "Older release": "较早版本"
 }

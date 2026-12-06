@@ -2807,5 +2807,12 @@
   "Resources": "Bronnen",
   "Partners": "Partners",
   "Legal": "Juridisch",
-  "Free forever on your own API keys. Upgrade when you need more.": "Voor altijd gratis met je eigen API-sleutels. Upgrade wanneer je meer nodig hebt."
+  "Free forever on your own API keys. Upgrade when you need more.": "Voor altijd gratis met je eigen API-sleutels. Upgrade wanneer je meer nodig hebt.",
+  "Loading release notes…": "Release-opmerkingen laden…",
+  "Couldn’t load the release notes. Check your connection and try again.": "De release-opmerkingen konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+  "All releases": "Alle releases",
+  "Enconvo {p0} Release Notes": "Release-opmerkingen van Enconvo {p0}",
+  "What’s new in Enconvo {p0}: {p1}": "Nieuw in Enconvo {p0}: {p1}",
+  "Newer release": "Nieuwere release",
+  "Older release": "Oudere release"
 }

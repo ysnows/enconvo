@@ -2807,5 +2807,12 @@
   "Resources": "Recursos",
   "Partners": "Parceiros",
   "Legal": "Legal",
-  "Free forever on your own API keys. Upgrade when you need more.": "Grátis para sempre com as suas próprias chaves de API. Faça upgrade quando precisar de mais."
+  "Free forever on your own API keys. Upgrade when you need more.": "Grátis para sempre com as suas próprias chaves de API. Faça upgrade quando precisar de mais.",
+  "Loading release notes…": "Carregando as notas da versão…",
+  "Couldn’t load the release notes. Check your connection and try again.": "Não foi possível carregar as notas da versão. Verifique sua conexão e tente novamente.",
+  "All releases": "Todas as versões",
+  "Enconvo {p0} Release Notes": "Notas da versão do Enconvo {p0}",
+  "What’s new in Enconvo {p0}: {p1}": "Novidades do Enconvo {p0}: {p1}",
+  "Newer release": "Versão mais recente",
+  "Older release": "Versão anterior"
 }

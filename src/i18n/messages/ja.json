@@ -2807,5 +2807,12 @@
   "Resources": "リソース",
   "Partners": "パートナー",
   "Legal": "法的情報",
-  "Free forever on your own API keys. Upgrade when you need more.": "自分の API キーならずっと無料。もっと必要になったらアップグレード。"
+  "Free forever on your own API keys. Upgrade when you need more.": "自分の API キーならずっと無料。もっと必要になったらアップグレード。",
+  "Loading release notes…": "リリースノートを読み込んでいます…",
+  "Couldn’t load the release notes. Check your connection and try again.": "リリースノートを読み込めませんでした。接続を確認して、もう一度お試しください。",
+  "All releases": "すべてのリリース",
+  "Enconvo {p0} Release Notes": "Enconvo {p0} リリースノート",
+  "What’s new in Enconvo {p0}: {p1}": "Enconvo {p0} の新機能：{p1}",
+  "Newer release": "新しいリリース",
+  "Older release": "以前のリリース"
 }

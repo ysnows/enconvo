@@ -2807,5 +2807,12 @@
   "Resources": "리소스",
   "Partners": "파트너",
   "Legal": "법적 고지",
-  "Free forever on your own API keys. Upgrade when you need more.": "내 API 키로 평생 무료. 더 필요할 때 업그레이드하세요."
+  "Free forever on your own API keys. Upgrade when you need more.": "내 API 키로 평생 무료. 더 필요할 때 업그레이드하세요.",
+  "Loading release notes…": "릴리스 노트를 불러오는 중…",
+  "Couldn’t load the release notes. Check your connection and try again.": "릴리스 노트를 불러오지 못했습니다. 연결을 확인한 후 다시 시도하세요.",
+  "All releases": "모든 릴리스",
+  "Enconvo {p0} Release Notes": "Enconvo {p0} 릴리스 노트",
+  "What’s new in Enconvo {p0}: {p1}": "Enconvo {p0}의 새로운 기능: {p1}",
+  "Newer release": "최신 릴리스",
+  "Older release": "이전 릴리스"
 }
