@@ -1,4 +1,4 @@
-# Enconvo — Complete Product Reference
+# Enconvo: Complete Product Reference
 
 > Enconvo is a native AI assistant and agent for Mac (Windows and Linux in open beta) that works inside your apps with cloud AI, your API keys, or local models.
 
@@ -67,9 +67,9 @@ All Lifetime Licenses remove Free caps (unlimited meetings, captions, Live Talk,
 
 ### Enconvo Cloud Plans (monthly or annual subscription)
 All Cloud plans unlock every desktop feature while subscribed, include 5 devices, 100 MB Sync storage, updates, and priority support, and renew automatically until canceled under Manage billing. Regular prices (USD, before tax or promotions):
-- Plus: $10/month or $96/year ($8/month) — 500,000 Cloud points/month, standard model rates, 90 min/day (25 h/month) free Cloud Fast dictation.
-- Pro: $50/month or $480/year ($40/month) — 2,500,000 Cloud points/month, 1/2 price on boost models (DeepSeek, MiniMax M3/M3.1 Flash, GLM-5.3-Flash) up to 5M points of usage, 4 h/day (40 h/month) free Cloud Fast dictation.
-- Max: $100/month or $960/year ($80/month) — 5,000,000 Cloud points/month, 1/4 price on boost models up to 20M points of usage, 8 h/day (80 h/month) free Cloud Fast dictation.
+- Plus: $10/month or $96/year ($8/month), with 500,000 Cloud points/month, standard model rates, and 90 min/day (25 h/month) free Cloud Fast dictation.
+- Pro: $50/month or $480/year ($40/month), with 2,500,000 Cloud points/month, 1/2 price on boost models (DeepSeek, MiniMax M3/M3.1 Flash, GLM-5.3-Flash) up to 5M points of usage, and 4 h/day (40 h/month) free Cloud Fast dictation.
+- Max: $100/month or $960/year ($80/month), with 5,000,000 Cloud points/month, 1/4 price on boost models up to 20M points of usage, and 8 h/day (80 h/month) free Cloud Fast dictation.
 
 ### Cloud Points Policy and Top-Up Packs
 - Conversion rate: 50,000 points = $1.00 USD usage equivalent (minimum positive paid charge: 1 point).

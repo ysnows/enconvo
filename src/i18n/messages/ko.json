@@ -2800,7 +2800,6 @@
   "{p0}% Off Lifetime Licenses (KenMoo) | Enconvo": "평생 라이선스 {p0}% 할인 (KenMoo) | Enconvo",
   "Lifetime Licenses (Pay Once) | Enconvo": "평생 라이선스 (일회성 결제) | Enconvo",
   "KenMoo offer: {p0}% off Enconvo Mac lifetime licenses ({p1}, {p2}, and {p3}). One-time payment for Mac and desktop with a 30-day money-back guarantee.": "KenMoo 혜택: Enconvo Mac 평생 라이선스 {p0}% 할인({p1}, {p2}, {p3}). Mac 및 데스크톱 일회성 결제, 30일 환불 보장 포함.",
-  "Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard {p0}, Premium {p1}, or Teams {p2}. Includes 30-day refund guarantee.": "Mac(Windows·Linux 베타)용 일회성 Enconvo 평생 라이선스: Standard {p0}, Premium {p1}, Teams {p2}. 30일 환불 보장이 포함됩니다.",
   "Enconvo native AI assistant and agent for Mac": "Mac용 네이티브 AI 어시스턴트 및 에이전트 Enconvo",
   "Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.": "한 번 결제하면 Mac(Windows·Linux 오픈 베타)에서 지식 베이스, 워크플로, 회의 녹음 제한이 해제되며 개인 키와 로컬 AI를 무제한으로 사용할 수 있습니다.",
   "See what Enconvo does across your Mac": "Mac 전반에서 Enconvo가 하는 일 살펴보기",
@@ -2814,5 +2813,6 @@
   "Enconvo should open automatically to install this Model Context Protocol (MCP) server.": "이 Model Context Protocol(MCP) 서버를 설치하기 위해 Enconvo가 자동으로 열립니다.",
   "If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.": "Enconvo가 자동으로 열리지 않으면 아래 JSON 설정을 복사해 Enconvo 설정에서 MCP 서버를 직접 추가하세요.",
   "Enconvo Releases & Changelog": "Enconvo 릴리스 및 변경 로그",
-  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Enconvo의 모든 정식 릴리스, 베타 빌드, Mac·데스크톱 새 기능 및 버그 수정을 확인하세요{p0}."
+  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Enconvo의 모든 정식 릴리스, 베타 빌드, Mac·데스크톱 새 기능 및 버그 수정을 확인하세요{p0}.",
+  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "Mac용 Enconvo 일회성 평생 라이선스(Windows 및 Linux 베타)를 {p0}, {p1}, {p2}에 구매하세요. 개인 API 키와 로컬 AI 무제한, 30일 환불 보장이 포함됩니다."
 }

@@ -2800,7 +2800,6 @@
   "{p0}% Off Lifetime Licenses (KenMoo) | Enconvo": "永久ライセンス {p0}% オフ（KenMoo 限定）| Enconvo",
   "Lifetime Licenses (Pay Once) | Enconvo": "永久ライセンス（買い切り）| Enconvo",
   "KenMoo offer: {p0}% off Enconvo Mac lifetime licenses ({p1}, {p2}, and {p3}). One-time payment for Mac and desktop with a 30-day money-back guarantee.": "KenMoo 限定オファー：Enconvo Mac 永久ライセンスが {p0}% オフ（{p1}、{p2}、{p3}）。Mac・デスクトップ向け買い切り、30 日間返金保証付き。",
-  "Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard {p0}, Premium {p1}, or Teams {p2}. Includes 30-day refund guarantee.": "Mac（Windows・Linux ベータ対応）向け Enconvo 買い切り永久ライセンス：Standard {p0}、Premium {p1}、Teams {p2}。30 日間の返金保証付き。",
   "Enconvo native AI assistant and agent for Mac": "Mac 向けネイティブ AI アシスタント＆エージェント Enconvo",
   "Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.": "一度の購入で Mac（Windows・Linux オープンベータ）のナレッジベース、ワークフロー、会議録音の上限を解除。自分の API キーやローカル AI も無制限で使えます。",
   "See what Enconvo does across your Mac": "Mac 全体での Enconvo の活用例を見る",
@@ -2814,5 +2813,6 @@
   "Enconvo should open automatically to install this Model Context Protocol (MCP) server.": "Enconvo が自動的に起動し、この Model Context Protocol（MCP）サーバーのインストールが始まります。",
   "If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.": "Enconvo が自動で開かない場合は、下の JSON 設定をコピーして Enconvo の設定から手動で MCP サーバーを追加してください。",
   "Enconvo Releases & Changelog": "Enconvo リリース＆更新履歴",
-  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Enconvo の各リリース、ベータ版、Mac・デスクトップの新機能や修正内容を確認できます{p0}。"
+  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Enconvo の各リリース、ベータ版、Mac・デスクトップの新機能や修正内容を確認できます{p0}。",
+  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "Mac 向け Enconvo 買い切り永久ライセンス（Windows・Linux はベータ版）を {p0}、{p1}、{p2} で購入。独自 API キーとローカル AI は無制限、30日間返金保証付き。"
 }

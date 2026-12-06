@@ -190,11 +190,11 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
     : 'Lifetime Licenses (Pay Once) | Enconvo'
   const description = discounted
     ? `KenMoo offer: ${percent}% off Enconvo Mac lifetime licenses (${offerPrices[0]}, ${offerPrices[1]}, and ${offerPrices[2]}). One-time payment for Mac and desktop with a 30-day money-back guarantee.`
-    : `Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard ${usd(
+    : `Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for ${usd(
         plans[0].originalCents
-      )}, Premium ${usd(plans[1].originalCents)}, or Teams ${usd(
+      )}, ${usd(plans[1].originalCents)}, and ${usd(
         plans[2].originalCents
-      )}. Includes 30-day refund guarantee.`
+      )}. Unlimited own-key or local AI, with a 30-day refund guarantee.`
   const pageUrl = `${canonicalUrl(LTD_OFFER.path, locale)}${
     discounted ? '?via=kenmoo' : ''
   }`

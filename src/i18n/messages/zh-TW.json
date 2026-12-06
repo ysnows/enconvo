@@ -2800,7 +2800,6 @@
   "{p0}% Off Lifetime Licenses (KenMoo) | Enconvo": "終身授權立減 {p0}%（KenMoo 專享）| Enconvo",
   "Lifetime Licenses (Pay Once) | Enconvo": "終身授權（一次買斷）| Enconvo",
   "KenMoo offer: {p0}% off Enconvo Mac lifetime licenses ({p1}, {p2}, and {p3}). One-time payment for Mac and desktop with a 30-day money-back guarantee.": "KenMoo 專享優惠：Enconvo Mac 終身授權立減 {p0}%（{p1}、{p2} 與 {p3}）。一次買斷適用於 Mac 與桌面端，享 30 天退款保證。",
-  "Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard {p0}, Premium {p1}, or Teams {p2}. Includes 30-day refund guarantee.": "購買適用於 Mac（Windows 與 Linux 測試中）的 Enconvo 一次性終身授權：Standard {p0}、Premium {p1} 或 Teams {p2}，享 30 天退款保證。",
   "Enconvo native AI assistant and agent for Mac": "Enconvo Mac 原生 AI 助理與智慧代理",
   "Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.": "一次付費即可在 Mac（Windows 與 Linux 公開測試中）解鎖不限量知識庫、工作流程與會議錄製，並持續不限量使用自備金鑰或本機 AI。",
   "See what Enconvo does across your Mac": "看看 Enconvo 如何在 Mac 上協助工作",
@@ -2814,5 +2813,6 @@
   "Enconvo should open automatically to install this Model Context Protocol (MCP) server.": "Enconvo 應會自動開啟並開始安裝此 Model Context Protocol（MCP）伺服器。",
   "If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.": "若 Enconvo 未自動開啟，請複製下方 JSON 設定並在 Enconvo 設定中手動新增此 MCP 伺服器。",
   "Enconvo Releases & Changelog": "Enconvo 版本發布與更新日誌",
-  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "追蹤每一個 Enconvo 正式版、Beta 建置、Mac 與桌面端新功能及問題修正{p0}。"
+  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "追蹤每一個 Enconvo 正式版、Beta 建置、Mac 與桌面端新功能及問題修正{p0}。",
+  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "以 {p0}、{p1} 與 {p2} 一次性購買 Mac 版 Enconvo 終身授權（Windows 與 Linux 為測試版）。自有 API 金鑰與本地 AI 不限量，享 30 天退款保證。"
 }

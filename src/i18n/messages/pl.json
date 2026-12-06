@@ -2800,7 +2800,6 @@
   "{p0}% Off Lifetime Licenses (KenMoo) | Enconvo": "{p0}% zniżki na Licencje dożywotnie (KenMoo) | Enconvo",
   "Lifetime Licenses (Pay Once) | Enconvo": "Licencje dożywotnie (płatność jednorazowa) | Enconvo",
   "KenMoo offer: {p0}% off Enconvo Mac lifetime licenses ({p1}, {p2}, and {p3}). One-time payment for Mac and desktop with a 30-day money-back guarantee.": "Oferta KenMoo: {p0}% zniżki na licencje dożywotnie Enconvo dla Mac ({p1}, {p2} i {p3}). Płatność jednorazowa na Mac i desktop z 30-dniową gwarancją zwrotu.",
-  "Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard {p0}, Premium {p1}, or Teams {p2}. Includes 30-day refund guarantee.": "Kup jednorazową licencję dożywotnią Enconvo dla Mac (beta Windows i Linux): Standard {p0}, Premium {p1} lub Teams {p2}. Zawiera 30-dniową gwarancję zwrotu.",
   "Enconvo native AI assistant and agent for Mac": "Enconvo — natywny asystent i agent AI dla Mac",
   "Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.": "Zapłać raz, aby odblokować nielimitowane bazy wiedzy, przepływy pracy i nagrywanie spotkań na Macu (Windows i Linux w otwartej becie), z nielimitowanym AI na własnych kluczach lub lokalnie.",
   "See what Enconvo does across your Mac": "Zobacz, co Enconvo potrafi na Twoim Macu",
@@ -2814,5 +2813,6 @@
   "Enconvo should open automatically to install this Model Context Protocol (MCP) server.": "Enconvo powinno otworzyć się automatycznie, aby zainstalować ten serwer Model Context Protocol (MCP).",
   "If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.": "Jeśli Enconvo nie otworzyło się automatycznie, skopiuj poniższą konfigurację JSON i dodaj serwer MCP ręcznie w ustawieniach Enconvo.",
   "Enconvo Releases & Changelog": "Wydania i lista zmian Enconvo",
-  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Śledź każde wydanie Enconvo, kompilację beta, nowe funkcje na Mac i desktop oraz poprawki błędów{p0}."
+  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Śledź każde wydanie Enconvo, kompilację beta, nowe funkcje na Mac i desktop oraz poprawki błędów{p0}.",
+  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "Kup jednorazową dożywotnią licencję Enconvo na Maca (beta dla Windows i Linux) za {p0}, {p1} i {p2}. Nielimitowane własne klucze API lub lokalne AI z 30-dniową gwarancją zwrotu."
 }

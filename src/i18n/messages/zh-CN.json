@@ -2800,7 +2800,6 @@
   "{p0}% Off Lifetime Licenses (KenMoo) | Enconvo": "终身许可证立减 {p0}%（KenMoo 专享）| Enconvo",
   "Lifetime Licenses (Pay Once) | Enconvo": "终身许可证（一次买断）| Enconvo",
   "KenMoo offer: {p0}% off Enconvo Mac lifetime licenses ({p1}, {p2}, and {p3}). One-time payment for Mac and desktop with a 30-day money-back guarantee.": "KenMoo 专享优惠：Enconvo Mac 终身许可证立减 {p0}%（{p1}、{p2} 与 {p3}）。一次买断适用于 Mac 与桌面端，享 30 天退款保障。",
-  "Buy a one-time Enconvo lifetime license for Mac (Windows and Linux beta): Standard {p0}, Premium {p1}, or Teams {p2}. Includes 30-day refund guarantee.": "购买适用于 Mac（Windows 与 Linux 测试中）的 Enconvo 一次性终身许可证：Standard {p0}、Premium {p1} 或 Teams {p2}，含 30 天退款保障。",
   "Enconvo native AI assistant and agent for Mac": "Enconvo Mac 原生 AI 助手与智能体",
   "Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.": "一次付费即可在 Mac（Windows 与 Linux 公开测试中）上解锁不限量知识库、工作流与会议录制，并继续不限量使用自有 API 密钥或本地 AI。",
   "See what Enconvo does across your Mac": "看看 Enconvo 如何在 Mac 上帮你完成工作",
@@ -2814,5 +2813,6 @@
   "Enconvo should open automatically to install this Model Context Protocol (MCP) server.": "Enconvo 应会自动打开并开始安装此 Model Context Protocol（MCP）服务器。",
   "If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.": "如果 Enconvo 未自动打开，请复制下方 JSON 配置并在 Enconvo 设置中手动添加该 MCP 服务器。",
   "Enconvo Releases & Changelog": "Enconvo 版本发布与更新日志",
-  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "查看每一个 Enconvo 正式版、Beta 构建、Mac 与桌面端新功能及问题修复{p0}。"
+  "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "查看每一个 Enconvo 正式版、Beta 构建、Mac 与桌面端新功能及问题修复{p0}。",
+  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "以 {p0}、{p1} 和 {p2} 一次性购买 Mac 版 Enconvo 终身许可证（Windows 与 Linux 为测试版）。自有 API 密钥和本地 AI 不限量，享 30 天退款保证。"
 }
