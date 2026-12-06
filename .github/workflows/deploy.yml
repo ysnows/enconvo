@@ -1,0 +1,139 @@
+# Builds www.enconvo.com (the enconvo-website Worker) and deploys it on each push to main, and on demand
+# (Actions > Deploy > Run workflow). A pull request is installed, type-checked and built, never deployed.
+# Setup, the token's permissions and rollback: AGENTS.md, Deployment.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  # The pnpm the workspace pins (Enconvo-AI package.json packageManager); this repo pins none.
+  PNPM_VERSION: '10.33.2'
+  NEXT_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  check:
+    name: Type-check and build
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The public values the build inlines. A pull request from a fork may not see the repository's
+      # variables, so it builds with stand-ins: enough to compile, never deployed.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://www.enconvo.com' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Type-check
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit
+      - name: Build
+        run: pnpm exec opennextjs-cloudflare build
+
+  token:
+    name: Cloudflare token
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.token.outputs.present }}
+    steps:
+      - id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Deploy skipped::The repository has no CLOUDFLARE_API_TOKEN secret, so nothing was deployed. AGENTS.md (Deployment) lists the secrets and variables to set."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Build and deploy
+    needs: token
+    if: needs.token.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time, and a running one is never cut off. While it runs, only the newest push
+    # waits; GitHub drops the older waiting run.
+    concurrency:
+      group: deploy-enconvo-website
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://www.enconvo.com
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://www.enconvo.com' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Build variables
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Deploy setup incomplete::Set these before deploying (AGENTS.md, Deployment):$missing"
+            exit 1
+          fi
+      # Exit 2 from the guard: main has a newer commit, whose own run deploys. This run stops quietly.
+      - name: Deploy guard
+        id: guard
+        run: |
+          status=0
+          node scripts/deploy-guard.mjs || status=$?
+          if [ "$status" = 0 ]; then echo "go=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$status" = 2 ]; then exit 0; fi
+          exit "$status"
+      - if: steps.guard.outputs.go == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        if: steps.guard.outputs.go == 'true'
+        run: pnpm exec opennextjs-cloudflare build
+      # The build takes minutes; a push in that time makes this build stale too.
+      - name: Deploy guard, before upload
+        id: tip
+        if: steps.guard.outputs.go == 'true'
+        run: |
+          status=0
+          node scripts/deploy-guard.mjs --tip-only || status=$?
+          if [ "$status" = 0 ]; then echo "go=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$status" = 2 ]; then exit 0; fi
+          exit "$status"
+      - name: Deploy
+        if: steps.tip.outputs.go == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec opennextjs-cloudflare deploy
