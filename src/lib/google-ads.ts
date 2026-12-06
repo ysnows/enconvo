@@ -68,7 +68,6 @@ function gtagQueue(): (...args: unknown[]) => void {
   if (typeof w.gtag !== 'function') {
     // The same queue function Google's snippet defines: gtag.js reads Arguments objects.
     w.gtag = function () {
-      // eslint-disable-next-line prefer-rest-params
       w.dataLayer!.push(arguments)
     }
   }
