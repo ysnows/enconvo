@@ -17,15 +17,17 @@ introducing one-off page palettes.
 
 ### Development
 ```bash
-npm install          # Install dependencies
-npm run dev          # Start development server (http://localhost:3000)
-npm run build        # Build for production
-npm start           # Start production server
-npm run lint        # Run ESLint
+pnpm install         # Install dependencies (pnpm only: pnpm-lock.yaml is the lockfile)
+pnpm run dev         # Start development server (http://localhost:3000)
+pnpm run build       # Build for production
+pnpm start           # Start production server
+pnpm run lint        # Run ESLint (flat config in eslint.config.mjs)
 ```
 
-### Alternative Package Manager
-This project supports both npm and pnpm (pnpm-lock.yaml present).
+### Package Manager
+The project uses pnpm, at the version `packageManager` in `package.json` pins (Corepack picks
+it up). Commit `pnpm-lock.yaml` with every dependency change and keep it in sync:
+`pnpm install --frozen-lockfile` must pass. Don't add a `package-lock.json`.
 
 ## Architecture
 
