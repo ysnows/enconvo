@@ -15,19 +15,19 @@ import { SITE_DESCRIPTION, SITE_URL } from './siteMetadata'
 
 type Translate = (source: string) => string
 
-const HOMEPAGE_TITLE = 'Enconvo — AI Assistant & Agent for Your Computer and Phone'
+const HOMEPAGE_TITLE =
+  'Enconvo — AI Assistant & Agent for Your Computer and Phone'
 
 // The Cloud plan behind each subscription lookup key, as the pricing cards name them
 // (CLOUD_TIERS in components/Pricing.tsx).
-const CLOUD_PLANS: { key: string; name: string; period: 'month' | 'year' }[] =
-  [
-    { key: 'monthly', name: 'Plus', period: 'month' },
-    { key: 'yearly', name: 'Plus', period: 'year' },
-    { key: 'pro_monthly', name: 'Pro', period: 'month' },
-    { key: 'pro_yearly', name: 'Pro', period: 'year' },
-    { key: 'max_monthly', name: 'Max', period: 'month' },
-    { key: 'max_yearly', name: 'Max', period: 'year' },
-  ]
+const CLOUD_PLANS: { key: string; name: string; period: 'month' | 'year' }[] = [
+  { key: 'monthly', name: 'Plus', period: 'month' },
+  { key: 'yearly', name: 'Plus', period: 'year' },
+  { key: 'pro_monthly', name: 'Pro', period: 'month' },
+  { key: 'pro_yearly', name: 'Pro', period: 'year' },
+  { key: 'max_monthly', name: 'Max', period: 'month' },
+  { key: 'max_yearly', name: 'Max', period: 'year' },
+]
 
 // Lifetime prices and sales change at midnight in Los Angeles (lib/lifetime-pricing.ts).
 const SALE_TIME_ZONE = 'America/Los_Angeles'

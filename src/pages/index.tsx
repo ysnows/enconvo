@@ -87,4 +87,3 @@ export const getStaticProps = withI18nProps(
   }),
   '/'
 )
-
