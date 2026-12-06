@@ -67,7 +67,7 @@ for (const agent of ['Googlebot', 'OAI-SearchBot', 'PerplexityBot']) {
   )
   assert.ok(
     html.includes('What is Enconvo?') &&
-      html.includes('Which computers does Enconvo support?')
+      html.includes('Which platforms and devices does Enconvo support?')
   )
   assert.ok(
     html.includes('summary_large_image') &&

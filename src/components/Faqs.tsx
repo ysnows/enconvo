@@ -23,7 +23,7 @@ export function Faqs() {
           </h2>
           <p className="mt-4 text-lg tracking-tight text-content-muted">
             {t(
-              'Learn how Enconvo works, which computers it supports, and how to choose between local models, your own API keys, and Cloud.'
+              'Direct answers on what Enconvo does, supported Mac, Windows, Linux, and mobile platforms, pricing, local offline models, and data privacy.'
             )}
           </p>
         </div>
