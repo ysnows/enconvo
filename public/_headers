@@ -1,0 +1,24 @@
+# Response headers for the files in public/ and the build's /_next/static/, which Cloudflare serves
+# before the Worker runs, so next.config.js headers() can't set theirs. Not served itself.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+
+# Caching. /_next/static/ names each file by its content, so browsers keep it for a year. The images
+# keep their names when they change, so browsers check again after a day. Everything else (logo,
+# favicon, sitemap, robots.txt, llms.txt, schemas) keeps Cloudflare's default: checked on every use.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/og/*
+  Cache-Control: public, max-age=86400
+
+/posters/*
+  Cache-Control: public, max-age=86400
+
+/testimonials/*
+  Cache-Control: public, max-age=86400
+
+/brand/*
+  Cache-Control: public, max-age=86400
+
+/ltd/*
+  Cache-Control: public, max-age=86400
