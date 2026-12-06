@@ -1,10 +1,7 @@
 import { I18nText } from '@/i18n/I18nText'
-import { localizePath } from '@/i18n/locale'
+import { canonicalUrl, localizePath } from '@/i18n/locale'
 import { withI18nProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
-import { canonicalUrl } from '@/i18n/locale'
-import fs from 'fs/promises'
-import path from 'path'
 import {
   Fragment,
   useCallback,
@@ -23,376 +20,42 @@ import clsx from 'clsx'
 import { Popover, Transition } from '@headlessui/react'
 import { ArrowRight, ChevronDown, Download, Search, X } from 'lucide-react'
 
+import {
+  ArchiveStatus,
+  useArchive,
+  type ArchiveState,
+} from '@/components/changelog/ArchiveStatus'
+import {
+  ReleaseNotes,
+  ReleasePageStyles,
+  ReleaseTag,
+  ReleaseVideoPlayer,
+  escapeHtml,
+  markQuery,
+} from '@/components/changelog/ReleaseNotes'
 import { Footer } from '@/components/Footer'
 import { SiteNav } from '@/components/SiteNav'
 import { trackEvent } from '@/lib/analytics'
-
-interface ReleaseSection {
-  title: string
-  lede: string
-  items: string[]
-}
-
-interface ReleaseVideo {
-  id: string
-  title: string
-}
-
-interface Release {
-  version: string
-  date: string
-  dateLabel: string
-  shortDateLabel: string
-  slug: string
-  intro: string
-  video: ReleaseVideo | null
-  sections: ReleaseSection[]
-  highlights: string[]
-  itemCount: number
-  searchText: string
-}
-
-interface BetaRelease extends Release {
-  targetVersion: string
-  betaNumber: number
-}
+import {
+  compareVersions,
+  formatDate,
+  plainText,
+  searchTextFor,
+  withoutNotes,
+  type ChangelogData,
+  type Entry,
+} from '@/lib/changelog/entries'
+import {
+  loadChangelog,
+  writeChangelogArchive,
+  type ArchiveFiles,
+} from '@/lib/changelog/source'
 
 interface ChangelogPageProps {
-  releases: Release[]
-  betas: BetaRelease[]
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function formatInlineMarkdown(value: string) {
-  return escapeHtml(value)
-    .replace(
-      /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noreferrer" class="text-signal-blue underline decoration-signal-blue/35 underline-offset-[3px] transition-colors hover:decoration-signal-blue">$1</a>'
-    )
-    .replace(
-      /\*\*([^*]+)\*\*/g,
-      '<strong class="font-semibold text-content">$1</strong>'
-    )
-    .replace(
-      /`([^`]+)`/g,
-      '<code class="rounded bg-white/[0.08] px-[5px] py-px font-mono text-[0.88em] text-content">$1</code>'
-    )
-}
-
-function plainText(value: string) {
-  return value.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '')
-}
-
-function formatDate(
-  date: string,
-  month: 'long' | 'short' = 'long',
-  locale = 'en'
-) {
-  return new Intl.DateTimeFormat(locale, {
-    month,
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00Z`))
-}
-
-function slugForVersion(version: string) {
-  return `v-${version}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-}
-
-function cleanHeading(value: string) {
-  return value.replace(/🚀/g, '').replace(/\s+/g, ' ').trim()
-}
-
-function isProseLine(trimmed: string) {
-  if (!trimmed) {
-    return false
-  }
-
-  return !/^(#|<|!|\||>|-{3,}|import\s)/.test(trimmed)
-}
-
-function parseChangelog(source: string): Release[] {
-  const releases: Release[] = []
-  let current: {
-    version: string
-    date: string
-    introLines: string[]
-    video: ReleaseVideo | null
-    sections: ReleaseSection[]
-    highlights: string[]
-  } | null = null
-  let currentSection: ReleaseSection | null = null
-  let inHighlights = false
-  let lastItems: string[] | null = null
-  let inCodeBlock = false
-
-  function pushCurrent() {
-    if (!current) {
-      return
-    }
-
-    const sections = current.sections.filter((section) => section.items.length)
-    if (!sections.length && !current.highlights.length) {
-      current = null
-      currentSection = null
-      return
-    }
-
-    const itemCount = sections.reduce(
-      (total, section) => total + section.items.length,
-      0
-    )
-
-    const intro = current.introLines.join(' ').replace(/\s+/g, ' ').trim()
-    const dateLabel = formatDate(current.date)
-    const searchText = plainText(
-      [
-        current.version,
-        `v${current.version}`,
-        current.date,
-        dateLabel,
-        intro,
-        ...current.highlights,
-        ...sections.flatMap((section) => [
-          section.title,
-          section.lede,
-          ...section.items,
-        ]),
-      ].join('\n')
-    ).toLowerCase()
-
-    releases.push({
-      version: current.version,
-      date: current.date,
-      dateLabel,
-      shortDateLabel: formatDate(current.date, 'short'),
-      slug: slugForVersion(current.version),
-      intro,
-      video: current.video,
-      sections,
-      highlights: current.highlights,
-      itemCount,
-      searchText,
-    })
-
-    current = null
-    currentSection = null
-  }
-
-  function startRelease(version: string, date: string) {
-    pushCurrent()
-    current = {
-      version,
-      date,
-      introLines: [],
-      video: null,
-      sections: [],
-      highlights: [],
-    }
-    currentSection = null
-    inHighlights = false
-    lastItems = null
-  }
-
-  for (const rawLine of source.split('\n')) {
-    const line = rawLine.trimEnd()
-    const trimmed = line.trim()
-
-    if (trimmed.startsWith('```')) {
-      inCodeBlock = !inCodeBlock
-      lastItems = null
-      continue
-    }
-
-    if (inCodeBlock) {
-      continue
-    }
-
-    const fullReleaseMatch = line.match(
-      /^#\s+Enconvo\s+([^\s]+)\s+Changelog\s+\((\d{4}-\d{2}-\d{2})\)/i
-    )
-    const shortReleaseMatch = line.match(
-      /^##\s+([0-9][\w.-]*)\s+\((\d{4}-\d{2}-\d{2})\)/
-    )
-
-    if (fullReleaseMatch || shortReleaseMatch) {
-      const match = fullReleaseMatch || shortReleaseMatch
-      startRelease(match![1], match![2])
-      continue
-    }
-
-    const videoMatch = trimmed.match(
-      /^<YouTubePlayer\s+videoId="([a-zA-Z0-9_-]{11})"\s+title="([^"]+)"\s*\/>$/
-    )
-    if (current && videoMatch) {
-      current.video = { id: videoMatch[1], title: videoMatch[2] }
-      lastItems = null
-      continue
-    }
-
-    const sectionMatch = line.match(/^#{2,4}\s+(.+)$/)
-    if (current && sectionMatch) {
-      const title = cleanHeading(sectionMatch[1])
-      lastItems = null
-
-      if (/^highlights$/i.test(title)) {
-        inHighlights = true
-        currentSection = null
-      } else {
-        inHighlights = false
-        currentSection = {
-          title,
-          lede: '',
-          items: [],
-        }
-        current.sections.push(currentSection)
-      }
-      continue
-    }
-
-    const itemMatch = line.match(/^\s*-\s+(.+)$/)
-    if (current && itemMatch) {
-      const item = cleanHeading(itemMatch[1])
-
-      if (inHighlights) {
-        current.highlights.push(item)
-        lastItems = current.highlights
-        continue
-      }
-
-      if (!currentSection) {
-        currentSection = {
-          title: 'Updates',
-          lede: '',
-          items: [],
-        }
-        current.sections.push(currentSection)
-      }
-
-      currentSection.items.push(item)
-      lastItems = currentSection.items
-      continue
-    }
-
-    // Wrapped bullet: an indented plain line continues the previous item.
-    const continuationMatch = rawLine.match(/^\s{2,}(\S.*)$/)
-    if (current && lastItems?.length && continuationMatch) {
-      lastItems[lastItems.length - 1] += ` ${cleanHeading(
-        continuationMatch[1]
-      )}`
-      continue
-    }
-
-    if (!trimmed) {
-      lastItems = null
-      continue
-    }
-
-    if (current && isProseLine(trimmed)) {
-      if (!currentSection && !inHighlights) {
-        current.introLines.push(trimmed)
-      } else if (currentSection && !currentSection.items.length) {
-        currentSection.lede = currentSection.lede
-          ? `${currentSection.lede} ${trimmed}`
-          : trimmed
-      }
-    }
-  }
-
-  pushCurrent()
-
-  return releases
-}
-
-interface BetaIndexEntry {
-  version: string
-  beta: number
-  file: string
-  date: string
-}
-
-function parseBetaRelease(
-  source: string,
-  entry: BetaIndexEntry
-): BetaRelease | null {
-  const body = source
-    .replace(/^#\s+[^\n]*\r?\n/, '')
-    .split('\n')
-    // Working beta files may carry in-progress percentage prefixes; the
-    // published notes never show them (same rule as the Sparkle pipeline).
-    .map((line) => line.replace(/^(\s*[-*]\s+)\[[0-9]+%\]\s+/, '$1'))
-    .join('\n')
-
-  const synthetic = `# Enconvo ${entry.version}-beta.${entry.beta} Changelog (${entry.date})\n\n${body}`
-  const parsed = parseChangelog(synthetic)[0]
-  if (!parsed) {
-    return null
-  }
-
-  return {
-    ...parsed,
-    searchText:
-      `${parsed.searchText}\nbeta ${entry.beta}\n${entry.version} beta ${entry.beta}`.toLowerCase(),
-    targetVersion: entry.version,
-    betaNumber: entry.beta,
-  }
-}
-
-async function readChangelogSource() {
-  const candidates = [
-    path.join(process.cwd(), '..', 'mintlify-docs', 'changelog.mdx'),
-    path.join(process.cwd(), 'src', 'data', 'changelog.mdx'),
-  ]
-
-  for (const candidate of candidates) {
-    try {
-      return await fs.readFile(candidate, 'utf8')
-    } catch {
-      continue
-    }
-  }
-
-  return ''
-}
-
-async function readBetaReleases(): Promise<BetaRelease[]> {
-  const betaDir = path.join(process.cwd(), 'src', 'data', 'beta')
-
-  let index: BetaIndexEntry[]
-  try {
-    index = JSON.parse(
-      await fs.readFile(path.join(betaDir, 'index.json'), 'utf8')
-    )
-  } catch {
-    return []
-  }
-
-  const betas: BetaRelease[] = []
-  for (const entry of index) {
-    try {
-      const source = await fs.readFile(path.join(betaDir, entry.file), 'utf8')
-      const parsed = parseBetaRelease(source, entry)
-      if (parsed) {
-        betas.push(parsed)
-      }
-    } catch {
-      continue
-    }
-  }
-
-  return betas
+  // Every stable release; past the newest few, without their notes (see FULL_NOTES_BUDGET).
+  stable: Entry[]
+  heads: Entry[]
+  archive: ArchiveFiles
 }
 
 const DOWNLOAD_URL = 'https://api.enconvo.com/app/download'
@@ -405,12 +68,6 @@ function navOffset() {
 }
 const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]'
 
-const CHANGE_VERB =
-  /^(Added|Fixed|Resolved|Changed|Improved|Updated|Enhanced|Removed|Deprecated)\b/
-// Section titles too generic to stand in as a release headline.
-const GENERIC_SECTION =
-  /^(new features?|features|improvements?|optimi[sz]ations?|optimi[sz]ed features?|bug ?fixes|fixes|others?|changes|enhancements?)$/i
-
 type Channel = 'all' | 'stable' | 'beta'
 
 const CHANNELS: { value: Channel; label: string }[] = [
@@ -418,36 +75,6 @@ const CHANNELS: { value: Channel; label: string }[] = [
   { value: 'stable', label: 'Stable' },
   { value: 'beta', label: 'Beta' },
 ]
-
-interface Entry {
-  kind: 'stable' | 'beta'
-  id: string
-  version: string
-  build: number
-  title: string
-  label: string
-  date: string
-  dateLabel: string
-  shortDateLabel: string
-  intro: string
-  video: ReleaseVideo | null
-  highlights: string[]
-  sections: ReleaseSection[]
-  count: number
-  searchText: string
-  headline: string
-  summary: string
-  latest: boolean
-  // Set on the newest build of a version that has no stable release yet.
-  groupId: string | null
-  buildCount: number
-}
-
-interface ChangelogData {
-  stable: Entry[]
-  builds: Entry[]
-  heads: Entry[]
-}
 
 const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -461,162 +88,6 @@ function prefersReducedMotion() {
 
 function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`
-}
-
-function clip(value: string, max: number) {
-  if (value.length <= max) {
-    return value
-  }
-
-  return `${value.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
-}
-
-function compareVersions(a: string, b: string) {
-  const x = a.split('.').map(Number)
-  const y = b.split('.').map(Number)
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const diff = (x[i] || 0) - (y[i] || 0)
-    if (diff) {
-      return diff
-    }
-  }
-
-  return 0
-}
-
-function boldLead(value: string) {
-  const match = value.match(/^\*\*(.+?)\*\*/)
-  return match ? match[1].replace(/[:：]\s*$/, '') : null
-}
-
-function headlineFor(release: Release, fallback: string) {
-  const lead = release.highlights.length
-    ? boldLead(release.highlights[0])
-    : null
-  if (lead) {
-    return lead
-  }
-
-  for (const section of release.sections) {
-    for (const item of section.items) {
-      const itemLead = boldLead(item)
-      if (itemLead) {
-        return itemLead
-      }
-    }
-  }
-
-  const named = release.sections.find(
-    (section) => !GENERIC_SECTION.test(section.title.trim())
-  )
-  if (named) {
-    return plainText(named.title)
-  }
-
-  const first = release.sections[0]?.items[0]
-  return first ? clip(plainText(first), 84) : fallback
-}
-
-function summaryFor(release: Release, headline: string) {
-  if (release.highlights.length > 1) {
-    const rest = release.highlights
-      .slice(1)
-      .map((highlight) => boldLead(highlight) || plainText(highlight))
-    return (
-      rest.slice(0, 2).join(' · ') +
-      (rest.length > 2 ? ` · +${rest.length - 2} more` : '')
-    )
-  }
-
-  return release.sections
-    .flatMap((section) => section.items)
-    .map(plainText)
-    .filter((item) => !item.startsWith(headline))
-    .slice(0, 3)
-    .map((item) => clip(item, 90))
-    .join(' · ')
-}
-
-function buildEntries(
-  releases: Release[],
-  betas: BetaRelease[]
-): ChangelogData {
-  function toEntry(
-    release: Release,
-    meta: Pick<Entry, 'kind' | 'id' | 'version' | 'build' | 'title' | 'label'>
-  ): Entry {
-    const headline = headlineFor(release, meta.title)
-    return {
-      ...meta,
-      date: release.date,
-      dateLabel: release.dateLabel,
-      shortDateLabel: release.shortDateLabel,
-      intro: release.intro,
-      video: release.video,
-      highlights: release.highlights,
-      sections: release.sections,
-      count: release.itemCount,
-      searchText: release.searchText,
-      headline,
-      summary: summaryFor(release, headline),
-      latest: false,
-      groupId: null,
-      buildCount: 0,
-    }
-  }
-
-  const stable = releases.map((release) =>
-    toEntry(release, {
-      kind: 'stable',
-      id: release.slug,
-      version: release.version,
-      build: 0,
-      title: `Enconvo ${release.version}`,
-      label: `v${release.version}`,
-    })
-  )
-  if (stable[0]) {
-    stable[0].latest = true
-  }
-
-  const builds = betas
-    .map((beta) =>
-      toEntry(beta, {
-        kind: 'beta',
-        id: beta.slug,
-        version: beta.targetVersion,
-        build: beta.betaNumber,
-        title: `Enconvo ${beta.targetVersion} Beta ${beta.betaNumber}`,
-        label: `v${beta.targetVersion} Beta ${beta.betaNumber}`,
-      })
-    )
-    .sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) ||
-        compareVersions(b.version, a.version) ||
-        b.build - a.build
-    )
-
-  // In "All", a version still in beta shows only its newest build.
-  const released = new Set(stable.map((entry) => entry.version))
-  const heads: Entry[] = []
-  for (const build of builds) {
-    if (
-      released.has(build.version) ||
-      heads.some((head) => head.version === build.version)
-    ) {
-      continue
-    }
-
-    heads.push({
-      ...build,
-      groupId: slugForVersion(build.version),
-      buildCount: builds.filter((item) => item.version === build.version)
-        .length,
-    })
-  }
-
-  return { stable, builds, heads }
 }
 
 function entriesFor(data: ChangelogData, channel: Channel, query: string) {
@@ -662,7 +133,7 @@ function narrowToQuery(entry: Entry, query: string): Entry | null {
     return entry
   }
 
-  if (!entry.searchText.includes(query)) {
+  if (!searchTextFor(entry).includes(query)) {
     return null
   }
 
@@ -700,237 +171,23 @@ function narrowToQuery(entry: Entry, query: string): Entry | null {
   }
 }
 
-function unescapeHtml(value: string) {
-  return value
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
-}
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-// Wraps query hits in <mark>, touching only text between tags so links,
-// attributes, and entities stay intact.
-function markQuery(html: string, query: string) {
-  if (!query) {
-    return html
-  }
-
-  const pattern = new RegExp(`(${escapeRegExp(query)})`, 'gi')
-  return html
-    .split(/(<[^>]+>)/)
-    .map((part) => {
-      if (part.startsWith('<')) {
-        return part
-      }
-
-      return unescapeHtml(part)
-        .split(pattern)
-        .map((piece, index) =>
-          index % 2
-            ? `<mark class="rounded-[3px] bg-signal-yellow/[0.26] px-px text-content">${escapeHtml(
-                piece
-              )}</mark>`
-            : escapeHtml(piece)
-        )
-        .join('')
-    })
-    .join('')
-}
-
-function richText(value: string, query: string) {
-  return { __html: markQuery(formatInlineMarkdown(value), query) }
-}
-
-function changeItemHtml(item: string, query: string) {
-  const verb = item.match(CHANGE_VERB)?.[1]
-  if (!verb) {
-    return richText(item, query)
-  }
-
-  return {
-    __html: `<span class="font-medium text-content">${verb}</span>${markQuery(
-      formatInlineMarkdown(item.slice(verb.length)),
-      query
-    )}`,
-  }
-}
-
-function ReleaseTag({ tone }: { tone: 'latest' | 'beta' }) {
-  const { t, locale } = useI18n()
-
-  return (
-    <span className="inline-flex items-center gap-[7px] whitespace-nowrap text-[12.5px] font-medium text-content-muted">
-      <span
-        aria-hidden="true"
-        className={clsx(
-          'h-1.5 w-1.5 rounded-full',
-          tone === 'latest'
-            ? 'bg-signal-green shadow-[0_0_0_3px_rgba(89,212,153,0.15)]'
-            : 'bg-signal-yellow shadow-[0_0_0_3px_rgba(255,197,51,0.15)]'
-        )}
-      />
-      {tone === 'latest' ? t('Latest') : t('Beta')}
-    </span>
-  )
-}
-
-// The release video card follows the Dynamic Island: opaque near-black with a
-// hairline stroke, an aurora along the bottom edge, a small uppercase status
-// label, and one white capsule as the primary action. YouTube loads only after
-// the click, so the page stays light and the card never shows YouTube's chrome.
-function ReleaseVideoPlayer({
-  video,
-  version,
-}: {
-  video: ReleaseVideo | null
-  version?: string
-}) {
-  const { t } = useI18n()
-  const [playing, setPlaying] = useState(false)
-  const [poster, setPoster] = useState<'maxresdefault' | 'hqdefault'>(
-    'maxresdefault'
-  )
-
-  if (!video) {
-    return null
-  }
-
-  const play = () => {
-    trackEvent('changelog_video_play', { video: video.id, version })
-    setPlaying(true)
-  }
-
-  return (
-    <div className="relative mt-6 overflow-hidden rounded-[22px] bg-gradient-to-b from-black to-[#0B0B10] p-[5px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] ring-1 ring-inset ring-white/[0.07]">
-      <div className="relative aspect-video overflow-hidden rounded-[17px] bg-black">
-        {playing ? (
-          <iframe
-            src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-            title={video.title}
-            className="absolute inset-0 h-full w-full"
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={play}
-            aria-label={`${t('Play')} ${video.title}`}
-            className="group absolute inset-0 block h-full w-full cursor-pointer text-left focus-visible:outline-none"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`https://i.ytimg.com/vi/${video.id}/${poster}.jpg`}
-              alt=""
-              loading="lazy"
-              onError={() => setPoster('hqdefault')}
-              className="absolute inset-0 h-full w-full object-cover opacity-40 blur-[1.5px] transition duration-700 ease-out group-hover:scale-[1.02] group-hover:opacity-55 group-hover:blur-0"
-            />
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.15),rgba(0,0,0,0.78)_75%)]"
-            />
-            <span
-              aria-hidden="true"
-              className="cl-aurora pointer-events-none absolute -bottom-16 left-1/2 h-32 w-[92%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(87,193,255,0.55),transparent),radial-gradient(closest-side,rgba(150,110,255,0.5),transparent),radial-gradient(closest-side,rgba(255,150,80,0.38),transparent)] bg-[length:45%_100%,45%_100%,40%_100%] bg-[position:0%_50%,50%_50%,100%_50%] bg-no-repeat blur-2xl"
-            />
-            <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#B9B5D6]">
-                {t("What's new")}
-              </span>
-              <span className="mt-3 text-[22px] font-semibold leading-tight text-white sm:text-[28px]">
-                {version ? `Enconvo ${version}` : video.title}
-              </span>
-              <span className="mt-6 inline-flex h-11 items-center gap-2.5 rounded-full bg-white pl-4 pr-5 text-[15px] font-semibold text-black shadow-[0_8px_24px_-8px_rgba(255,255,255,0.35)] transition duration-300 group-hover:scale-[1.04] group-focus-visible:ring-2 group-focus-visible:ring-white/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-black">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 16 16"
-                  className="h-3.5 w-3.5 fill-current"
-                >
-                  <path d="M4 2.6v10.8a.8.8 0 0 0 1.2.7l8.9-5.4a.8.8 0 0 0 0-1.4L5.2 1.9A.8.8 0 0 0 4 2.6Z" />
-                </svg>
-                {t('Play video')}
-              </span>
-            </span>
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function ReleaseNotes({ entry, query }: { entry: Entry; query: string }) {
-  return (
-    <div lang="en">
-      {entry.intro && (
-        <p
-          className="mb-7 text-[16px] leading-[1.75] text-content-body [overflow-wrap:anywhere]"
-          dangerouslySetInnerHTML={richText(entry.intro, query)}
-        />
-      )}
-      {entry.highlights.length > 0 && (
-        <div className="grid gap-[18px]">
-          {entry.highlights.map((highlight, index) => (
-            <p
-              key={index}
-              className="text-[16px] leading-[1.7] text-content-muted [overflow-wrap:anywhere]"
-              dangerouslySetInnerHTML={richText(highlight, query)}
-            />
-          ))}
-        </div>
-      )}
-      {entry.sections.length > 0 && (
-        <div className="mt-2">
-          {entry.sections.map((section, index) => (
-            <section
-              key={`${section.title}-${index}`}
-              className="mt-8 first:mt-6"
-            >
-              <h3
-                className="mb-3 text-[15px] font-semibold leading-[1.4] text-content"
-                dangerouslySetInnerHTML={richText(section.title, query)}
-              />
-              {section.lede && (
-                <p
-                  className="-mt-1 mb-3 text-[14px] text-content-muted"
-                  dangerouslySetInnerHTML={richText(section.lede, query)}
-                />
-              )}
-              <ul className="grid gap-3">
-                {section.items.map((item, itemIndex) => (
-                  <li
-                    key={itemIndex}
-                    className="relative pl-5 text-[15px] leading-[1.7] text-content-body [overflow-wrap:anywhere] before:absolute before:left-[5px] before:top-[0.78em] before:h-1 before:w-1 before:rounded-full before:bg-content-ash"
-                    dangerouslySetInnerHTML={changeItemHtml(item, query)}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
 function ReleaseEntry({
   entry,
   query,
   open,
+  notesStatus,
   onToggle,
   onShowBetas,
+  onRetryNotes,
 }: {
   entry: Entry
   query: string
   open: boolean
+  // Where a partial entry's notes stand while they load.
+  notesStatus: ArchiveState
   onToggle: () => void
   onShowBetas: () => void
+  onRetryNotes: () => void
 }) {
   const { t, locale } = useI18n()
 
@@ -946,8 +203,12 @@ function ReleaseEntry({
     >
       {anchor !== entry.id && <span id={entry.id} className="sr-only" />}
       <div className="border-t border-white/[0.06] group-first:border-t-0 md:border-l md:border-t-0 md:border-hairline md:group-last:[border-image:linear-gradient(#242728,transparent)_1]">
+        {/* A stable release's date links to its own page, which crawlers follow too. */}
         <a
-          href={localizePath(`#${anchor}`, locale)}
+          href={localizePath(
+            entry.kind === 'stable' ? `/changelog/${entry.id}` : `#${anchor}`,
+            locale
+          )}
           className="md:before:duration-[450ms] relative block pt-[26px] text-[13.5px] tabular-nums text-content-muted transition-colors duration-300 md:pl-5 md:pt-[37px] md:text-content-body md:before:absolute md:before:left-0 md:before:top-[calc(37px+0.72em)] md:before:h-px md:before:w-2.5 md:before:bg-white/[0.16] md:before:transition-all md:group-hover:text-content md:group-hover:before:w-[15px] md:group-hover:before:bg-content"
         >
           <time dateTime={entry.date}>
@@ -1022,7 +283,7 @@ function ReleaseEntry({
               <span className="tabular-nums text-content-ash">
                 {entry.count
                   ? plural(entry.count, 'change')
-                  : plural(entry.highlights.length, 'highlight')}
+                  : plural(entry.highlightCount, 'highlight')}
               </span>
               {entry.groupId && (
                 <button
@@ -1044,7 +305,16 @@ function ReleaseEntry({
               {/* React 18 has no inert prop; an empty string sets the attribute. */}
               <div {...(open ? {} : ({ inert: '' } as Record<string, string>))}>
                 <div className="pt-[30px]">
-                  <ReleaseNotes entry={entry} query="" />
+                  {entry.partial ? (
+                    <div aria-live="polite">
+                      <ArchiveStatus
+                        status={notesStatus}
+                        onRetry={onRetryNotes}
+                      />
+                    </div>
+                  ) : (
+                    <ReleaseNotes entry={entry} query="" />
+                  )}
                   <button
                     type="button"
                     aria-controls={notesId}
@@ -1218,17 +488,6 @@ function ChangelogStyles() {
   return (
     <style jsx global>
       {`
-        .cl-page {
-          --cl-ease: cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .cl-page :focus-visible {
-          outline: 2px solid #57c1ff;
-          outline-offset: 3px;
-          border-radius: 4px;
-        }
-        .cl-page input:focus-visible {
-          outline: none;
-        }
         .cl-rise {
           animation: cl-rise 0.9s var(--cl-ease) both;
         }
@@ -1252,24 +511,6 @@ function ChangelogStyles() {
         }
         .cl-pill[data-ready] {
           transition: transform 0.5s var(--cl-ease), width 0.5s var(--cl-ease);
-        }
-        /* The video card's aurora breathes like the Dynamic Island's. */
-        @keyframes cl-aurora-breathe {
-          0%,
-          100% {
-            opacity: 0.7;
-          }
-          50% {
-            opacity: 1;
-          }
-        }
-        .cl-aurora {
-          animation: cl-aurora-breathe 4.8s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .cl-aurora {
-            animation: none;
-          }
         }
         /* Height animates through grid rows, so content never jumps. */
         .cl-fold {
@@ -1328,10 +569,26 @@ function ChangelogStyles() {
   )
 }
 
-export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
+export default function ChangelogPage({
+  stable,
+  heads,
+  archive,
+}: ChangelogPageProps) {
   const { t, locale } = useI18n()
 
-  const data = useMemo(() => buildEntries(releases, betas), [releases, betas])
+  // The page ships the newest releases whole and the rest without their notes. The archive
+  // files hold every release and every beta build; they load when search, the Beta channel, a
+  // link to a beta build or an older release's notes need them.
+  const stableArchive = useArchive(archive.stable)
+  const betaArchive = useArchive(archive.betas)
+  const data = useMemo<ChangelogData>(
+    () => ({
+      stable: stableArchive.entries ?? stable,
+      builds: betaArchive.entries ?? [],
+      heads,
+    }),
+    [stableArchive.entries, betaArchive.entries, stable, heads]
+  )
   const latest = data.stable[0]
   const oldest = data.stable[data.stable.length - 1]
   // Only a version newer than the latest stable release is still in beta.
@@ -1346,6 +603,45 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set())
+
+  const needsStable = Boolean(query)
+  const needsBetas = Boolean(query) || channel === 'beta'
+  const archiveStatus: ArchiveState =
+    (needsStable && stableArchive.status === 'error') ||
+    (needsBetas && betaArchive.status === 'error')
+      ? 'error'
+      : (needsStable && !stableArchive.entries) ||
+        (needsBetas && !betaArchive.entries)
+      ? 'loading'
+      : 'ready'
+  const waiting = archiveStatus !== 'ready'
+  const loadStable = stableArchive.load
+  const loadBetas = betaArchive.load
+
+  useEffect(() => {
+    if (needsStable) {
+      loadStable()
+    }
+    if (needsBetas) {
+      loadBetas()
+    }
+  }, [needsStable, needsBetas, loadStable, loadBetas])
+
+  // Opening an older release, by hand or through a link, fetches its notes.
+  useEffect(() => {
+    if (data.stable.some((entry) => entry.partial && openNotes.has(entry.id))) {
+      loadStable()
+    }
+  }, [data.stable, openNotes, loadStable])
+
+  function retryArchives() {
+    if (stableArchive.status === 'error') {
+      loadStable()
+    }
+    if (betaArchive.status === 'error') {
+      loadBetas()
+    }
+  }
 
   const controlsRef = useRef<HTMLDivElement>(null)
   const feedRef = useRef<HTMLDivElement>(null)
@@ -1362,14 +658,18 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
   const revealStartedRef = useRef(false)
   const staggerRef = useRef(false)
   const pendingHashRef = useRef<string | null>(null)
+  const waitingRef = useRef(waiting)
   channelRef.current = channel
+  waitingRef.current = waiting
 
   const shown = useMemo(
     () =>
-      entriesFor(data, channel, query)
-        .map((entry) => narrowToQuery(entry, query))
-        .filter((entry): entry is Entry => entry !== null),
-    [data, channel, query]
+      waiting
+        ? []
+        : entriesFor(data, channel, query)
+            .map((entry) => narrowToQuery(entry, query))
+            .filter((entry): entry is Entry => entry !== null),
+    [data, channel, query, waiting]
   )
   const matchCount = shown.reduce(
     (total, entry) =>
@@ -1534,17 +834,20 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
   // Script only hides entries below the fold and lets them rise in on scroll.
   useIsomorphicLayoutEffect(() => {
     const feed = feedRef.current
-    if (!feed) {
+    // While release notes load, the feed is empty: the stagger and a pending link wait for it.
+    if (!feed || waiting) {
       return
     }
 
     const pending = pendingHashRef.current
     if (pending) {
       pendingHashRef.current = null
-      staggerRef.current = false
-      revealStartedRef.current = true
-      landOn(pending)
-      return
+      if (document.getElementById(pending)) {
+        staggerRef.current = false
+        revealStartedRef.current = true
+        landOn(pending)
+        return
+      }
     }
 
     const firstRun = !revealStartedRef.current
@@ -1616,7 +919,7 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
         article.dataset.reveal = 'in'
       })
     }
-  }, [channel, query, feedArticles, landOn, settleReveal])
+  }, [channel, query, waiting, feedArticles, landOn, settleReveal])
 
   useEffect(() => () => observerRef.current?.disconnect(), [])
 
@@ -1635,7 +938,7 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
       }
 
       // A shared link should show its notes, not just the headline.
-      const noteId = data.heads.find((entry) => entry.groupId === id)?.id ?? id
+      const noteId = heads.find((entry) => entry.groupId === id)?.id ?? id
       setOpenNotes((current) =>
         current.has(noteId) ? current : new Set(current).add(noteId)
       )
@@ -1647,15 +950,20 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
         return
       }
 
-      const target: Channel | null = data.builds.some(
-        (entry) => entry.id === id
-      )
+      // Beta builds come with the archive, so a build's link is known by its form.
+      const target: Channel | null = /-beta-\d+$/.test(id)
         ? 'beta'
-        : data.stable.some((entry) => entry.id === id) ||
-          data.heads.some((entry) => entry.groupId === id)
+        : stable.some((entry) => entry.id === id) ||
+          heads.some((entry) => entry.groupId === id)
         ? 'all'
         : null
-      if (!target || (target === channelRef.current && !queryRef.current)) {
+      if (!target) {
+        return
+      }
+      if (target === channelRef.current && !queryRef.current) {
+        if (waitingRef.current) {
+          pendingHashRef.current = id
+        }
         return
       }
 
@@ -1681,7 +989,7 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
       window.removeEventListener('hashchange', onHashChange)
       window.removeEventListener('load', onLoad)
     }
-  }, [data, landOn])
+  }, [stable, heads, landOn])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -1728,6 +1036,22 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
           content={t(
             'Read the latest Enconvo release notes, beta build updates, product improvements, and fixes.'
           )}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'CollectionPage',
+              name: t('Enconvo Releases - Changelog'),
+              url: canonicalUrl('/changelog', locale),
+              inLanguage: locale,
+              dateModified: [stable[0]?.date, heads[0]?.date]
+                .filter(Boolean)
+                .sort()
+                .at(-1),
+            }).replace(/</g, '\\u003c'),
+          }}
         />
       </Head>
       <div className="cl-page min-h-screen overflow-x-clip bg-canvas text-content">
@@ -1895,6 +1219,10 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
                       event.currentTarget.blur()
                     }
                   }}
+                  onFocus={() => {
+                    loadStable()
+                    loadBetas()
+                  }}
                   placeholder={t('Search releases')}
                   aria-label={t('Search releases')}
                   autoComplete="off"
@@ -1920,7 +1248,14 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
           </header>
 
           <div aria-live="polite">
-            {query &&
+            {waiting ? (
+              <ArchiveStatus
+                status={archiveStatus}
+                onRetry={retryArchives}
+                className="mt-9"
+              />
+            ) : (
+              query &&
               (shown.length ? (
                 <p className="mt-9 text-[14px] text-content-muted">
                   <b className="font-semibold text-content">
@@ -1959,7 +1294,8 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
                     </button>
                   </p>
                 </div>
-              ))}
+              ))
+            )}
           </div>
 
           <div
@@ -1972,8 +1308,10 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
                 entry={entry}
                 query={query}
                 open={openNotes.has(entry.id)}
+                notesStatus={stableArchive.status}
                 onToggle={() => toggleNotes(entry)}
                 onShowBetas={() => selectChannel('beta')}
+                onRetryNotes={loadStable}
               />
             ))}
           </div>
@@ -1981,22 +1319,36 @@ export default function ChangelogPage({ releases, betas }: ChangelogPageProps) {
 
         <Footer />
       </div>
+      <ReleasePageStyles />
       <ChangelogStyles />
     </>
   )
 }
 
+// How much release-note JSON the page itself carries: the newest releases until it is spent,
+// always the latest. The notes appear twice in the HTML (rendered and as page data), so this
+// keeps the first load near 150 KB compressed.
+const FULL_NOTES_BUDGET = 150_000
+
 export const getStaticProps: GetStaticProps<ChangelogPageProps> = withI18nProps(
   async () => {
-    const changelog = await readChangelogSource()
-    const betas = await readBetaReleases()
+    const [data, archive] = await Promise.all([
+      loadChangelog(),
+      writeChangelogArchive(),
+    ])
 
-    return {
-      props: {
-        releases: parseChangelog(changelog),
-        betas,
-      },
-    }
+    let budget = FULL_NOTES_BUDGET - JSON.stringify(data.heads).length
+    const stable = data.stable.map((entry, index) => {
+      const size = JSON.stringify(entry).length
+      if (index === 0 || size <= budget) {
+        budget -= size
+        return entry
+      }
+      budget = 0
+      return withoutNotes(entry)
+    })
+
+    return { props: { stable, heads: data.heads, archive } }
   },
   '/changelog'
 )

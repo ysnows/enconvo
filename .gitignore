@@ -49,3 +49,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# changelog archive files, written by the build (src/lib/changelog/source.ts)
+/public/changelog-data/

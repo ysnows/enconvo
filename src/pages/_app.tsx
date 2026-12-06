@@ -44,6 +44,7 @@ const navigationRoutes = new Set([
   '/use-cases',
   '/android',
   '/changelog',
+  '/changelog/[slug]',
   '/affiliate',
   '/affiliate/dashboard',
   '/affiliate/terms',
