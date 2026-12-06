@@ -189,13 +189,25 @@
 .downloadBeta { height: 18px; padding: 0 6px; border: 1px solid rgba(7, 8, 10, 0.22); border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #3d4046; }
 
 .platforms { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 16px; color: #9c9c9d; }
+/* The requirement of the desktop the button downloads: the Mac's unless the visitor is on Windows
+   or Linux (a phone or an unknown system gets the Mac, as the button's menu does). */
+.platformsReq { display: none; }
+.platformsReq[data-for='mac'] { display: inline; }
+:global(html[data-os='windows']) .platformsReq[data-for='mac'],
+:global(html[data-os='linux']) .platformsReq[data-for='mac'] { display: none; }
+:global(html[data-os='windows']) .platformsReq[data-for='windows'],
+:global(html[data-os='linux']) .platformsReq[data-for='linux'] { display: inline; }
+.platformsDivider { flex: none; width: 1px; height: 14px; margin: 0 6px; background: rgba(255, 255, 255, 0.16); }
 .platformsLabel { margin-inline-end: 4px; }
 .platformChip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; color: #cdcdcd; transition: border-color 160ms, background-color 160ms, color 160ms; }
 .platformChip:hover { border-color: rgba(255, 255, 255, 0.28); color: #f4f4f6; }
 .platformBeta { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9c9c9d; }
-:global(html[data-os='mac']) .platformChip[data-os-chip='mac'],
+/* "Also free on" lists the others: the desktop the button downloads leaves the row. */
+.platformChip[data-os-chip='mac'] { display: none; }
+:global(html[data-os='windows']) .platformChip[data-os-chip='mac'],
+:global(html[data-os='linux']) .platformChip[data-os-chip='mac'] { display: inline-flex; }
 :global(html[data-os='windows']) .platformChip[data-os-chip='windows'],
-:global(html[data-os='linux']) .platformChip[data-os-chip='linux'],
+:global(html[data-os='linux']) .platformChip[data-os-chip='linux'] { display: none; }
 :global(html[data-os='ios']) .platformChip[data-os-chip='ios'],
 :global(html[data-os='android']) .platformChip[data-os-chip='android'] { border-color: rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.07); color: #f4f4f6; font-weight: 500; }
 
@@ -205,8 +217,6 @@
 .newsPill:hover { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08); }
 .newsPill b { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #f4f4f6; color: #07080a; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .newsPill > svg { width: 14px; height: 14px; flex: none; color: #c2c6c9; }
-.browseButton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 18px; border: 1px solid var(--home-stroke-strong); border-radius: 10px; color: #f4f4f6; font-size: 14px; font-weight: 500; background: rgba(255,255,255,.035); transition: background-color 160ms; }
-.browseButton:hover { background: rgba(255,255,255,.08); }
 .heroProof { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; min-height: 44px; margin-top: 20px; padding: 6px 14px 6px 10px; border: 1px solid var(--home-stroke); border-radius: 22px; background: rgba(255,255,255,.035); color: #cdcdcd; font-size: 13px; line-height: 18px; transition: border-color 160ms, background-color 160ms; }
 .heroProof:hover { border-color: var(--home-stroke-strong); background: rgba(255,255,255,.06); }
 .heroProofFaces { display: flex; align-items: center; }
@@ -611,7 +621,8 @@
   .heroDescription { font-size: 16px; line-height: 1.65; margin-top: 16px; }
   .heroActions { margin-top: 20px; }
   .platforms { margin-top: 12px; gap: 8px 6px; }
-  .platformsLabel { flex-basis: 100%; margin-inline-end: 0; }
+  .platformsReq { flex-basis: 100%; }
+  .platformsDivider { display: none; }
   .platformChip { min-height: 36px; }
   .newsPillRow { margin-bottom: 18px; }
   .newsPill { gap: 8px; font-size: 13px; }
@@ -670,6 +681,7 @@
   .heroTitleAccent { background: none; color: CanvasText; -webkit-text-fill-color: currentColor; animation: none; }
   .downloadButton { background-image: none; box-shadow: none; border: 1px solid ButtonText; }
   .downloadBeta { border-color: ButtonText; color: ButtonText; }
+  .platformsDivider { background: CanvasText; }
   .newsPill b { border: 1px solid CanvasText; }
 }
 

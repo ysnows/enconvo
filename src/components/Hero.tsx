@@ -12,7 +12,7 @@ import { HeroBackdrop } from '@/components/HeroBackdrop'
 import { HeroLayout } from '@/components/home/HeroLayout'
 import { trackEvent } from '@/lib/analytics'
 import { ANDROID_APP_SECTION_ID } from '@/data/androidApp'
-import { IPHONE_APP_SECTION_ID, MOBILE_APP_SECTION_ID } from '@/data/iphoneApp'
+import { IPHONE_APP_SECTION_ID } from '@/data/iphoneApp'
 import {
   AppleLogoIcon,
   LinuxLogoIcon,
@@ -179,42 +179,23 @@ export function Hero({
 
               <div className={styles.heroActions}>
                 <HeroDownloadMenu macVersion={macVersion} />
-
-                <a
-                  href={localizePath(`#${MOBILE_APP_SECTION_ID}`, locale)}
-                  onClick={() =>
-                    trackEvent('mobile_app_click', { placement: 'hero' })
-                  }
-                  className={styles.browseButton}
-                >
-                  <svg
-                    className="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <rect
-                      x="6"
-                      y="2"
-                      width="12"
-                      height="20"
-                      rx="2.5"
-                      strokeWidth={1.8}
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeWidth={1.8}
-                      d="M11 18h2"
-                    />
-                  </svg>
-                  <span>{t('iPhone & Android app')}</span>
-                </a>
               </div>
-              {/* Every app Enconvo has, each a link; html[data-os] lights the visitor's own (Home.module.css). */}
+              {/* What the visitor's own computer needs, then every other app Enconvo has, each a link.
+                  html[data-os] picks the requirement and leaves the visitor's own desktop out of the
+                  chips, since the button above already downloads it (Home.module.css). */}
               <div className={styles.platforms}>
+                <span className={styles.platformsReq} data-for="mac">
+                  {t('macOS 14+ · Intel & Apple Silicon')}
+                </span>
+                <span className={styles.platformsReq} data-for="windows">
+                  {t('Windows 10 & 11 · 64-bit')}
+                </span>
+                <span className={styles.platformsReq} data-for="linux">
+                  {t('Ubuntu 22.04, Debian 12, RHEL 9 or newer')}
+                </span>
+                <span className={styles.platformsDivider} aria-hidden="true" />
                 <span className={styles.platformsLabel}>
-                  {t('Free to start on')}
+                  {t('Also free on')}
                 </span>
                 {heroPlatforms.map((item) => (
                   <a

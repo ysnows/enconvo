@@ -2800,5 +2800,12 @@
   "Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and in open beta on Windows 10 or later and 64-bit Linux. It has a free tier.": "Enconvo は macOS 14 以降で動作し、Apple シリコンと Intel Mac の両方に対応しています。Windows 10 以降と 64 ビット Linux ではオープンベータとして動作します。無料プランもあります。",
   "Enconvo, an AI assistant for Mac, Windows and Linux": "Enconvo、Mac・Windows・Linux 向け AI アシスタント",
   "Version {p0} · macOS 14 or later": "バージョン {p0} · macOS 14 以降",
-  "People from your link who clicked to download the app{p0}, each counted once.": "リンクからアプリのダウンロードをクリックした人{p0}（1人につき1回のみカウント）。"
+  "People from your link who clicked to download the app{p0}, each counted once.": "リンクからアプリのダウンロードをクリックした人{p0}（1人につき1回のみカウント）。",
+  "Get started for free": "無料で始める",
+  "Also free on": "こちらも無料：",
+  "Product": "製品",
+  "Resources": "リソース",
+  "Partners": "パートナー",
+  "Legal": "法的情報",
+  "Free forever on your own API keys. Upgrade when you need more.": "自分の API キーならずっと無料。もっと必要になったらアップグレード。"
 }

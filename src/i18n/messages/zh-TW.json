@@ -2800,5 +2800,12 @@
   "Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and in open beta on Windows 10 or later and 64-bit Linux. It has a free tier.": "Enconvo 可在 macOS 14 或更新版本上執行，支援 Apple 晶片與 Intel Mac；Windows 10 或更新版本和 64 位元 Linux 版正在公測。提供免費方案。",
   "Enconvo, an AI assistant for Mac, Windows and Linux": "Enconvo，適用於 Mac、Windows 和 Linux 的 AI 助理",
   "Version {p0} · macOS 14 or later": "版本 {p0} · macOS 14 或更新版本",
-  "People from your link who clicked to download the app{p0}, each counted once.": "透過你的連結點擊下載 App 的使用者{p0}，每人只計算一次。"
+  "People from your link who clicked to download the app{p0}, each counted once.": "透過你的連結點擊下載 App 的使用者{p0}，每人只計算一次。",
+  "Get started for free": "免費開始使用",
+  "Also free on": "同樣免費：",
+  "Product": "產品",
+  "Resources": "資源",
+  "Partners": "合作",
+  "Legal": "法律",
+  "Free forever on your own API keys. Upgrade when you need more.": "使用你自己的 API key，永久免費。需要更多功能時再升級。"
 }

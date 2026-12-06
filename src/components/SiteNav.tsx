@@ -42,15 +42,14 @@ const socialLinks: SocialLink[] = [
   },
 ]
 
+// Plugins and Affiliate live in the footer. Download has no nav item: the hero's button, its
+// platform row and the footer's Get started for free all lead there.
 const defaultNav: NavigationItem[] = [
   { name: 'Features', href: '/#features' },
   { name: 'Use Cases', href: '/use-cases' },
-  { name: 'Plugins', href: '/plugins' },
   { name: 'Pricing', href: '/#pricing' },
-  { name: 'Download', href: '/download' },
   { name: 'Docs', href: 'https://docs.enconvo.ai/' },
   { name: 'Releases', href: '/changelog' },
-  { name: 'Affiliate', href: '/affiliate' },
   { name: 'Log in', href: '/login' },
 ]
 
@@ -80,12 +79,9 @@ export function SiteNav({
           setNavigation([
             { name: 'Features', href: '/#features' },
             { name: 'Use Cases', href: '/use-cases' },
-            { name: 'Plugins', href: '/plugins' },
             { name: 'Pricing', href: '/#pricing' },
-            { name: 'Download', href: '/download' },
             { name: 'Docs', href: 'https://docs.enconvo.ai/' },
             { name: 'Releases', href: '/changelog' },
-            { name: 'Affiliate', href: '/affiliate' },
             { name: displayName(data.session.user), href: '/account' },
           ])
         }

@@ -2800,5 +2800,12 @@
   "Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and in open beta on Windows 10 or later and 64-bit Linux. It has a free tier.": "Enconvo läuft auf macOS 14 oder neuer, auf Macs mit Apple Silicon und Intel, und als offene Beta auf Windows 10 oder neuer und 64-Bit-Linux. Es gibt eine kostenlose Stufe.",
   "Enconvo, an AI assistant for Mac, Windows and Linux": "Enconvo, ein KI-Assistent für Mac, Windows und Linux",
   "Version {p0} · macOS 14 or later": "Version {p0} · macOS 14 oder neuer",
-  "People from your link who clicked to download the app{p0}, each counted once.": "Personen, die über deinen Link geklickt haben, um die App herunterzuladen{p0}, jeweils einmal gezählt."
+  "People from your link who clicked to download the app{p0}, each counted once.": "Personen, die über deinen Link geklickt haben, um die App herunterzuladen{p0}, jeweils einmal gezählt.",
+  "Get started for free": "Kostenlos loslegen",
+  "Also free on": "Auch kostenlos für",
+  "Product": "Produkt",
+  "Resources": "Ressourcen",
+  "Partners": "Partner",
+  "Legal": "Rechtliches",
+  "Free forever on your own API keys. Upgrade when you need more.": "Für immer kostenlos mit deinen eigenen API-Schlüsseln. Upgrade, wenn du mehr brauchst."
 }

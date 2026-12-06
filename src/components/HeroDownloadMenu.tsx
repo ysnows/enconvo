@@ -286,36 +286,23 @@ export function HeroDownloadMenu({ macVersion }: { macVersion?: string }) {
       <Menu.Button
         className={`${styles.downloadButton} group inline-flex items-center justify-center bg-white font-semibold text-canvas hover:bg-content`}
       >
-        {/* Every platform's label is in the HTML; Home.module.css shows the visitor's (html[data-os]). */}
+        {/* One call to action, "Get started for free": Enconvo is free to start on every platform.
+            Every platform's icon is in the HTML; Home.module.css shows the visitor's (html[data-os]). */}
         <span className={styles.downloadLabel} data-for="any">
-          <svg
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"
-            />
-          </svg>
-          <span>{t('Download')}</span>
+          <span>{t('Get started for free')}</span>
         </span>
         <span className={styles.downloadLabel} data-for="mac">
           <AppleLogoIcon className="h-[18px] w-[18px]" />
-          <span>{t('Download for Mac')}</span>
+          <span>{t('Get started for free')}</span>
         </span>
         <span className={styles.downloadLabel} data-for="windows">
           <WindowsLogoIcon className="h-4 w-4" />
-          <span>{t('Download for Windows')}</span>
+          <span>{t('Get started for free')}</span>
           <span className={styles.downloadBeta}>{t('Beta')}</span>
         </span>
         <span className={styles.downloadLabel} data-for="linux">
           <LinuxLogoIcon className="h-[18px] w-[18px]" />
-          <span>{t('Download for Linux')}</span>
+          <span>{t('Get started for free')}</span>
           <span className={styles.downloadBeta}>{t('Beta')}</span>
         </span>
         <ChevronDownIcon className="ml-2 h-4 w-4" />
