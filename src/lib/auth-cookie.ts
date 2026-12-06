@@ -32,6 +32,27 @@ export const authCookieOptions = {
   maxAge: 60 * 60 * 24 * 365,
 }
 
+/**
+ * Whether loading the Supabase client here could find or change anything: a sign-in cookie (the
+ * session, its PKCE code verifier, or the old name it forgets) or a sign-in answer in the address,
+ * which supabase-js reads on load. Without either it finds no session, so a page that only shows
+ * signed-in state can skip loading it.
+ */
+export function mayHaveAuthState(): boolean {
+  if (typeof document === 'undefined') return false
+  const cookies = document.cookie.split(';').map((part) => part.trim())
+  if (
+    cookies.some((cookie) =>
+      cookie.replace(/^__Host-/, '').startsWith(LEGACY_AUTH_COOKIE)
+    )
+  )
+    return true
+  const { search, hash } = window.location
+  const params = new URLSearchParams(hash.slice(1))
+  new URLSearchParams(search).forEach((value, key) => params.set(key, value))
+  return params.has('access_token') || params.has('error_description')
+}
+
 /** Clears the old cookie on this host once, so it stops riding along on every request. */
 export function forgetLegacyAuthCookie() {
   if (typeof document === 'undefined' || AUTH_COOKIE === LEGACY_AUTH_COOKIE) return
