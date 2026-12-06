@@ -122,16 +122,19 @@ test('lastmod comes from JSON-LD dateModified first, then the page sources', () 
   const root = build([
     ...both('/'),
     ...both('/changelog', { dateModified: '2026-12-05' }),
+    ...both('/releases'),
   ])
   mkdirSync(path.join(root, 'src/pages'), { recursive: true })
   writeFileSync(path.join(root, 'src/pages/index.tsx'), 'export default 1')
   writeFileSync(path.join(root, 'src/pages/changelog.tsx'), 'export default 1')
+  writeFileSync(path.join(root, 'src/pages/releases.tsx'), "import fs from 'node:fs/promises'\nexport default 1")
   try {
-    const dates = (files) => (files.some((file) => file.endsWith('index.tsx')) ? '2026-11-30T10:00:00+08:00' : undefined)
+    const dates = () => '2026-11-30T10:00:00+08:00'
     const { entries } = sitemapEntries({ root, locales, defaultLocale: 'en', dates })
     const lastmod = Object.fromEntries(entries.map((entry) => [new URL(entry.loc).pathname, entry.lastmod]))
     assert.equal(lastmod['/'], '2026-11-30T10:00:00+08:00')
     assert.equal(lastmod['/changelog'], '2026-12-05')
+    assert.equal(lastmod['/releases'], undefined, 'a page that reads files has no git date')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

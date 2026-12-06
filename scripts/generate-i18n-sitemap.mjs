@@ -161,6 +161,9 @@ function reach(root, file, imports, seen = new Set()) {
 /**
  * Each route's own files: its page file and the modules no other page (or _app) imports. Shared
  * pieces such as the navigation or the footer change every page and say nothing about one.
+ * A route whose files read other files at build time (the changelog reads its release notes)
+ * gets null: its content changes without a commit to its sources, so only its JSON-LD
+ * dateModified can date it.
  */
 export function routeSources(root, routes) {
   const pagesDir = path.join(root, 'src/pages')
@@ -184,7 +187,10 @@ export function routeSources(root, routes) {
     routes.map((route) => {
       const file = pageFile(route)
       const own = file ? [...(reached.get(file) ?? [file])].filter((f) => f === file || users.get(f) === 1) : []
-      return [route, own]
+      const readsFiles = own.some((f) =>
+        /from\s*['"](?:node:)?fs(?:\/promises)?['"]|require\(\s*['"](?:node:)?fs/.test(readFileSync(f, 'utf8'))
+      )
+      return [route, readsFiles ? null : own]
     })
   )
 }
@@ -257,7 +263,7 @@ export function sitemapEntries({ root, locales, defaultLocale, dates = gitDates(
     for (const page of variants) {
       let lastmod = page.modified
       if (!lastmod && dates) {
-        if (!routeDates.has(page.route)) routeDates.set(page.route, dates(sources.get(page.route) ?? []))
+        if (!routeDates.has(page.route)) routeDates.set(page.route, (sources.get(page.route) ? dates(sources.get(page.route)) : undefined))
         lastmod = routeDates.get(page.route)
       }
       entries.push({ loc: page.url, lastmod, alternates: variants.length > 1 ? alternates : [] })
