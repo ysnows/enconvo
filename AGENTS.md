@@ -54,9 +54,10 @@ it up). Commit `pnpm-lock.yaml` with every dependency change and keep it in sync
 
 ### Authentication Architecture
 
-The app uses dual Supabase client setup:
-- `src/lib/supabase.js` - Legacy client using `@supabase/auth-helpers-nextjs`
-- `src/utils/supabase/client.ts` - New client using `@supabase/ssr`
+The browser's Supabase client is `src/lib/supabase.ts` (`@supabase/auth-helpers-nextjs`), loaded
+with a dynamic `import()` only where it is needed, so pages ship without it. Its cookie holds the
+session as a JSON array, which `withAuth` also reads; `@supabase/ssr` writes a different format and
+would sign every visitor out, so moving to it needs a migration of the cookie first.
 
 `withAuth` (`src/utils/auth.ts`) guards the signed-in payment routes. It answers 401 only when
 Supabase Auth refuses the session, and 503 with `reason: "auth_unavailable"` when Supabase Auth

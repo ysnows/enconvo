@@ -7,6 +7,7 @@ import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
 import { displayName } from '@/lib/display-name'
+import { mayHaveAuthState } from '@/lib/auth-cookie'
 import { SaleBar, SITE_BUILT_AT, useLifetimeSaleNow } from '@/components/Sale'
 import saleStyles from '@/styles/Sale.module.css'
 
@@ -71,7 +72,9 @@ export function SiteNav({
 
   useEffect(() => {
     // The Supabase client (~40 KB gzipped) only swaps "Log in" for the account
-    // link, so it loads after the page instead of before it can hydrate.
+    // link, so it loads after the page instead of before it can hydrate, and
+    // only for a browser that holds a sign-in cookie.
+    if (!mayHaveAuthState()) return
     import('@/lib/supabase')
       .then(({ supabase }) => supabase.auth.getSession())
       .then(({ data }) => {
