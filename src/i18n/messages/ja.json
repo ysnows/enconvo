@@ -2807,5 +2807,9 @@
   "Resources": "リソース",
   "Partners": "パートナー",
   "Legal": "法的情報",
-  "Free forever on your own API keys. Upgrade when you need more.": "自分の API キーならずっと無料。もっと必要になったらアップグレード。"
+  "Free forever on your own API keys. Upgrade when you need more.": "自分の API キーならずっと無料。もっと必要になったらアップグレード。",
+  "enconvo.com also uses Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing in your browser, so it runs without asking. It records the page address without its query string, and it is not loaded on sign-in, account, invitation or shared chat pages.": "enconvo.com では、ページビューの集計とページの読み込み速度の計測に Cloudflare Web Analytics も使用しています。Cookie を設定せず、ブラウザーに何も保存しないため、同意を求めずに動作します。ページのアドレスはクエリ文字列を除いて記録し、サインイン、アカウント、招待、共有チャットのページでは読み込まれません。",
+  "Website page views and page speed, without cookies.": "ウェブサイトのページビューと読み込み速度（Cookie なし）。",
+  "We also use Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing on your device, so it does not need your consent. It is not loaded on sign-in, account, invitation or shared chat pages.": "当社は、ページビューの集計とページの読み込み速度の計測に Cloudflare Web Analytics も使用しています。Cookie を設定せず、お使いのデバイスに何も保存しないため、同意は必要ありません。サインイン、アカウント、招待、共有チャットのページでは読み込まれません。",
+  "Cloudflare Web Analytics": "Cloudflare Web Analytics"
 }

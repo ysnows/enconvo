@@ -2807,5 +2807,9 @@
   "Resources": "Ressources",
   "Partners": "Partenaires",
   "Legal": "Mentions légales",
-  "Free forever on your own API keys. Upgrade when you need more.": "Gratuit pour toujours avec vos propres clés API. Passez à l'offre supérieure quand il vous en faut plus."
+  "Free forever on your own API keys. Upgrade when you need more.": "Gratuit pour toujours avec vos propres clés API. Passez à l'offre supérieure quand il vous en faut plus.",
+  "enconvo.com also uses Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing in your browser, so it runs without asking. It records the page address without its query string, and it is not loaded on sign-in, account, invitation or shared chat pages.": "enconvo.com utilise aussi Cloudflare Web Analytics pour compter les pages vues et mesurer la vitesse de chargement des pages. Il ne dépose aucun cookie et n’enregistre rien dans votre navigateur ; il fonctionne donc sans vous demander votre accord. Il enregistre l’adresse de la page sans sa chaîne de requête et n’est pas chargé sur les pages de connexion, de compte, d’invitation ou de conversation partagée.",
+  "Website page views and page speed, without cookies.": "Pages vues et vitesse de chargement du site web, sans cookies.",
+  "We also use Cloudflare Web Analytics to count page views and measure how fast pages load. It sets no cookies and stores nothing on your device, so it does not need your consent. It is not loaded on sign-in, account, invitation or shared chat pages.": "Nous utilisons aussi Cloudflare Web Analytics pour compter les pages vues et mesurer la vitesse de chargement des pages. Il ne dépose aucun cookie et n’enregistre rien sur votre appareil ; il n’a donc pas besoin de votre consentement. Il n’est pas chargé sur les pages de connexion, de compte, d’invitation ou de conversation partagée.",
+  "Cloudflare Web Analytics": "Cloudflare Web Analytics"
 }

@@ -28,37 +28,12 @@ import {
 import { useCookieConsent } from '@/lib/use-cookie-consent'
 import { appleReturnParams } from '@/lib/apple-sign-in'
 import { readLinkAddress } from '@/lib/unsubscribe'
-
-const privateRoutes = new Set([
-  '/account',
-  '/login',
-  '/login/apple',
-  '/register',
-  '/auth',
-  '/auth/callback',
-  '/auth/confirm',
-  '/confirm-age',
-  '/pay_success',
-  '/cloud-points',
-  '/reset_password',
-  '/reset_password_send',
-  '/affiliate/dashboard',
-])
-// Placeholder and deep-link pages that should not compete in search.
-const noindexRoutes = new Set([
-  '/mcp/install',
-  '/i/[code]',
-  '/redeem',
-  '/redeem/[code]',
-  '/device',
-  '/share/[id]',
-  '/unsubscribe',
-])
+import { PRIVATE_ROUTES, isUnlistedRoute } from '@/lib/page-privacy'
 
 // Pages the app opens for sign-in or a hand-off don't ask about cookies: nothing optional runs on
 // them without a choice made elsewhere, and the footer's Cookie settings still open the banner.
 const cookieBannerHiddenRoutes = new Set([
-  ...Array.from(privateRoutes),
+  ...Array.from(PRIVATE_ROUTES),
   '/device',
   '/share/[id]',
   '/unsubscribe',
@@ -145,9 +120,7 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
       </Head>
       <SocialMetadata pathname={router.pathname} />
       <LocaleMetadata />
-      {(privateRoutes.has(router.pathname) ||
-        noindexRoutes.has(router.pathname) ||
-        router.pathname.startsWith('/components/')) && (
+      {isUnlistedRoute(router.pathname) && (
         <Head>
           <meta name="robots" content="noindex, follow" />
         </Head>
