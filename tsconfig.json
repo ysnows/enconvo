@@ -31,6 +31,10 @@
     "**/*.jsx"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".open-next",
+    ".wrangler",
+    "open-next.config.ts",
+    "worker.ts"
   ]
 }

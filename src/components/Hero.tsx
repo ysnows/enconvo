@@ -4,7 +4,11 @@ import { useI18n } from '@/i18n/I18nProvider'
 import { I18nText } from '@/i18n/I18nText'
 import styles from '@/styles/Home.module.css'
 import { useEffect, useState } from 'react'
-import { HeroDownloadMenu } from '@/components/HeroDownloadMenu'
+import {
+  HeroDownloadButton,
+  MacRequirement,
+  useMacArch,
+} from '@/components/HeroDownloadButton'
 import { SiteNav } from '@/components/SiteNav'
 import { SalePill, useLifetimeSaleNow } from '@/components/Sale'
 import { HeroShowcase } from '@/components/HeroShowcase'
@@ -119,15 +123,14 @@ function WindowsBetaPill() {
 }
 
 export function Hero({
-  macVersion,
   renderedAt,
 }: {
-  macVersion?: string
   /** When the static page was generated; it decides whether the first render shows a sale. */
   renderedAt: number
 }) {
   const { t, locale } = useI18n()
   const sale = useLifetimeSaleNow(renderedAt)
+  const macArch = useMacArch()
 
   const [navElevated, setNavElevated] = useState(false)
 
@@ -178,14 +181,14 @@ export function Hero({
               </p>
 
               <div className={styles.heroActions}>
-                <HeroDownloadMenu macVersion={macVersion} />
+                <HeroDownloadButton arch={macArch} />
               </div>
               {/* What the visitor's own computer needs, then every other app Enconvo has, each a link.
                   html[data-os] picks the requirement and leaves the visitor's own desktop out of the
                   chips, since the button above already downloads it (Home.module.css). */}
               <div className={styles.platforms}>
                 <span className={styles.platformsReq} data-for="mac">
-                  {t('macOS 14+ · Intel & Apple Silicon')}
+                  <MacRequirement arch={macArch} />
                 </span>
                 <span className={styles.platformsReq} data-for="windows">
                   {t('Windows 10 & 11 · 64-bit')}

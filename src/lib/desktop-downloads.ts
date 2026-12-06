@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-// The Windows and Linux Beta downloads, shared by the home page's Download menu and the
+// The Windows and Linux Beta downloads, shared by the home page's download button and the
 // /download page. The links go through /api/desktop-download, which reads the Beta update
 // feed, so they always fetch the newest Beta.
 

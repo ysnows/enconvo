@@ -2,7 +2,7 @@
 // download page can lead with the visitor's own app. An inline script in _document sets it as
 // <html data-os="…"> before the first paint: the static HTML carries every platform's label and
 // CSS shows the visitor's, so nothing changes width once the page hydrates. React reads the
-// same attribute after mount for what only shows on a click (the Download menu).
+// same attribute after mount for what only shows on a click (the hero button's link).
 
 import { useEffect, useState } from 'react'
 

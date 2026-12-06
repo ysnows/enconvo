@@ -29,7 +29,7 @@ const faqs = [
     {
       question: 'Which computers does Enconvo support?',
       answer:
-        'Mac: macOS 14 or later, on Apple Silicon or Intel. Windows, in open beta: Windows 10 (2004) or later, or Windows 11, 64-bit. Linux, in open beta: Ubuntu 22.04, Debian 12, RHEL 9 or newer, 64-bit. Choose yours from the Download menu.',
+        'Mac: macOS 14 or later, on Apple Silicon or Intel. Windows, in open beta: Windows 10 (2004) or later, or Windows 11, 64-bit. Linux, in open beta: Ubuntu 22.04, Debian 12, RHEL 9 or newer, 64-bit. The button at the top of this page downloads the right one for you.',
     },
     {
       question: 'Does Enconvo use my data for training?',

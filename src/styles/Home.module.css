@@ -170,13 +170,6 @@
 .downloadButton:hover { box-shadow: 0 1px 0 #fff inset, 0 0 0 1px rgba(255, 255, 255, 0.24), 0 4px 24px rgba(180, 217, 239, 0.18); }
 .downloadButton:active { background-image: none; background-color: #cdcdcd; }
 
-.downloadMenu {
-  left: 50%;
-  width: min(400px, calc(100vw - 32px));
-  transform: translateX(-50%);
-  border-radius: 12px;
-}
-
 .downloadLabel { display: none; align-items: center; gap: 8px; }
 .downloadLabel[data-for='any'] { display: inline-flex; }
 /* html[data-os] comes from the inline script in _document (lib/visitor-os): the visitor's own label shows. */
@@ -190,13 +183,15 @@
 
 .platforms { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 16px; color: #9c9c9d; }
 /* The requirement of the desktop the button downloads: the Mac's unless the visitor is on Windows
-   or Linux (a phone or an unknown system gets the Mac, as the button's menu does). */
+   or Linux (a phone or an unknown system reads the Mac's). The Mac's ends with the other chip's build. */
 .platformsReq { display: none; }
 .platformsReq[data-for='mac'] { display: inline; }
 :global(html[data-os='windows']) .platformsReq[data-for='mac'],
 :global(html[data-os='linux']) .platformsReq[data-for='mac'] { display: none; }
 :global(html[data-os='windows']) .platformsReq[data-for='windows'],
 :global(html[data-os='linux']) .platformsReq[data-for='linux'] { display: inline; }
+.platformsAltLink { color: #cdcdcd; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.28); text-underline-offset: 3px; transition: color 160ms, text-decoration-color 160ms; }
+.platformsAltLink:hover { color: #f4f4f6; text-decoration-color: rgba(255, 255, 255, 0.6); }
 .platformsDivider { flex: none; width: 1px; height: 14px; margin: 0 6px; background: rgba(255, 255, 255, 0.16); }
 .platformsLabel { margin-inline-end: 4px; }
 .platformChip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; color: #cdcdcd; transition: border-color 160ms, background-color 160ms, color 160ms; }

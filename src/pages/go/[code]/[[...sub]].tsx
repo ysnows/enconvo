@@ -1,5 +1,6 @@
 import { localizePath } from '@/i18n/locale'
-import { withI18nProps } from '@/i18n/server'
+import { notFoundPage, withI18nProps } from '@/i18n/server'
+import NotFoundView from '@/components/NotFoundView'
 import { useI18n } from '@/i18n/I18nProvider'
 import Head from 'next/head'
 import type { GetServerSideProps } from 'next'
@@ -24,6 +25,8 @@ interface ShortLinkCardProps {
   description: string
   image: string
   imageAlt: string
+  /** Not a short link's address: the page shows the site's 404 screen. */
+  notFound?: boolean
 }
 
 export const getServerSideProps: GetServerSideProps<ShortLinkCardProps> =
@@ -32,7 +35,14 @@ export const getServerSideProps: GetServerSideProps<ShortLinkCardProps> =
     const rest = Array.isArray(params?.sub) ? params.sub : []
     const sub = rest[0] ?? null
     if (!CODE.test(code) || rest.length > 1 || (sub !== null && !SUB.test(sub)))
-      return { notFound: true }
+      return notFoundPage(res, {
+        url: '',
+        destination: '/',
+        title: '',
+        description: '',
+        image: '',
+        imageAlt: '',
+      })
 
     // Like the redirects, other query values pass through.
     const search = new URLSearchParams({ via: code, ...(sub ? { sub } : {}) })
@@ -64,7 +74,11 @@ export const getServerSideProps: GetServerSideProps<ShortLinkCardProps> =
     }
   }, '/go/[code]/[[...sub]]')
 
-export default function ShortLinkCard({
+export default function ShortLinkRoute(props: ShortLinkCardProps) {
+  return props.notFound ? <NotFoundView /> : <ShortLinkCard {...props} />
+}
+
+function ShortLinkCard({
   url,
   destination,
   title,

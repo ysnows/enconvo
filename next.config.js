@@ -5,6 +5,37 @@ const SHARE_CRAWLER = {
   value: '.*(?:facebookexternalhit|Facebot|LinkedInBot).*',
 }
 
+// The site's languages besides English, the default, which has no prefix (src/i18n/config.json).
+const OTHER_LOCALES = require('./src/i18n/config.json').locales.filter((locale) => locale !== 'en')
+
+/**
+ * The trial-code Worker sends Stripe's return to the existing English paths: /pay_success after a
+ * purchase and /redeem/<code> after a cancel. A visitor who chose another language on the site (the
+ * NEXT_LOCALE cookie) lands on that language's page instead. These are redirects, not middleware: on
+ * Cloudflare Workers (OpenNext) middleware is handed the address with the cookie's language already
+ * added, so it can't tell /pay_success from /ja/pay_success. A locale: false source matches the
+ * address as requested, there and on Vercel. The query passes through to the destination.
+ */
+const TRIAL_CODE_RETURNS = ['', '/en'].flatMap((prefix) => {
+  const chosen = { type: 'cookie', key: 'NEXT_LOCALE', value: `(?<lang>${OTHER_LOCALES.join('|')})` }
+  return [
+    {
+      source: `${prefix}/pay_success`,
+      has: [{ type: 'query', key: 'from', value: 'trial_code' }, chosen],
+      destination: '/:lang/pay_success',
+      locale: false,
+      permanent: false,
+    },
+    {
+      source: `${prefix}/redeem/:code`,
+      has: [{ type: 'query', key: 'canceled', value: 'true' }, chosen],
+      destination: '/:lang/redeem/:code',
+      locale: false,
+      permanent: false,
+    },
+  ]
+})
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -18,6 +49,9 @@ const nextConfig = {
     scrollRestoration: true,
   },
   images: {
+    // Images are served as they are, with no resizing service: Cloudflare Workers has none built in
+    // (the site moved there from Vercel), and every image next/image shows is under 50 KB.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
@@ -46,6 +80,8 @@ const nextConfig = {
         // come later and so win for their pages, which allow no framing at all.
         source: '/:path*',
         headers: [
+          // Browsers keep to https for two years, as Vercel told them.
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
         ],
@@ -63,6 +99,13 @@ const nextConfig = {
         ],
       },
       {
+        // The trial copy at test.enconvo.com stays out of search results; its pages' canonical links
+        // already name www.enconvo.com.
+        source: '/:path*',
+        has: [{ type: 'host', value: 'test.enconvo.com' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
         // Grok Bot's OAuth consent page: no other site may frame it, so its Approve can't be clicked unseen.
         source: '/grokbot/:path*',
         headers: [
@@ -77,10 +120,13 @@ const nextConfig = {
     // which answers /<locale>/plugins in that language. A locale: false source names its locale,
     // and an address without one is the default locale's (/en/...).
     const store = 'https://app.enconvo.com'
-    const lang = `:lang(${require('./src/i18n/config.json')
-      .locales.filter((locale) => locale !== 'en')
-      .join('|')})`
+    const lang = `:lang(${OTHER_LOCALES.join('|')})`
     return [
+      // The addresses without a locale are listed too: on Cloudflare Workers (OpenNext) a
+      // locale: false source sees the path as requested, with no default locale added to it.
+      { source: '/plugins', destination: `${store}/plugins`, locale: false },
+      { source: '/plugins/:path*', destination: `${store}/plugins/:path*`, locale: false },
+      { source: '/popbar-extensions/icons/:path*', destination: `${store}/popbar-extensions/icons/:path*`, locale: false },
       { source: '/en/plugins', destination: `${store}/plugins`, locale: false },
       { source: '/en/plugins/:path*', destination: `${store}/plugins/:path*`, locale: false },
       { source: `/${lang}/plugins`, destination: `${store}/:lang/plugins`, locale: false },
@@ -91,6 +137,7 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      ...TRIAL_CODE_RETURNS,
       {
         // The More apps page was removed; old links land on the homepage.
         source: '/apps',

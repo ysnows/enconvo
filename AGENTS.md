@@ -3,7 +3,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-This is a Next.js website for Enconvo, built with Tailwind CSS and deployed as a static site. The site includes authentication, payment processing via Stripe, and user management features.
+This is a Next.js website for Enconvo, built with Tailwind CSS and served from Cloudflare Workers (see Deployment). The site includes authentication, payment processing via Stripe, and user management features.
 
 ## Design System
 
@@ -38,7 +38,7 @@ This project supports both npm and pnpm (pnpm-lock.yaml present).
 - **Payments**: Stripe integration
 - **Database**: Supabase (PostgreSQL)
 - **State Management**: React state + Supabase client
-- **Deployment**: Static export (out/ directory)
+- **Deployment**: Cloudflare Workers, built by `@opennextjs/cloudflare` (see Deployment)
 
 ### Key Directories
 
@@ -72,7 +72,8 @@ after the callback returns (`setTimeout`), as /register does (`openAppByItself`)
 Stripe integration includes:
 - Checkout sessions for cloud points purchase
 - Customer management with Supabase user linking
-- Webhook handling for payment events (`src/pages/api/subscription/webhook.ts`)
+- Stripe's webhook goes to the API Worker (`api.enconvo.com/webhooks/stripe`,
+  `envonvo.api.workers/src/controller/stripe_webhook.ts`), not to this site
 - Billing portal management (`src/pages/api/subscription/billing_portal.ts`). One email can hold
   several Stripe customers; the page opens the one whose subscription is charging
   (`src/lib/billing-customer.ts`), as the API Worker's route for the app does
@@ -117,9 +118,34 @@ Located in `src/pages/api/`:
 Required environment variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `STRIPE_SECRET_KEY`
-- `NEXT_PUBLIC_SITE_URL`
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_SITE_URL` (`https://www.enconvo.com`)
+- `STRIPE_SECRET_KEY` (server only)
 
-### Static Export
+The `NEXT_PUBLIC_*` values are baked into the build: put them in `.env.production.local` (not
+committed) before building. `STRIPE_SECRET_KEY` is a secret of the Worker
+(`npx wrangler secret put STRIPE_SECRET_KEY`), never in the build.
 
-The project builds to a static export in the `out/` directory, suitable for deployment on static hosting platforms.
+## Deployment
+
+Since 2026-12-06 the site runs on Cloudflare Workers (the `enconvo-website` Worker) instead of
+Vercel. `wrangler.jsonc` holds the Worker and its addresses: www.enconvo.com, enconvo.com,
+www.enconvo.ai and enconvo.ai through Worker routes, and test.enconvo.com, which search engines
+skip, as a custom domain. `worker.ts` is the entry: it sends http:// and the bare domains on to
+https://www, then hands the request to the Next.js server.
+
+```bash
+npx opennextjs-cloudflare build    # next build, then the Worker in .open-next/
+npx opennextjs-cloudflare deploy   # upload it, fill the R2 page cache, update the routes
+```
+
+- A push doesn't deploy: run both commands. Vercel may still build each push, but it serves no
+  address any more.
+- The site's DNS records in Cloudflare stay proxied (orange cloud). They still name Vercel, but
+  the routes hand every request to the Worker first. To hand an address back to Vercel, set its
+  record to DNS only (grey cloud).
+- On Cloudflare (OpenNext), middleware gets the address with the visitor's cookie language
+  already added, so locale-sensitive redirects live in `next.config.js` with `locale: false`.
+  A `getServerSideProps` `notFound` renders a bare page, so pages return `notFoundPage()`
+  (`src/i18n/server.ts`) and render `NotFoundView` instead.
+- Images are served as they are (`images.unoptimized`): Workers has no resizing service built in.

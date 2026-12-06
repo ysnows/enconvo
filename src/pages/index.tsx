@@ -23,13 +23,7 @@ import {
 const TITLE = 'Enconvo — AI Assistant & Agent for Your Computer and Phone'
 const DESCRIPTION = SITE_DESCRIPTION
 
-export default function Home({
-  renderedAt,
-  macVersion,
-}: {
-  renderedAt: number
-  macVersion: string | null
-}) {
+export default function Home({ renderedAt }: { renderedAt: number }) {
   const { t, locale } = useI18n()
 
   const sectionEffectsRef = useSectionEffects()
@@ -67,7 +61,7 @@ export default function Home({
         {t('Skip to content')}
       </a>
       <main id="main-content" tabIndex={-1}>
-        <Hero macVersion={macVersion ?? undefined} renderedAt={renderedAt} />
+        <Hero renderedAt={renderedAt} />
         <FeatureGrid />
         <ModelFreedom />
         <OpenPlatform />
@@ -84,23 +78,9 @@ export default function Home({
 // Regenerated hourly so the license prices in the HTML follow their schedule.
 export const getStaticProps = withI18nProps(
   async () => ({
-    props: { renderedAt: Date.now(), macVersion: await latestMacVersion() },
+    props: { renderedAt: Date.now() },
     revalidate: 3600,
   }),
   '/'
 )
 
-// The newest release in the changelog, which the release script keeps current.
-async function latestMacVersion(): Promise<string | null> {
-  const { readFile } = await import('node:fs/promises')
-  const { join } = await import('node:path')
-  try {
-    const changelog = await readFile(
-      join(process.cwd(), 'src/data/changelog.mdx'),
-      'utf8'
-    )
-    return changelog.match(/^# Enconvo (\d+\.\d+\.\d+) Changelog/m)?.[1] ?? null
-  } catch {
-    return null
-  }
-}

@@ -1,4 +1,5 @@
-import { withI18nProps } from '@/i18n/server'
+import { notFoundPage, withI18nProps } from '@/i18n/server'
+import NotFoundView from '@/components/NotFoundView'
 import { useI18n } from '@/i18n/I18nProvider'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
@@ -28,12 +29,17 @@ interface SharePageProps {
   // null = the Worker could not be reached while rendering.
   share: ShareMeta | null
   id: string
+  /** No such share, or not a share address: the page shows the site's 404 screen. */
+  notFound?: boolean
 }
 
 type Theme = 'light' | 'dark'
 
 const SHARE_ID = /^[A-Za-z0-9]{16}$/
-const LOOKUP_TIMEOUT_MS = 3500
+/** How long one lookup of the share may take. The Worker usually answers in about a second, but
+ *  now and then one takes several; that lookup is tried once more before the page gives up. */
+const LOOKUP_TIMEOUT_MS = 4000
+const LOOKUP_ATTEMPTS = 2
 const IFRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox'
 /** How long to wait for Enconvo to take focus before offering the download */
 const APP_OPEN_TIMEOUT_MS = 1600
@@ -41,23 +47,48 @@ const APP_OPEN_TIMEOUT_MS = 1600
 const shareApi = (id: string, path = '') =>
   `${WORKER_API_ORIGIN}/share/v1/chats/${encodeURIComponent(id)}${path}`
 
+type ShareLookup = { share: ShareMeta } | { missing: true } | { failed: string }
+
+async function lookupShareOnce(id: string): Promise<ShareLookup> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS)
+  try {
+    const response = await fetch(shareApi(id), { signal: controller.signal })
+    if (response.status === 404) return { missing: true }
+    if (!response.ok) return { failed: `status ${response.status}` }
+    return { share: (await response.json()) as ShareMeta }
+  } catch (error) {
+    return { failed: controller.signal.aborted ? 'timeout' : (error as Error)?.name || 'error' }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** The share's details, trying a slow or failed lookup once more. Each failure is logged (never the
+ *  share's id) so the Worker's logs show how often the page couldn't load a chat, and why. */
+async function lookupShare(id: string): Promise<ShareLookup> {
+  let result: ShareLookup = { failed: 'not tried' }
+  for (let attempt = 1; attempt <= LOOKUP_ATTEMPTS; attempt++) {
+    const started = Date.now()
+    result = await lookupShareOnce(id)
+    if (!('failed' in result)) return result
+    console.warn('[share-page] share lookup failed', {
+      attempt,
+      reason: result.failed,
+      ms: Date.now() - started,
+    })
+  }
+  return result
+}
+
 export const getServerSideProps: GetServerSideProps<SharePageProps> =
   withI18nProps(async ({ params, res }) => {
     const id = typeof params?.id === 'string' ? params.id : ''
-    if (!SHARE_ID.test(id)) return { notFound: true }
+    if (!SHARE_ID.test(id)) return notFoundPage(res, { share: null, id: '' })
 
-    let share: ShareMeta | null = null
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS)
-    try {
-      const response = await fetch(shareApi(id), { signal: controller.signal })
-      if (response.status === 404) return { notFound: true }
-      if (response.ok) share = (await response.json()) as ShareMeta
-    } catch {
-      share = null
-    } finally {
-      clearTimeout(timer)
-    }
+    const lookup = await lookupShare(id)
+    if ('missing' in lookup) return notFoundPage(res, { share: null, id })
+    const share = 'share' in lookup ? lookup.share : null
 
     res.setHeader('Cache-Control', 'private, no-store')
     return { props: { share, id } }
@@ -311,7 +342,11 @@ function PasswordGate({
   )
 }
 
-export default function SharedChatPage({ share, id }: SharePageProps) {
+export default function SharedChatRoute(props: SharePageProps) {
+  return props.notFound ? <NotFoundView /> : <SharedChatPage {...props} />
+}
+
+function SharedChatPage({ share, id }: SharePageProps) {
   const { t } = useI18n()
   const theme = useSystemTheme()
   const [unlockedHtml, setUnlockedHtml] = useState<string | null>(null)
