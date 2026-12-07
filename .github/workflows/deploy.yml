@@ -130,9 +130,18 @@ jobs:
           exit "$status"
       - if: steps.guard.outputs.go == 'true'
         run: pnpm install --frozen-lockfile
+      # OpenNext gives the Worker's process.env the values in the .env files, not the job's
+      # environment, and server code (the Supabase auth helpers) reads NEXT_PUBLIC_SUPABASE_* there
+      # at run time: without this file, every page that makes a Supabase client answers 500. It is
+      # the file a manual deploy reads too; .gitignore covers it, so the guard doesn't see it.
       - name: Build
         if: steps.guard.outputs.go == 'true'
-        run: pnpm exec opennextjs-cloudflare build
+        run: |
+          : > .env.production.local
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN; do
+            if [ -n "${!name}" ]; then printf '%s=%s\n' "$name" "${!name}" >> .env.production.local; fi
+          done
+          pnpm exec opennextjs-cloudflare build
       # The build takes minutes; a push in that time makes this build stale too, and an edited file
       # would mean the upload isn't what was checked.
       - name: Deploy guard, before upload
