@@ -1,5 +1,5 @@
 import { I18nText } from '@/i18n/I18nText'
-import { localizePath } from '@/i18n/locale'
+import { countKey, localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -398,12 +398,17 @@ function Review({ data }: { data: Dashboard }) {
 
   const review = data.review
   if (!review || review.referrals <= 0) return null
-  const referrals =
-    review.referrals === 1 ? '1 referral' : `${review.referrals} referrals`
   return (
     <Notice
       tone={review.holds_payout ? 'warn' : 'info'}
-      title={t('{p0} in review', { p0: referrals })}
+      title={t(
+        countKey(locale, review.referrals, {
+          one: '{p0} referral in review',
+          few: '{p0} referrals in review (2–4)',
+          other: '{p0} referrals in review',
+        }),
+        { p0: review.referrals }
+      )}
     >
       {t('We review referrals that look like your own purchases, as the')}{' '}
       <Link
