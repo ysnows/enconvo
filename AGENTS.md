@@ -122,6 +122,7 @@ Required environment variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `NEXT_PUBLIC_SITE_URL` (`https://www.enconvo.com`)
+- `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` (optional: Cloudflare Web Analytics on public pages)
 - `STRIPE_SECRET_KEY` (server only)
 
 The `NEXT_PUBLIC_*` values are baked into the build: put them in `.env.production.local` (not
@@ -139,26 +140,36 @@ to https://www, then hands the request to the Next.js server.
 
 ### Deploying
 
-Each push to `main` deploys. GitHub Actions (`.github/workflows/deploy.yml`) checks out the pushed
-commit, installs with `pnpm install --frozen-lockfile` (the pnpm that `packageManager` in
+Each push to `main` deploys. GitHub Actions (`.github/workflows/deploy.yml`) checks out `main` as it
+is when the run's turn comes, installs with `pnpm install --frozen-lockfile` (the pnpm that `packageManager` in
 `package.json` names, on Node 24), then runs `npx opennextjs-cloudflare build` (next build, then
 the Worker in `.open-next/`) and `npx opennextjs-cloudflare deploy` (upload it, fill the R2 page
 cache, update the routes).
 
-- Deploys run one at a time, and a running one is never cancelled. A run whose commit is no
-  longer the tip of `main`, before its build or before its upload, stops without deploying: the
-  newer push's run deploys, so an older build can't roll the site back.
-- Actions > Deploy > Run workflow deploys `main` again without a push.
+- Deploys run one at a time, and a running one is never cancelled. GitHub keeps only one run
+  waiting and drops the others, so each run builds `main`'s tip when it starts rather than the
+  commit that triggered it: the newest commit always gets deployed, whichever run was kept. A run
+  whose build is no longer the tip of `main` before its upload stops without deploying: the run
+  waiting behind it builds the newer tip, so an older build can't roll the site back.
+- Actions > Deploy > Run workflow deploys `main` again without a push. It runs only with `main`
+  chosen as the branch; any other branch fails at once, before a job reads a secret.
+- The deploy job runs in the `production` environment. In Settings > Environments > production,
+  limit deployment branches to `main` and keep the Cloudflare secrets there, not in the
+  repository's secrets, so only a run on `main` can read them.
 - A pull request is installed, type-checked and built, never deployed.
-- Until the repository has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is skipped with a
-  notice instead of failing.
+- Until the production environment has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is
+  skipped with a notice instead of failing.
 - Vercel may still build each push, but it serves no address any more.
 
 `pnpm run deploy` is the only way to deploy by hand, for when CI can't (not `pnpm deploy`, which
-is pnpm's own command). It runs `scripts/deploy-guard.mjs`, the build, the guard again, then the
-upload. The guard fetches `main` from GitHub and refuses unless the clone's origin is
-ysnows/enconvo, the working tree has no edited, staged or untracked files, and `HEAD` is
-`origin/main` itself. A local clone that is behind, ahead or edited would otherwise put that on
+is pnpm's own command). It runs `scripts/deploy-guard.mjs`, the build, the guard again
+(`--after-build`), then the upload. The guard fetches `main` from GitHub and refuses unless the
+clone's origin is github.com/ysnows/enconvo itself over HTTPS or SSH (not a mirror), the working
+tree has no edited, staged or untracked files, and `HEAD` is `origin/main` itself. After the build
+it checks the same again, so a file edited while the build ran stops the upload; only
+`src/i18n/message-map.json`, which the build regenerates from committed files, may differ. The
+build reads only files in this repository (the release notes come from `src/data/`). A local
+clone that is behind, ahead or edited would otherwise put that on
 the live site. Never run `opennextjs-cloudflare deploy` or `wrangler deploy` yourself: they skip
 the guard. `DEPLOY_GUARD_OVERRIDE="<reason>" pnpm run deploy` deploys anyway, with a loud
 warning; it is for emergencies, and `main` has to be deployed again once it is over. A manual
@@ -167,7 +178,8 @@ deploys with your `npx wrangler login`.
 
 ### Secrets and variables
 
-In GitHub, Settings > Secrets and variables > Actions:
+In GitHub, the secrets go in Settings > Environments > production, and the variables in
+Settings > Secrets and variables > Actions:
 
 | Name | Kind | Value |
 |---|---|---|
@@ -176,6 +188,7 @@ In GitHub, Settings > Secrets and variables > Actions:
 | `NEXT_PUBLIC_SUPABASE_URL` | Variable | The Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Variable | The Supabase anon key (public; the browser gets it) |
 | `NEXT_PUBLIC_SITE_URL` | Variable, optional | `https://www.enconvo.com`, the default when unset |
+| `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` | Variable, optional | The site's Cloudflare Web Analytics token (dashboard: Analytics & Logs, Web Analytics, the site's JS snippet). With it, public pages load the beacon; without it, none do |
 
 These are the values the build inlines. Two more need nothing: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is
 in `.env.production` (a variable of the same name would win over it, even empty, so set none),

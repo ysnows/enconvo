@@ -1,5 +1,6 @@
 # Builds www.enconvo.com (the enconvo-website Worker) and deploys it on each push to main, and on demand
-# (Actions > Deploy > Run workflow). A pull request is installed, type-checked and built, never deployed.
+# from main (Actions > Deploy > Run workflow, branch main). A pull request is installed, type-checked
+# and built, never deployed.
 # Setup, the token's permissions and rollback: AGENTS.md, Deployment.
 name: Deploy
 
@@ -45,32 +46,27 @@ jobs:
       - name: Build
         run: pnpm exec opennextjs-cloudflare build
 
-  token:
-    name: Cloudflare token
-    if: github.event_name != 'pull_request'
+  # A manual run deploys only from main: started from any other branch, it stops here, and no job
+  # reads a secret or checks out code.
+  refuse:
+    name: Manual run from main only
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.token.outputs.present }}
     steps:
-      - id: token
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=Deploy skipped::The repository has no CLOUDFLARE_API_TOKEN secret, so nothing was deployed. AGENTS.md (Deployment) lists the secrets and variables to set."
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
+      - run: |
+          echo "::error title=Deploy refused::A manual deploy runs only from main, not from $GITHUB_REF. Choose main under Run workflow."
+          exit 1
 
   deploy:
     name: Build and deploy
-    needs: token
-    if: needs.token.outputs.present == 'true'
+    # A push to main, or a manual run started from main. The production environment holds the
+    # Cloudflare secrets and, restricted to main in Settings > Environments, refuses any other ref.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # One deploy at a time, and a running one is never cut off. While it runs, only the newest push
-    # waits; GitHub drops the older waiting run.
+    # One deploy at a time, and a running one is never cut off. GitHub keeps one run waiting and drops
+    # an older waiting one, so the run that gets the slot builds main as it is then, not the commit
+    # that started it: the newest commit is always the one built, whichever run was kept.
     concurrency:
       group: deploy-enconvo-website
       cancel-in-progress: false
@@ -81,17 +77,35 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://www.enconvo.com' }}
+      # Optional: with it, public pages load Cloudflare Web Analytics (src/lib/web-analytics.ts).
+      NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN: ${{ vars.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cloudflare token
+        id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Deploy skipped::The production environment has no CLOUDFLARE_API_TOKEN secret, so nothing was deployed. AGENTS.md (Deployment) lists the secrets and variables to set."
+          fi
+      # main's tip when this run gets the slot, not the commit that started the run.
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
       # The pnpm version comes from package.json packageManager.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: steps.token.outputs.present == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - name: Build variables
+        if: steps.token.outputs.present == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -103,9 +117,11 @@ jobs:
             echo "::error title=Deploy setup incomplete::Set these before deploying (AGENTS.md, Deployment):$missing"
             exit 1
           fi
-      # Exit 2 from the guard: main has a newer commit, whose own run deploys. This run stops quietly.
+      # Exit 2 from the guard: main moved on since the checkout. The run that waits for this slot
+      # builds the new tip, so this one stops quietly.
       - name: Deploy guard
         id: guard
+        if: steps.token.outputs.present == 'true'
         run: |
           status=0
           node scripts/deploy-guard.mjs || status=$?
@@ -117,18 +133,19 @@ jobs:
       - name: Build
         if: steps.guard.outputs.go == 'true'
         run: pnpm exec opennextjs-cloudflare build
-      # The build takes minutes; a push in that time makes this build stale too.
+      # The build takes minutes; a push in that time makes this build stale too, and an edited file
+      # would mean the upload isn't what was checked.
       - name: Deploy guard, before upload
-        id: tip
+        id: upload
         if: steps.guard.outputs.go == 'true'
         run: |
           status=0
-          node scripts/deploy-guard.mjs --tip-only || status=$?
+          node scripts/deploy-guard.mjs --after-build || status=$?
           if [ "$status" = 0 ]; then echo "go=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$status" = 2 ]; then exit 0; fi
           exit "$status"
       - name: Deploy
-        if: steps.tip.outputs.go == 'true'
+        if: steps.upload.outputs.go == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
