@@ -54,11 +54,13 @@ for (const locale of config.locales) {
     assert.equal(response.status, 200, target)
     const html = await response.text()
     assert.match(html, new RegExp(`<html[^>]*lang="${locale}"`), target)
-    for (const language of config.locales)
-      assert.ok(
-        html.includes(`value="${language}"`),
-        `${target}: ${language} choice in initial HTML`
-      )
+    // The language picker is a menu: its button, showing this page's language, is in the
+    // initial HTML, and the choices render when it opens.
+    const pickers = [
+      ...html.matchAll(
+        new RegExp(`<button\\b[^>]*aria-haspopup="menu"[^>]*><span lang="${locale}">`, 'g')
+      ),
+    ]
     const navigationPage =
       [
         '/',
@@ -71,7 +73,7 @@ for (const locale of config.locales) {
       path.startsWith('/affiliate/') ||
       path.startsWith('/redeem/')
     assert.equal(
-      [...html.matchAll(/<option value="en"/g)].length,
+      pickers.length,
       navigationPage ? 2 : 1,
       `${target}: language pickers are not duplicated`
     )
@@ -101,9 +103,12 @@ for (const locale of config.locales) {
     } else
       assert.match(html, /name="robots" content="noindex(?:, follow)?"/, target)
     if (path === '/') {
+      // The hero's platform row links Windows to its Beta download and marks it Beta.
       assert.ok(
-        html.includes(messages['Windows (Beta)'] || 'Windows (Beta)')
+        html.includes(`href="${localize('/download', locale)}#windows"`),
+        `${target}: Windows download link`
       )
+      assert.ok(html.includes(messages['Beta'] || 'Beta'), `${target}: Beta mark`)
       const structured = [
         ...html.matchAll(
           /<script[^>]*type="application\/ld\+json"[^>]*>([^<]+)<\/script>/g
@@ -117,9 +122,10 @@ for (const locale of config.locales) {
       )
       assert.equal(page.inLanguage, locale)
       assert.equal(page.url, `https://www.enconvo.com${target}`)
-      assert.equal(app.offers.price, '0')
-      assert.equal(app.offers.priceCurrency, 'USD')
-      assert.equal(app.operatingSystem, 'macOS 14 or later')
+      const free = app.offers.find((offer) => offer.price === '0')
+      assert.ok(free, `${target}: free tier offer`)
+      assert.equal(free.priceCurrency, 'USD')
+      assert.match(app.operatingSystem, /^macOS 14 or later\b/)
     }
     if (path === '/use-cases') {
       const structured = [
