@@ -1,8 +1,7 @@
 import { I18nText } from '@/i18n/I18nText'
 import { withI18nProps } from '@/i18n/server'
-import { localizePath } from '@/i18n/locale'
+import { canonicalUrl, countKey, localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
-import { canonicalUrl } from '@/i18n/locale'
 import { getCloudPricingStructuredData, jsonLd } from '@/data/structuredData'
 import { SITE_BUILT_AT, saleLastDay } from '@/components/Sale'
 import { lifetimeSale, saleCents, usd } from '@/lib/lifetime-pricing'
@@ -22,6 +21,7 @@ import {
   formatCompactPointsWithUnit,
   formatTierDiscount,
 } from '@/lib/cloud-pricing-format'
+import { translateCatalogCopy } from '@/lib/cloud-pricing-copy'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 const TOKEN_LABELS: Record<TokenUsageKey, string> = {
@@ -69,6 +69,9 @@ type PromotionStatus = {
   kind: 'active' | 'expired' | 'none'
   relative: string
   absolute: string
+  unit?: 'min' | 'hm' | 'day'
+  primary?: number
+  secondary?: number
 }
 
 function formatPromotionEndsAt(
@@ -86,12 +89,67 @@ function formatPromotionEndsAt(
   const minutes = Math.floor(diffMs / 60_000)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  let relative: string
-  if (diffMs < 60 * 60 * 1000) relative = `ends in ${Math.max(minutes, 1)} min`
-  else if (diffMs < 24 * 60 * 60 * 1000)
-    relative = `ends in ${hours}h ${minutes % 60}m`.trim()
-  else relative = `ends in ${days} day${days === 1 ? '' : 's'}`
-  return { kind: 'active', relative, absolute }
+  if (diffMs < 60 * 60 * 1000) {
+    const mins = Math.max(minutes, 1)
+    return {
+      kind: 'active',
+      relative: `ends in ${mins} min`,
+      absolute,
+      unit: 'min',
+      primary: mins,
+    }
+  }
+  if (diffMs < 24 * 60 * 60 * 1000) {
+    const remMinutes = minutes % 60
+    return {
+      kind: 'active',
+      relative: `ends in ${hours}h ${remMinutes}m`.trim(),
+      absolute,
+      unit: 'hm',
+      primary: hours,
+      secondary: remMinutes,
+    }
+  }
+  return {
+    kind: 'active',
+    relative: `ends in ${days} day${days === 1 ? '' : 's'}`,
+    absolute,
+    unit: 'day',
+    primary: days,
+  }
+}
+
+function localizedPromotionRelative(
+  promotion: PromotionStatus,
+  locale: string,
+  t: (source: string, values?: Record<string, string | number>) => string
+): string {
+  if (promotion.kind === 'expired') return t('expired')
+  if (promotion.kind !== 'active') return ''
+  if (promotion.unit === 'min' && promotion.primary !== undefined) {
+    return t('ends in {p0} min', { p0: promotion.primary })
+  }
+  if (
+    promotion.unit === 'hm' &&
+    promotion.primary !== undefined &&
+    promotion.secondary !== undefined
+  ) {
+    return t('ends in {p0}h {p1}m', {
+      p0: promotion.primary,
+      p1: promotion.secondary,
+    })
+  }
+  if (promotion.unit === 'day' && promotion.primary !== undefined) {
+    return t(
+      countKey(locale, promotion.primary, {
+        one: 'ends in {p0} day',
+        few: 'ends in {p0} days (2–4)',
+        other: 'ends in {p0} days',
+      }),
+      { p0: promotion.primary }
+    )
+  }
+  return t(promotion.relative)
 }
 
 function pointsForUsd(usd: number, usdPerPoint: number) {
@@ -178,7 +236,7 @@ function FormulaSummary({
               className="text-[11px] font-medium text-signal-green"
               title={promotion.absolute}
             >
-              {t(promotion.relative)}
+              {localizedPromotionRelative(promotion, locale, t)}
             </span>
           </div>
           <div className="text-[11px] text-content-ash">
@@ -212,6 +270,9 @@ function FormulaSummary({
       usdPerPoint,
       discount
     )
+    const tokenLabel = TOKEN_LABELS[key as TokenUsageKey] || key
+    const translatedTokenLabel =
+      locale === 'en' ? tokenLabel.toLowerCase() : t(tokenLabel)
     return (
       <div className="space-y-0.5">
         <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
@@ -219,8 +280,7 @@ function FormulaSummary({
             {POINTS.format(discounted)} {t(' pts')}
           </span>
           <span className="text-[11px] text-content-ash">
-            {t('/ 1M ')}
-            {(TOKEN_LABELS[key as TokenUsageKey] || key).toLowerCase()}
+            {t('/ 1M {p0}', { p0: translatedTokenLabel })}
           </span>
           {discount != null && discount < 1 && (
             <span className="rounded bg-signal-blue/15 px-1.5 py-px text-[10px] font-medium text-signal-blue">
@@ -230,8 +290,14 @@ function FormulaSummary({
         </div>
         {entries.length > 1 && (
           <div className="text-[11px] text-content-ash">
-            + {entries.length - 1} {t(' more rate')}
-            {entries.length - 1 === 1 ? '' : t('s')}
+            {t(
+              countKey(locale, entries.length - 1, {
+                one: '+ {p0} more rate',
+                few: '+ {p0} more rates (2–4)',
+                other: '+ {p0} more rates',
+              }),
+              { p0: POINTS.format(entries.length - 1) }
+            )}
           </div>
         )}
       </div>
@@ -245,7 +311,7 @@ function FormulaSummary({
         <div className="text-[13px] font-medium text-content">
           {POINTS.format(points)} {t(' pts ')}
           <span className="text-[11px] font-normal text-content-ash">
-            / {t(formula.unit)}
+            / {translateCatalogCopy(formula.unit, t)}
           </span>
         </div>
         <div className="text-[11px] text-content-ash">
@@ -317,7 +383,7 @@ function FormulaDetails({
                 className="grid grid-cols-[1fr_auto] gap-4 border-b border-hairline px-3 py-2 text-xs last:border-b-0"
               >
                 <span className="text-content-muted">
-                  {TOKEN_LABELS[key as TokenUsageKey] || key}
+                  {t(TOKEN_LABELS[key as TokenUsageKey] || key)}
                 </span>
                 <span className="text-right text-content">
                   {POINTS.format(
@@ -345,7 +411,7 @@ function FormulaDetails({
               ([key, rate]) =>
                 rate && (
                   <div key={key} className="flex justify-between gap-4 py-1">
-                    <span>{TOKEN_LABELS[key as TokenUsageKey] || key}</span>
+                    <span>{t(TOKEN_LABELS[key as TokenUsageKey] || key)}</span>
                     <span className="text-content">
                       {POINTS.format(
                         effectivePoints(
@@ -373,7 +439,7 @@ function FormulaDetails({
         <I18nText
           source={'Each {p0} costs {p1} points ({p2} usage equivalent).'}
           values={{
-            p0: t(formula.unit),
+            p0: translateCatalogCopy(formula.unit, t),
             p1: POINTS.format(
               effectivePoints(formula.usdPerUnit, usdPerPoint, discount)
             ),
@@ -391,11 +457,11 @@ function FormulaDetails({
             'Measured in {p0}s{p1}. Components are summed before the final point rounding.'
           }
           values={{
-            p0: t(formula.unit),
+            p0: translateCatalogCopy(formula.unit, t),
             p1: formula.billingQuantum
               ? t(' and rounded to {p0}-{p1} provider quanta', {
                   p0: formula.billingQuantum,
-                  p1: formula.unit,
+                  p1: translateCatalogCopy(formula.unit, t),
                 })
               : '',
           }}
@@ -567,14 +633,16 @@ function PricingRow({
             </div>
             {offering.description && (
               <p className="mt-3 text-xs leading-5 text-content-muted">
-                {t(offering.description)}
+                {translateCatalogCopy(offering.description, t)}
               </p>
             )}
             {(offering.promotion || showPromoAccent) && (
               <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
                 <span aria-hidden="true">⏱</span>
                 <span className="font-medium">
-                  {offering.promotion?.label ?? t('Limited-time free')}
+                  {offering.promotion?.label
+                    ? translateCatalogCopy(offering.promotion.label, t)
+                    : t('Limited-time free')}
                 </span>
                 {offering.promotion?.startsAt && (
                   <span className="text-signal-green/80">
@@ -585,7 +653,8 @@ function PricingRow({
                 {promotion.kind === 'active' && (
                   <span className="text-signal-green/80">
                     {t('until ')}
-                    {promotion.absolute} · {t(promotion.relative)}
+                    {promotion.absolute} ·{' '}
+                    {localizedPromotionRelative(promotion, locale, t)}
                   </span>
                 )}
                 {promotion.kind === 'expired' && (
@@ -761,7 +830,13 @@ export default function CloudPricingPage({
 
   const filteredOfferings = useMemo(() => {
     if (!catalog) return []
-    const query = search.trim().toLowerCase()
+    const query = search.trim().toLocaleLowerCase(locale)
+    const categoryText = new Map(
+      catalog.categories.map((item) => {
+        const english = CATEGORY_LABELS[item.id] ?? item.label
+        return [item.id, `${item.id} ${english} ${t(english)}`]
+      })
+    )
     return catalog.offerings.filter((offering) => {
       if (!showLegacy && offering.status === 'deprecated') return false
       if (category !== 'all' && offering.category !== category) return false
@@ -770,14 +845,16 @@ export default function CloudPricingPage({
       if (freeOnly && !isFreeFormula(offering.formula)) return false
       if (
         query &&
-        !`${offering.title} ${offering.provider} ${offering.category}`
-          .toLowerCase()
+        !`${offering.title} ${t(offering.title)} ${offering.provider} ${
+          categoryText.get(offering.category) ?? offering.category
+        }`
+          .toLocaleLowerCase(locale)
           .includes(query)
       )
         return false
       return true
     })
-  }, [catalog, category, provider, search, showLegacy, status, freeOnly])
+  }, [catalog, category, provider, search, showLegacy, status, freeOnly, locale, t])
 
   const hasActiveFilters =
     search.trim() !== '' ||
@@ -1481,7 +1558,7 @@ export default function CloudPricingPage({
                           : 'text-sm font-medium'
                       }`}
                     >
-                      {card.value}
+                      {card.large ? card.value : t(card.value)}
                     </div>
                     <p className="mt-2 text-xs leading-5 text-content-muted">
                       {card.translatedLabel ? card.label : t(card.label)}
