@@ -15,6 +15,7 @@ import {
   LinuxLogoIcon,
   WindowsLogoIcon,
 } from '@/components/PlatformIcons'
+import { getDownloadStructuredData, jsonLd } from '@/data/structuredData'
 import { trackEvent } from '@/lib/analytics'
 import {
   desktopDownloadUrl,
@@ -51,6 +52,10 @@ export default function DownloadPage() {
   const { t, locale } = useI18n()
   const windowsVersion = useBetaVersion('windows')
   const linuxVersion = useBetaVersion('linux')
+  const title = t('Download Enconvo for Mac, Windows and Linux')
+  const description = t(
+    'Download Enconvo for macOS, or try the Enconvo Beta for Windows and Linux.'
+  )
 
   const track = (platform: string, channel: string) =>
     trackEvent('download_click', {
@@ -62,17 +67,20 @@ export default function DownloadPage() {
   return (
     <>
       <Head>
-        <title>{t('Download Enconvo for Mac, Windows and Linux')}</title>
-        <meta
-          name="description"
-          content={t(
-            'Download Enconvo for macOS, or try the Enconvo Beta for Windows and Linux.'
-          )}
-        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
         <link
           rel="canonical"
           href={canonicalUrl('/download', locale)}
           key="canonical"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(
+              getDownloadStructuredData(locale, t, title, description)
+            ),
+          }}
         />
       </Head>
       <div className="min-h-screen bg-canvas text-content">

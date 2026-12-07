@@ -52,3 +52,6 @@ yarn-error.log*
 
 # changelog archive files, written by the build (src/lib/changelog/source.ts)
 /public/changelog-data/
+
+# written by `npm run build` from the pages the build rendered
+/public/sitemap.xml

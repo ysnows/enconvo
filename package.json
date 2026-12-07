@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.33.2",
   "scripts": {
     "dev": "node scripts/next-cli.cjs dev",
-    "build": "node scripts/next-cli.cjs build",
+    "build": "node scripts/next-cli.cjs build && node scripts/generate-i18n-sitemap.mjs",
     "start": "node scripts/next-cli.cjs start",
     "lint": "eslint src",
     "prebuild": "node scripts/generate-i18n-message-map.mjs",
