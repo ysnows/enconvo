@@ -125,9 +125,12 @@ Required environment variables:
 - `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` (optional: Cloudflare Web Analytics on public pages)
 - `STRIPE_SECRET_KEY` (server only)
 
-The `NEXT_PUBLIC_*` values are baked into the build: put them in `.env.production.local` (not
-committed) before building. `STRIPE_SECRET_KEY` is a secret of the Worker
-(`npx wrangler secret put STRIPE_SECRET_KEY`), never in the build.
+The `NEXT_PUBLIC_*` values are baked into the build, and the server also reads them at run time
+from the Worker's `process.env`, which OpenNext fills only from the `.env` files: put them in
+`.env.production.local` (not committed) before building. Without it, every page that makes a
+Supabase client (`/login`, `/account`, `/affiliate`, `/cloud-points`, `/pay_success`) answers 500.
+`STRIPE_SECRET_KEY` is a secret of the Worker (`npx wrangler secret put STRIPE_SECRET_KEY`), never
+in the build.
 
 ## Deployment
 
@@ -192,10 +195,12 @@ Settings > Secrets and variables > Actions:
 | `NEXT_PUBLIC_SITE_URL` | Variable, optional | `https://www.enconvo.com`, the default when unset |
 | `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` | Variable, optional | The site's Cloudflare Web Analytics token (dashboard: Analytics & Logs, Web Analytics, the site's JS snippet). With it, public pages load the beacon; without it, none do |
 
-These are the values the build inlines. Two more need nothing: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is
-in `.env.production` (a variable of the same name would win over it, even empty, so set none),
-and `NEXT_PUBLIC_WORKER_API_ORIGIN` and `NEXT_PUBLIC_CLOUD_PRICING_API_ORIGIN` default to
-`https://api.enconvo.com`. `SITE_BUILT_AT` is set by `next.config.js`.
+These are the values the build inlines. The deploy job writes them into `.env.production.local`
+before it builds, so the server has them at run time too (see Environment Variables). Two more
+need nothing: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is in `.env.production` (a variable of the same
+name would win over it, even empty, so set none), and `NEXT_PUBLIC_WORKER_API_ORIGIN` and
+`NEXT_PUBLIC_CLOUD_PRICING_API_ORIGIN` default to `https://api.enconvo.com`. `SITE_BUILT_AT` is
+set by `next.config.js`.
 
 Runtime secrets are not build inputs. `STRIPE_SECRET_KEY` is a secret of the Worker in Cloudflare
 (`npx wrangler secret put STRIPE_SECRET_KEY`); deploys keep it, and OpenNext hands the Worker's
