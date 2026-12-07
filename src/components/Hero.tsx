@@ -54,35 +54,30 @@ const heroPlatforms = [
     os: 'mac',
     name: 'macOS',
     href: '/download#mac',
-    beta: false,
     icon: <AppleLogoIcon className="h-[13px] w-[13px]" />,
   },
   {
     os: 'windows',
     name: 'Windows',
     href: '/download#windows',
-    beta: true,
     icon: <WindowsLogoIcon className="h-3 w-3" />,
   },
   {
     os: 'linux',
     name: 'Linux',
     href: '/download#linux',
-    beta: true,
     icon: <LinuxLogoIcon className="h-[13px] w-[13px]" />,
   },
   {
     os: 'ios',
     name: 'iPhone',
     href: `#${IPHONE_APP_SECTION_ID}`,
-    beta: false,
     icon: <PhoneIcon className="h-3 w-3" />,
   },
   {
     os: 'android',
     name: 'Android',
     href: `#${ANDROID_APP_SECTION_ID}`,
-    beta: false,
     icon: <PhoneIcon className="h-3 w-3" />,
   },
 ]
@@ -217,9 +212,6 @@ export function Hero({
                   >
                     {item.icon}
                     <span>{item.name}</span>
-                    {item.beta ? (
-                      <span className={styles.platformBeta}>{t('Beta')}</span>
-                    ) : null}
                   </a>
                 ))}
               </div>

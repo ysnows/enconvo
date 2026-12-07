@@ -46,7 +46,6 @@ html[data-os='windows'] .${styles.platformsReq}[data-for='windows'], html[data-o
 .${styles.platformsDivider} { flex: none; width: 1px; height: 14px; margin: 0 6px; background: rgba(255,255,255,.16); }
 .${styles.platformsLabel} { margin-inline-end: 4px; }
 .${styles.platformChip} { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #cdcdcd; }
-.${styles.platformBeta} { font-size: 10px; font-weight: 600; text-transform: uppercase; color: #9c9c9d; }
 .${styles.platformChip}[data-os-chip='mac'] { display: none; }
 html[data-os='windows'] .${styles.platformChip}[data-os-chip='mac'], html[data-os='linux'] .${styles.platformChip}[data-os-chip='mac'] { display: inline-flex; }
 html[data-os='windows'] .${styles.platformChip}[data-os-chip='windows'], html[data-os='linux'] .${styles.platformChip}[data-os-chip='linux'] { display: none; }
