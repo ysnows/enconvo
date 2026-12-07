@@ -5,10 +5,9 @@
   "packageManager": "pnpm@10.33.2",
   "scripts": {
     "dev": "node scripts/next-cli.cjs dev",
-    "build": "node scripts/next-cli.cjs build && node scripts/generate-i18n-sitemap.mjs",
+    "build": "node scripts/generate-i18n-message-map.mjs && node scripts/next-cli.cjs build && node scripts/generate-i18n-sitemap.mjs",
     "start": "node scripts/next-cli.cjs start",
     "lint": "eslint src",
-    "prebuild": "node scripts/generate-i18n-message-map.mjs",
     "check:i18n": "node scripts/generate-i18n-message-map.mjs && node scripts/check-i18n.mjs",
     "deploy:guard": "node scripts/deploy-guard.mjs",
     "deploy": "node scripts/deploy-guard.mjs && opennextjs-cloudflare build && node scripts/deploy-guard.mjs --after-build && opennextjs-cloudflare deploy"

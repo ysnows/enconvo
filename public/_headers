@@ -25,6 +25,10 @@
 /changelog-data/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Pre-sliced non-English page catalogs read by the Worker via its ASSETS binding (src/i18n/server.ts).
+/i18n-data/*
+  X-Robots-Tag: noindex
+
 /og/*
   Cache-Control: public, max-age=86400
 

@@ -1,6 +1,140 @@
+import fs from 'fs/promises'
+import path from 'path'
 import type { GetServerSideProps, GetStaticProps } from 'next'
-import { getLocale, type Messages } from './locale'
-import messageMap from './message-map.json'
+import { getLocale, type Locale, type Messages } from './locale'
+
+type AssetsBinding = {
+  fetch(input: Request): Promise<Response>
+}
+
+const I18N_ASSETS_ORIGIN = 'https://assets.local'
+const isProd = () => process.env.NODE_ENV === 'production'
+
+/**
+ * Deterministic URL-safe filename for a route's pre-sliced catalog under public/i18n-data/<locale>/.
+ * Kept in sync with scripts/generate-i18n-message-map.mjs.
+ */
+export function sliceFileName(pathname: string): string {
+  if (!pathname || pathname === 'common') return 'common.json'
+  if (pathname === '/') return 'index.json'
+  const slug = pathname
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((segment) =>
+      segment
+        .replace(/^\[\[\.\.\.(.+)\]\]$/, '_opt_$1')
+        .replace(/^\[\.\.\.(.+)\]$/, '_rest_$1')
+        .replace(/^\[(.+)\]$/, '_$1')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+    )
+    .join('__')
+  return `${slug || 'index'}.json`
+}
+
+function cloudflareAssets(): AssetsBinding | null {
+  const g = globalThis as unknown as Record<symbol, unknown>
+  for (const name of [
+    '__cloudflare-context__',
+    '__cloudflare-request-context__',
+  ]) {
+    const slot = g[Symbol.for(name)] as
+      | {
+          env?: { ASSETS?: AssetsBinding }
+          getStore?: () => { env?: { ASSETS?: AssetsBinding } } | undefined
+        }
+      | undefined
+    const ctx = typeof slot?.getStore === 'function' ? slot.getStore() : slot
+    if (ctx?.env?.ASSETS && typeof ctx.env.ASSETS.fetch === 'function') {
+      return ctx.env.ASSETS
+    }
+  }
+  return null
+}
+
+// Isolate-lifetime caches in production: each route slice is fetched and parsed at most once per isolate.
+const sliceCache = new Map<string, Promise<Messages>>()
+let messageMapPromise: Promise<Record<string, string[]>> | null = null
+const localeCatalogCache = new Map<Locale, Promise<Messages>>()
+
+async function loadFromAssets(
+  assets: AssetsBinding,
+  language: Locale,
+  file: string
+): Promise<Messages | null> {
+  let response = await assets.fetch(
+    new Request(`${I18N_ASSETS_ORIGIN}/i18n-data/${language}/${file}`)
+  )
+  if (response.status === 404 && file !== 'common.json') {
+    response = await assets.fetch(
+      new Request(`${I18N_ASSETS_ORIGIN}/i18n-data/${language}/common.json`)
+    )
+  }
+  if (!response.ok) return null
+  return (await response.json()) as Messages
+}
+
+async function readMessageMapFromDisk(): Promise<Record<string, string[]>> {
+  const read = async () =>
+    JSON.parse(
+      await fs.readFile(
+        path.join(process.cwd(), 'src', 'i18n', 'message-map.json'),
+        'utf8'
+      )
+    ) as Record<string, string[]>
+  if (!isProd()) return read()
+  messageMapPromise ??= read().catch((error) => {
+    messageMapPromise = null
+    throw error
+  })
+  return messageMapPromise
+}
+
+async function readCatalogFromDisk(language: Locale): Promise<Messages> {
+  const read = async () =>
+    JSON.parse(
+      await fs.readFile(
+        path.join(process.cwd(), 'src', 'i18n', 'messages', `${language}.json`),
+        'utf8'
+      )
+    ) as Messages
+  if (!isProd()) return read()
+  let pending = localeCatalogCache.get(language)
+  if (!pending) {
+    pending = read().catch((error) => {
+      localeCatalogCache.delete(language)
+      throw error
+    })
+    localeCatalogCache.set(language, pending)
+  }
+  return pending
+}
+
+async function loadFromDisk(
+  language: Locale,
+  pathname: string
+): Promise<Messages> {
+  const [messageMap, all] = await Promise.all([
+    readMessageMapFromDisk(),
+    readCatalogFromDisk(language),
+  ])
+  const keys: string[] = messageMap[pathname] || messageMap.common || []
+  return Object.fromEntries(
+    keys.filter((key) => Object.hasOwn(all, key)).map((key) => [key, all[key]])
+  )
+}
+
+async function loadSlice(
+  language: Locale,
+  pathname: string,
+  file: string
+): Promise<Messages> {
+  const assets = cloudflareAssets()
+  if (assets) {
+    const fromAssets = await loadFromAssets(assets, language, file)
+    if (fromAssets) return fromAssets
+  }
+  return loadFromDisk(language, pathname)
+}
 
 export async function loadMessages(
   locale?: string,
@@ -8,11 +142,18 @@ export async function loadMessages(
 ): Promise<Messages> {
   const language = getLocale(locale)
   if (language === 'en') return {}
-  const all = (await import(`./messages/${language}.json`)).default as Messages
-  const keys: string[] = messageMap[pathname] || messageMap.common
-  return Object.fromEntries(
-    keys.filter((key) => Object.hasOwn(all, key)).map((key) => [key, all[key]])
-  )
+  const file = sliceFileName(pathname)
+  if (!isProd()) return loadSlice(language, pathname, file)
+  const cacheKey = `${language}:${file}`
+  let pending = sliceCache.get(cacheKey)
+  if (!pending) {
+    pending = loadSlice(language, pathname, file).catch((error) => {
+      sliceCache.delete(cacheKey)
+      throw error
+    })
+    sliceCache.set(cacheKey, pending)
+  }
+  return pending
 }
 
 /**
