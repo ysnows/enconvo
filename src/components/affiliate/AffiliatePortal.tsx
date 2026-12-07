@@ -283,7 +283,7 @@ export function AffiliatePortal({
             {t('Apply below, or switch to the account you applied with.')}
           </Notice>
         )}
-        <AffiliateHero terms={program} />
+        <AffiliateHero terms={program} renderedAt={renderedAt} />
         <TermsCards terms={program} />
         <EarningsCalculator terms={program} renderedAt={renderedAt} />
         <HowItWorks />
@@ -331,7 +331,7 @@ export function AffiliatePortal({
         )}
       </Head>
       <div className="min-h-screen bg-canvas text-content">
-        <SiteNav />
+        <SiteNav renderedAt={renderedAt} />
         <main className="mx-auto max-w-[1240px] px-6 pb-24 pt-36 lg:px-12">
           {session && !destination && (
             <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-5">

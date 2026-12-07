@@ -17,21 +17,29 @@ import { INVITER_TERMS } from '@/lib/invite'
 // The marketing half of /affiliate: what the program pays, how it works and the FAQ.
 // Every number comes from the Worker's program terms; the example uses real list prices.
 
-const PREMIUM_LICENSE = 9900
 const PLUS_CLOUD_MONTHLY = 1000
 
-export function AffiliateHero({ terms }: { terms: ProgramTerms }) {
+export function AffiliateHero({
+  terms,
+  renderedAt = 0,
+}: {
+  terms: ProgramTerms
+  renderedAt?: number
+}) {
   const { t, locale } = useI18n()
+  const [now, setNow] = useState(renderedAt)
+  useEffect(() => setNow(Date.now()), [])
+  const premiumLicense = lifetimePrices(now).premium.cents
 
   const share = (amount: number) =>
     Math.round((amount * terms.commission_rate) / 100)
   const example = [
     {
       what: `A reader buys a Premium license for ${formatCents(
-        PREMIUM_LICENSE,
+        premiumLicense,
         { ...{ cents: false }, locale }
       )}`,
-      earn: share(PREMIUM_LICENSE),
+      earn: share(premiumLicense),
     },
     {
       what: `Another subscribes to Plus Cloud at ${formatCents(

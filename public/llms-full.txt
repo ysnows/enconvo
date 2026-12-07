@@ -81,7 +81,7 @@ All Cloud plans unlock every desktop feature while subscribed, include 5 devices
 
 Published Privacy Policy: https://www.enconvo.com/privacy
 
-- Local-first storage: Chats, knowledge bases, plugin settings, and user API keys stay stored locally on the user's device unless Sync or an online service is enabled.
+- Local-first storage on desktop: Mac, Windows, and Linux chats, knowledge bases, plugin settings, and user API keys stay stored locally on the user's device unless Sync or an online service is enabled; standalone iPhone and Android chats sync through Enconvo's servers, encrypted at rest.
 - No training or data sales: Enconvo does not sell user data, show ads, or use user content to train AI models.
 - Own API keys: Requests using your own API keys go directly from your device to your chosen provider.
 - Enconvo Cloud requests: Pass through Enconvo servers to the chosen provider and are not stored in Enconvo databases. Short-lived operational logs for diagnostics and abuse prevention are deleted automatically after at most 7 days. Before reaching an Enconvo Cloud model, newly typed prompt text is checked against Enconvo's usage policy via OpenAI's moderation model; refused/flagged events keep only metadata (account, timestamp, model, scores) for up to 90 days and never the text.

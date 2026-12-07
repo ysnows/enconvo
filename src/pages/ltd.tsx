@@ -81,7 +81,7 @@ const unlocks = [
   {
     Icon: VideoIcon,
     title: 'Unlimited meeting recording',
-    free: 'With live captions. Free plan: 1 session',
+    free: 'With live captions. Free plan: 60 min/month',
   },
 ]
 
@@ -953,7 +953,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         <nav aria-label={t('Footer')}>
           <Link href="/terms">{t('Terms')}</Link>
           <Link href="/privacy">{t('Privacy')}</Link>
-          <a href="https://docs.enconvo.com">{t('Help')}</a>
+          <a href="https://docs.enconvo.ai">{t('Help')}</a>
         </nav>
       </footer>
     </div>
