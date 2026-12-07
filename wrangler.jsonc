@@ -1,7 +1,9 @@
 // enconvo.com on Cloudflare Workers, built by opennextjs-cloudflare (open-next.config.ts). worker.ts is
 // the entry: it sends enconvo.ai on to www.enconvo.com, and http and enconvo.com on to https://www, then
 // hands over to the Next.js server.
-// Build and deploy: npx opennextjs-cloudflare build && npx opennextjs-cloudflare deploy
+// Deploys run in CI on each push to main (.github/workflows/deploy.yml); by hand only with
+// `pnpm run deploy`, which checks the clone first (AGENTS.md, Deployment). Never run
+// `opennextjs-cloudflare deploy` or `wrangler deploy` directly.
 // The build reads the public NEXT_PUBLIC_* values from .env.production and .env.production.local;
 // the server's one secret, STRIPE_SECRET_KEY, is a Worker secret. The website's checkout routes read it
 // (src/pages/api/subscription/checkout.ts, checkout_sessions.ts, ltd_checkout.ts, billing_portal.ts) and
@@ -48,5 +50,6 @@
     { "pattern": "test.enconvo.com", "custom_domain": true }
   ],
   "workers_dev": false,
-  "observability": { "enabled": true }
+  // Workers Issues groups the Worker's errors; a deploy without this line turns it off.
+  "observability": { "enabled": true, "issues": { "enabled": true } }
 }
