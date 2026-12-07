@@ -13,7 +13,7 @@ import ts from 'typescript'
 
 const USER = { id: 'user-1', email: 'Buyer@Example.com' }
 
-async function route({ stored, customers }) {
+async function route({ stored, customers, body = {} }) {
   const calls = { retrieved: [], created: [], sessions: [], updates: [] }
   const stripe = {
     customers: {
@@ -88,7 +88,7 @@ async function route({ stored, customers }) {
       return this
     },
   }
-  await module.exports.default({ method: 'POST', headers: {}, cookies: {}, body: { lookupKey: '250000_points' } }, res)
+  await module.exports.default({ method: 'POST', headers: {}, cookies: {}, body: { lookupKey: '250000_points', ...body } }, res)
   return { res, calls }
 }
 
@@ -124,5 +124,27 @@ test('a deleted or missing stored customer is replaced by a new one', async () =
     assert.equal(res.statusCode, 200)
     assert.equal(calls.created.length, 1)
     assert.equal(calls.sessions[0].customer, 'cus_new')
+  }
+})
+
+test("the page Stripe returns to is the site's own, never one the request names elsewhere", async () => {
+  const customers = { cus_own: { id: 'cus_own', email: 'buyer@example.com', metadata: {} } }
+  const returns = async (body) => {
+    const { calls } = await route({ stored: 'cus_own', customers, body })
+    return [calls.sessions[0].success_url, calls.sessions[0].cancel_url]
+  }
+  assert.deepEqual(await returns({}), [
+    'https://www.enconvo.com/account?success=cloud_points',
+    'https://www.enconvo.com/cloud-points?canceled=true',
+  ])
+  assert.deepEqual(
+    await returns({ successUrl: 'https://www.enconvo.ai/de/account?success=1', cancelUrl: 'https://enconvo.com/de/cloud-points' }),
+    ['https://www.enconvo.ai/de/account?success=1', 'https://enconvo.com/de/cloud-points']
+  )
+  for (const evil of ['https://evil.example/account', '//evil.example/account', 'https://www.enconvo.com.evil.example/', 'javascript:alert(1)', 'https://user@evil.example/']) {
+    assert.deepEqual(await returns({ successUrl: evil, cancelUrl: evil }), [
+      'https://www.enconvo.com/account?success=cloud_points',
+      'https://www.enconvo.com/cloud-points?canceled=true',
+    ], evil)
   }
 })
