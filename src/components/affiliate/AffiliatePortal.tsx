@@ -71,9 +71,11 @@ export function AffiliateSignIn() {
   )
 }
 
-function OpeningAccount() {
+// The program page names itself while the account loads: its server HTML has a
+// heading, and a returning partner sees no promotion before the dashboard opens.
+function OpeningAccount({ heading }: { heading?: string }) {
   const { t } = useI18n()
-  return (
+  const status = (
     <div
       role="status"
       className="flex min-h-[320px] items-center justify-center gap-3 text-sm text-content-muted"
@@ -81,6 +83,15 @@ function OpeningAccount() {
       <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
       {t('Opening your Affiliate account…')}
     </div>
+  )
+  if (!heading) return status
+  return (
+    <>
+      <h1 className="text-3xl font-semibold leading-tight text-content sm:text-4xl">
+        {heading}
+      </h1>
+      {status}
+    </>
   )
 }
 
@@ -171,7 +182,11 @@ export function AffiliatePortal({
 
   let content: React.ReactNode
   if (account.state === 'loading' || destination) {
-    content = <OpeningAccount />
+    content = (
+      <OpeningAccount
+        heading={page === 'program' ? t('Enconvo Affiliate program') : undefined}
+      />
+    )
   } else if (account.state === 'error') {
     content = (
       <Notice
