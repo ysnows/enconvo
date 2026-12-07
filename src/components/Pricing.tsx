@@ -281,14 +281,14 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
       NONE,
       {
         kind: 'value',
-        text: '1/2 price',
+        text: '50% off',
         unit: 'up to {p0} points',
         unitValues: { p0: '5M' },
         tone: 'good',
       },
       {
         kind: 'value',
-        text: '1/4 price',
+        text: '75% off',
         unit: 'up to {p0} points',
         unitValues: { p0: '20M' },
         tone: 'good',
@@ -1195,14 +1195,14 @@ function cloudRows(tier: CloudTier): CardRow[] {
     { text: 'No API keys needed' },
     tier.discount
       ? {
-          text: '{p0} on select models',
+          text: '{p0} select models',
           strong: tier.discount.price,
           desc: 'DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash, up to {p0} points of usage.',
           descValues: { p0: tier.discount.cap },
         }
       : {
           text: 'Standard model rates',
-          desc: 'Pro and Max pay 1/2 and 1/4 on DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash.',
+          desc: 'Pro and Max get 50% and 75% off DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash.',
         },
     { text: '5 devices' },
     { text: 'Updates + priority support' },
@@ -1696,7 +1696,7 @@ const CLOUD_TIERS: CloudTier[] = [
       perMonth: '$40',
       lookupKey: 'pro_yearly',
     },
-    discount: { price: '1/2 price', cap: '5M' },
+    discount: { price: '50% off', cap: '5M' },
   },
   {
     name: 'Max',
@@ -1708,7 +1708,7 @@ const CLOUD_TIERS: CloudTier[] = [
       perMonth: '$80',
       lookupKey: 'max_yearly',
     },
-    discount: { price: '1/4 price', cap: '20M' },
+    discount: { price: '75% off', cap: '20M' },
   },
 ]
 
