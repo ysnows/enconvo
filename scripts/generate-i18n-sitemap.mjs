@@ -199,9 +199,9 @@ function reach(root, file, imports, seen = new Set()) {
 /**
  * Each route's own files: its page file and the modules no other page (or _app) imports. Shared
  * pieces such as the navigation or the footer change every page and say nothing about one.
- * A route whose files read other files at build time (the changelog reads its release notes)
- * gets null: its content changes without a commit to its sources, so only its JSON-LD
- * dateModified can date it.
+ * A route that reaches a module reading other files at build time (the changelog and its
+ * release pages read the release notes) gets null: its content changes without a commit to its
+ * sources, so only its JSON-LD dateModified can date it, and without one it has no lastmod.
  */
 export function routeSources(root, routes) {
   const pagesDir = path.join(root, 'src/pages')
@@ -225,12 +225,11 @@ export function routeSources(root, routes) {
   return new Map(
     routes.map((route) => {
       const file = pageFile(route)
-      const own = file
-        ? [...(reached.get(file) ?? [file])].filter(
-            (f) => f === file || users.get(f) === 1
-          )
-        : []
-      const readsFiles = own.some((f) =>
+      const all = file ? [...(reached.get(file) ?? [file])] : []
+      const own = all.filter((f) => f === file || users.get(f) === 1)
+      // Any reached module counts, shared ones too: the release pages and the changelog index
+      // share the module that reads the notes, and a commit to the page file dates neither.
+      const readsFiles = all.some((f) =>
         /from\s*['"](?:node:)?fs(?:\/promises)?['"]|require\(\s*['"](?:node:)?fs/.test(
           readFileSync(f, 'utf8')
         )

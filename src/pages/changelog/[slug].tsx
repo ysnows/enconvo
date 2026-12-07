@@ -102,8 +102,9 @@ export default function ReleasePage({ entry, newer, older }: ReleasePageProps) {
               description,
               url: canonicalUrl(path, locale),
               inLanguage: locale,
+              // The release date. An entry can be edited later (a video added a day after),
+              // and nothing records when, so there is no dateModified and no sitemap lastmod.
               datePublished: entry.date,
-              dateModified: entry.date,
               image: IMAGE,
               publisher: {
                 '@type': 'Organization',

@@ -141,15 +141,27 @@ test('stops the build when an indexable page names another canonical', () => {
   }
 })
 
-test('lastmod comes from JSON-LD dateModified first, then the page sources', () => {
+test('lastmod comes from JSON-LD dateModified first, then the page sources, and is left out for pages that read files', () => {
   const root = build([
     ...both('/'),
     ...both('/changelog', { dateModified: '2026-12-05' }),
     ...both('/releases'),
+    ...both('/notes'),
+    ...both('/notes/2-5-18', {}, '/notes/[slug]'),
   ])
-  mkdirSync(path.join(root, 'src/pages'), { recursive: true })
+  mkdirSync(path.join(root, 'src/pages/notes'), { recursive: true })
+  mkdirSync(path.join(root, 'src/lib'), { recursive: true })
   writeFileSync(path.join(root, 'src/pages/index.tsx'), 'export default 1')
   writeFileSync(path.join(root, 'src/pages/changelog.tsx'), 'export default 1')
+  // Two pages share the module that reads their notes: neither one owns it, and a commit to
+  // either page file says nothing about when a note changed.
+  writeFileSync(
+    path.join(root, 'src/lib/notes.ts'),
+    "import { readFile } from 'node:fs/promises'\nexport const notes = 1"
+  )
+  const readsNotes = "import { notes } from '@/lib/notes'\nexport default notes"
+  writeFileSync(path.join(root, 'src/pages/notes.tsx'), readsNotes)
+  writeFileSync(path.join(root, 'src/pages/notes/[slug].tsx'), readsNotes)
   writeFileSync(
     path.join(root, 'src/pages/releases.tsx'),
     "import fs from 'node:fs/promises'\nexport default 1"
@@ -172,6 +184,13 @@ test('lastmod comes from JSON-LD dateModified first, then the page sources', () 
       undefined,
       'a page that reads files has no git date'
     )
+    assert.equal(lastmod['/notes'], undefined, 'a shared file reader too')
+    assert.equal(
+      lastmod['/notes/2-5-18'],
+      undefined,
+      'a release page with no dateModified has no lastmod'
+    )
+    assert.equal(lastmod['/zh-CN/notes/2-5-18'], undefined)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
