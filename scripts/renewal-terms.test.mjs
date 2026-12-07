@@ -81,6 +81,7 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
     '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
     '@/lib/plan-checkout': { startCheckout: async () => true },
     '@/lib/lifetime-pricing': await load('../src/lib/lifetime-pricing.ts', {}),
+    '@/lib/cloud-pricing-format': await load('../src/lib/cloud-pricing-format.ts', {}),
   }, released ? release2512 : undefined)
   return renderToStaticMarkup(React.createElement(Pricing, { renderedAt: Date.parse('2026-10-25T00:00:00Z') }))
 }

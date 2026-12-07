@@ -108,8 +108,16 @@ for (const [locale, count, key] of [
   ['pl', 12, 'other'],
   ['pl', 22, 'few'],
   ['pl', 25, 'other'],
+  ['pl', 0, 'other'],
+  ['en', 0, 'other'],
   ['en', 3, 'other'],
+  ['de', 0, 'other'],
   ['de', 3, 'other'],
+  ['fr', 0, 'one'],
+  ['fr', 2, 'other'],
+  ['pt', 0, 'one'],
+  ['pt', 2, 'other'],
+  ['zh-CN', 0, 'other'],
   ['zh-CN', 1, 'one'],
   ['zh-CN', 3, 'other'],
 ])
@@ -122,6 +130,11 @@ assert.equal(
   localeTools.countKey('pl', 3, { one: 'a', other: 'b' }),
   'b',
   'no few form: other'
+)
+assert.equal(
+  localeTools.countKey('fr', 0, { one: 'a', other: 'b' }),
+  'a',
+  'French zero selects singular one without few form'
 )
 console.log(
   'PASS: locale URLs, protected URLs, fallback, interpolation, registered templates and count forms'
@@ -569,6 +582,27 @@ for (const file of [
             Object.hasOwn(messages, key),
             `${locale}: missing ${key} in ${file.pathname}`
           )
+    }
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText(source) === 'countKey' &&
+      node.arguments[2] &&
+      ts.isObjectLiteralExpression(node.arguments[2])
+    ) {
+      for (const prop of node.arguments[2].properties) {
+        if (
+          ts.isPropertyAssignment(prop) &&
+          ts.isStringLiteral(prop.initializer)
+        ) {
+          const key = prop.initializer.text.replace(/\s+/g, ' ').trim()
+          if (key)
+            for (const [locale, messages] of catalogs)
+              assert.ok(
+                Object.hasOwn(messages, key),
+                `${locale}: missing countKey form ${key} in ${file.pathname}`
+              )
+        }
+      }
     }
     ts.forEachChild(node, visit)
   }

@@ -67,9 +67,24 @@ function redirect(status: number, location: string, overHttps: boolean) {
   return new Response(null, { status, headers })
 }
 
+// RFC 9110 §12.4.2 quality value: 0(.ddd) or 1(.000). OpenNext ignores non-numeric
+// or out-of-range q values and falls back to q=1.0, which would promote a secondary
+// language ahead of higher-priority ones.
+const Q_VALUE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/
+
+const isQParam = (param: string) => {
+  const eq = param.indexOf('=')
+  const key = eq === -1 ? param : param.slice(0, eq)
+  return key === 'q' || key === 'Q'
+}
+
 const isWeight = (param: string) => {
-  const [key, value] = param.split('=')
-  return (key === 'q' || key === 'Q') && Boolean(value)
+  const parts = param.split('=')
+  return (
+    parts.length === 2 &&
+    (parts[0] === 'q' || parts[0] === 'Q') &&
+    Q_VALUE.test(parts[1])
+  )
 }
 
 /**
@@ -77,9 +92,10 @@ const isWeight = (param: string) => {
  * OpenNext picks a page's language from this header and throws on one it can't read, so every page
  * answered 500 to it (Next.js itself ignores such a header). Its parser takes, in each
  * comma-separated part, a language tag and at most one parameter, a q weight with a value. Here each
- * part keeps its tag and its first q weight, and a part without a tag is left out. Seen from a
- * visitor's Edge on 2026-12-07: `en-US,en;q=0.9;q=0.9`. scripts/worker-redirects.test.mjs checks
- * the result with OpenNext's own parser.
+ * part keeps its tag and its first valid q weight; a part without a tag, or with only a malformed
+ * q weight (which would otherwise promote to q=1.0), is left out. Seen from a visitor's Edge on
+ * 2026-12-07: `en-US,en;q=0.9;q=0.9`. scripts/worker-redirects.test.mjs checks the result with
+ * OpenNext's own parser.
  */
 function readableAcceptLanguage(header: string): string | null {
   const parts = header.replace(/[ \t]/g, '').split(',').filter(Boolean)
@@ -87,7 +103,9 @@ function readableAcceptLanguage(header: string): string | null {
     const [tag, ...params] = part.split(';')
     if (!tag) return []
     const weight = params.find(isWeight)
-    return [weight ? `${tag};${weight}` : tag]
+    if (weight) return [`${tag};${weight}`]
+    if (params.some(isQParam)) return []
+    return [tag]
   })
   const readable =
     kept.length === parts.length && kept.every((part, i) => part === parts[i])

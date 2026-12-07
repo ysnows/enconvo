@@ -1,9 +1,10 @@
 import { I18nText } from '@/i18n/I18nText'
-import { i18nStaticProps } from '@/i18n/server'
-import { localizePath } from '@/i18n/locale'
+import { withI18nProps } from '@/i18n/server'
+import { canonicalUrl, countKey, localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
-import { canonicalUrl } from '@/i18n/locale'
 import { getCloudPricingStructuredData, jsonLd } from '@/data/structuredData'
+import { SITE_BUILT_AT, saleLastDay } from '@/components/Sale'
+import { lifetimeSale, saleCents, usd } from '@/lib/lifetime-pricing'
 import Head from 'next/head'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -15,6 +16,13 @@ import {
   type PricingOffering,
   type TokenUsageKey,
 } from '@/lib/cloud-pricing'
+import {
+  formatCompactPointsPerMonth,
+  formatCompactPointsWithUnit,
+  formatTierDiscount,
+  tightenCjkSpacing,
+} from '@/lib/cloud-pricing-format'
+import { translateCatalogCopy } from '@/lib/cloud-pricing-copy'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 const TOKEN_LABELS: Record<TokenUsageKey, string> = {
@@ -62,6 +70,9 @@ type PromotionStatus = {
   kind: 'active' | 'expired' | 'none'
   relative: string
   absolute: string
+  unit?: 'min' | 'hm' | 'day'
+  primary?: number
+  secondary?: number
 }
 
 function formatPromotionEndsAt(
@@ -79,12 +90,67 @@ function formatPromotionEndsAt(
   const minutes = Math.floor(diffMs / 60_000)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  let relative: string
-  if (diffMs < 60 * 60 * 1000) relative = `ends in ${Math.max(minutes, 1)} min`
-  else if (diffMs < 24 * 60 * 60 * 1000)
-    relative = `ends in ${hours}h ${minutes % 60}m`.trim()
-  else relative = `ends in ${days} day${days === 1 ? '' : 's'}`
-  return { kind: 'active', relative, absolute }
+  if (diffMs < 60 * 60 * 1000) {
+    const mins = Math.max(minutes, 1)
+    return {
+      kind: 'active',
+      relative: `ends in ${mins} min`,
+      absolute,
+      unit: 'min',
+      primary: mins,
+    }
+  }
+  if (diffMs < 24 * 60 * 60 * 1000) {
+    const remMinutes = minutes % 60
+    return {
+      kind: 'active',
+      relative: `ends in ${hours}h ${remMinutes}m`.trim(),
+      absolute,
+      unit: 'hm',
+      primary: hours,
+      secondary: remMinutes,
+    }
+  }
+  return {
+    kind: 'active',
+    relative: `ends in ${days} day${days === 1 ? '' : 's'}`,
+    absolute,
+    unit: 'day',
+    primary: days,
+  }
+}
+
+function localizedPromotionRelative(
+  promotion: PromotionStatus,
+  locale: string,
+  t: (source: string, values?: Record<string, string | number>) => string
+): string {
+  if (promotion.kind === 'expired') return t('expired')
+  if (promotion.kind !== 'active') return ''
+  if (promotion.unit === 'min' && promotion.primary !== undefined) {
+    return t('ends in {p0} min', { p0: promotion.primary })
+  }
+  if (
+    promotion.unit === 'hm' &&
+    promotion.primary !== undefined &&
+    promotion.secondary !== undefined
+  ) {
+    return t('ends in {p0}h {p1}m', {
+      p0: promotion.primary,
+      p1: promotion.secondary,
+    })
+  }
+  if (promotion.unit === 'day' && promotion.primary !== undefined) {
+    return t(
+      countKey(locale, promotion.primary, {
+        one: 'ends in {p0} day',
+        few: 'ends in {p0} days (2–4)',
+        other: 'ends in {p0} days',
+      }),
+      { p0: promotion.primary }
+    )
+  }
+  return t(promotion.relative)
 }
 
 function pointsForUsd(usd: number, usdPerPoint: number) {
@@ -120,20 +186,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   'speech-audio': 'Speech & audio',
   'search-web': 'Search & web',
   'data-documents': 'Data & documents',
-}
-
-/**
- * A settlement multiplier as the discount people read: 0.5 is "50% off" (5 折 in Chinese).
- * Discounts are never written as fractions or multipliers.
- */
-function percentOff(
-  multiplier: number,
-  t: (source: string, values?: Record<string, string | number>) => string
-) {
-  const off = Math.round((1 - multiplier) * 100)
-  if (off === 50) return t('50% off')
-  if (off === 75) return t('75% off')
-  return t('{p0}% off', { p0: off })
 }
 
 function effectivePoints(
@@ -178,14 +230,14 @@ function FormulaSummary({
       return (
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="bg-signal-green/12 rounded-md px-2 py-0.5 text-[12px] font-medium text-signal-green">
+            <span className="rounded-md bg-signal-green/15 px-2 py-0.5 text-[12px] font-medium text-signal-green">
               {t('Free')}
             </span>
             <span
               className="text-[11px] font-medium text-signal-green"
               title={promotion.absolute}
             >
-              {t(promotion.relative)}
+              {localizedPromotionRelative(promotion, locale, t)}
             </span>
           </div>
           <div className="text-[11px] text-content-ash">
@@ -197,7 +249,7 @@ function FormulaSummary({
     }
     return (
       <div className="flex items-center gap-2">
-        <span className="bg-signal-green/12 rounded-md px-2 py-0.5 text-[12px] font-medium text-signal-green">
+        <span className="rounded-md bg-signal-green/15 px-2 py-0.5 text-[12px] font-medium text-signal-green">
           {t('Free')}
         </span>
         <span className="text-[11px] text-content-ash">
@@ -219,26 +271,34 @@ function FormulaSummary({
       usdPerPoint,
       discount
     )
+    const tokenLabel = TOKEN_LABELS[key as TokenUsageKey] || key
+    const translatedTokenLabel =
+      locale === 'en' ? tokenLabel.toLowerCase() : t(tokenLabel)
     return (
       <div className="space-y-0.5">
-        <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <span className="text-[13px] font-medium text-content">
             {POINTS.format(discounted)} {t(' pts')}
           </span>
           <span className="text-[11px] text-content-ash">
-            {t('/ 1M ')}
-            {(TOKEN_LABELS[key as TokenUsageKey] || key).toLowerCase()}
+            {t('/ 1M {p0}', { p0: translatedTokenLabel })}
           </span>
           {discount != null && discount < 1 && (
-            <span className="bg-signal-blue/12 rounded px-1.5 py-px text-[10px] font-medium text-signal-blue">
-              {percentOff(discount, t)}
+            <span className="rounded bg-signal-blue/15 px-1.5 py-px text-[10px] font-medium text-signal-blue">
+              {formatTierDiscount(discount, locale, t)}
             </span>
           )}
         </div>
         {entries.length > 1 && (
           <div className="text-[11px] text-content-ash">
-            + {entries.length - 1} {t(' more rate')}
-            {entries.length - 1 === 1 ? '' : t('s')}
+            {t(
+              countKey(locale, entries.length - 1, {
+                one: '+ {p0} more rate',
+                few: '+ {p0} more rates (2–4)',
+                other: '+ {p0} more rates',
+              }),
+              { p0: POINTS.format(entries.length - 1) }
+            )}
           </div>
         )}
       </div>
@@ -252,7 +312,7 @@ function FormulaSummary({
         <div className="text-[13px] font-medium text-content">
           {POINTS.format(points)} {t(' pts ')}
           <span className="text-[11px] font-normal text-content-ash">
-            / {t(formula.unit)}
+            / {translateCatalogCopy(formula.unit, t)}
           </span>
         </div>
         <div className="text-[11px] text-content-ash">
@@ -324,7 +384,7 @@ function FormulaDetails({
                 className="grid grid-cols-[1fr_auto] gap-4 border-b border-hairline px-3 py-2 text-xs last:border-b-0"
               >
                 <span className="text-content-muted">
-                  {TOKEN_LABELS[key as TokenUsageKey] || key}
+                  {t(TOKEN_LABELS[key as TokenUsageKey] || key)}
                 </span>
                 <span className="text-right text-content">
                   {POINTS.format(
@@ -352,7 +412,7 @@ function FormulaDetails({
               ([key, rate]) =>
                 rate && (
                   <div key={key} className="flex justify-between gap-4 py-1">
-                    <span>{TOKEN_LABELS[key as TokenUsageKey] || key}</span>
+                    <span>{t(TOKEN_LABELS[key as TokenUsageKey] || key)}</span>
                     <span className="text-content">
                       {POINTS.format(
                         effectivePoints(
@@ -380,7 +440,7 @@ function FormulaDetails({
         <I18nText
           source={'Each {p0} costs {p1} points ({p2} usage equivalent).'}
           values={{
-            p0: t(formula.unit),
+            p0: translateCatalogCopy(formula.unit, t),
             p1: POINTS.format(
               effectivePoints(formula.usdPerUnit, usdPerPoint, discount)
             ),
@@ -398,11 +458,11 @@ function FormulaDetails({
             'Measured in {p0}s{p1}. Components are summed before the final point rounding.'
           }
           values={{
-            p0: t(formula.unit),
+            p0: translateCatalogCopy(formula.unit, t),
             p1: formula.billingQuantum
               ? t(' and rounded to {p0}-{p1} provider quanta', {
                   p0: formula.billingQuantum,
-                  p1: formula.unit,
+                  p1: translateCatalogCopy(formula.unit, t),
                 })
               : '',
           }}
@@ -474,11 +534,11 @@ function PricingRow({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="group grid w-full grid-cols-[minmax(0,1fr)_24px] items-center gap-3 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:gap-4 sm:px-5"
+        className="group grid w-full grid-cols-[minmax(0,1fr)_24px] items-start gap-x-3 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:items-center sm:gap-4 sm:px-5"
       >
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm font-medium text-content">
+        <div className="col-start-1 row-start-1 min-w-0 sm:col-auto sm:row-auto">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+            <span className="text-sm font-medium text-content sm:truncate">
               {t(offering.title)}
             </span>
             {showPromoAccent && (
@@ -490,28 +550,43 @@ function PricingRow({
               </span>
             )}
             {offering.promotion?.type === 'new' && (
-              <span className="rounded border border-signal-green/30 bg-signal-green/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-green">
+              <span className="shrink-0 rounded border border-signal-green/30 bg-signal-green/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-green">
                 {t('New')}
               </span>
             )}
             {offering.tierDiscounts && (
               <span
-                className="rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-signal-blue"
+                className="shrink-0 rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-blue"
                 title={t('Boost model: Pro {p0}, Max {p1}', {
-                  p0: percentOff(offering.tierDiscounts.pro, t),
-                  p1: percentOff(offering.tierDiscounts.max, t),
+                  p0: formatTierDiscount(offering.tierDiscounts.pro, locale, t),
+                  p1: formatTierDiscount(offering.tierDiscounts.max, locale, t),
                 })}
               >
                 {t('Boost')}
+                <span className="sr-only">
+                  {' — '}
+                  {t('Boost model: Pro {p0}, Max {p1}', {
+                    p0: formatTierDiscount(
+                      offering.tierDiscounts.pro,
+                      locale,
+                      t
+                    ),
+                    p1: formatTierDiscount(
+                      offering.tierDiscounts.max,
+                      locale,
+                      t
+                    ),
+                  })}
+                </span>
               </span>
             )}
             {offering.status === 'preview' && (
-              <span className="rounded border border-signal-yellow/30 bg-signal-yellow/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-yellow">
+              <span className="shrink-0 rounded border border-signal-yellow/30 bg-signal-yellow/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-yellow">
                 {t('Preview')}
               </span>
             )}
             {offering.status === 'deprecated' && (
-              <span className="rounded border border-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
+              <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
                 {t('Legacy')}
               </span>
             )}
@@ -524,7 +599,7 @@ function PricingRow({
         <div className="hidden truncate text-xs text-content-muted sm:block">
           {offering.provider}
         </div>
-        <div className="min-w-0 text-xs">
+        <div className="col-span-2 row-start-2 min-w-0 text-xs sm:col-span-1 sm:row-auto">
           <FormulaSummary
             offering={offering}
             usdPerPoint={catalog.pointPolicy.usdPerPoint}
@@ -533,7 +608,7 @@ function PricingRow({
           />
         </div>
         <svg
-          className={`h-4 w-4 text-content-ash transition-transform duration-200 ${
+          className={`col-start-2 row-start-1 mt-0.5 h-4 w-4 justify-self-end text-content-ash transition-transform duration-200 sm:col-auto sm:row-auto sm:mt-0 sm:justify-self-auto ${
             expanded ? 'rotate-180' : ''
           }`}
           viewBox="0 0 20 20"
@@ -548,19 +623,42 @@ function PricingRow({
       {expanded && (
         <div className="border-t border-hairline bg-white/[0.02] px-4 py-5 sm:px-5">
           <div className="max-w-2xl">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-content-ash">
                 {t('Billing formula')}
               </div>
               {offering.tierDiscounts && (
-                <div className="text-[10px] text-content-ash">
-                  {t('Viewing at ')}
-                  <span className="text-content">
-                    {activeTier === 'plus'
-                      ? t('Plus (no boost)')
-                      : activeTier === 'pro'
-                      ? t('Pro')
-                      : t('Max')}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-content-ash">
+                  <span className="text-signal-blue">
+                    {t('Boost model: Pro {p0}, Max {p1}', {
+                      p0: formatTierDiscount(
+                        offering.tierDiscounts.pro,
+                        locale,
+                        t
+                      ),
+                      p1: formatTierDiscount(
+                        offering.tierDiscounts.max,
+                        locale,
+                        t
+                      ),
+                    })}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <I18nText
+                      source={'Viewing at {p0}'}
+                      values={{
+                        p0: (
+                          <span className="text-content">
+                            {activeTier === 'plus'
+                              ? t('Plus (no Boost discount)')
+                              : activeTier === 'pro'
+                              ? t('Pro')
+                              : t('Max')}
+                          </span>
+                        ),
+                      }}
+                    />
                   </span>
                 </div>
               )}
@@ -574,14 +672,16 @@ function PricingRow({
             </div>
             {offering.description && (
               <p className="mt-3 text-xs leading-5 text-content-muted">
-                {t(offering.description)}
+                {translateCatalogCopy(offering.description, t)}
               </p>
             )}
             {(offering.promotion || showPromoAccent) && (
               <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
                 <span aria-hidden="true">⏱</span>
                 <span className="font-medium">
-                  {offering.promotion?.label ?? t('Limited-time free')}
+                  {offering.promotion?.label
+                    ? translateCatalogCopy(offering.promotion.label, t)
+                    : t('Limited-time free')}
                 </span>
                 {offering.promotion?.startsAt && (
                   <span className="text-signal-green/80">
@@ -592,7 +692,8 @@ function PricingRow({
                 {promotion.kind === 'active' && (
                   <span className="text-signal-green/80">
                     {t('until ')}
-                    {promotion.absolute} · {t(promotion.relative)}
+                    {promotion.absolute} ·{' '}
+                    {localizedPromotionRelative(promotion, locale, t)}
                   </span>
                 )}
                 {promotion.kind === 'expired' && (
@@ -630,18 +731,18 @@ function CatalogSkeleton() {
       {[0, 1, 2, 3, 4, 5].map((row) => (
         <div
           key={row}
-          className="grid grid-cols-1 gap-3 border-b border-hairline px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:gap-4 sm:px-5"
+          className="grid grid-cols-[minmax(0,1fr)_24px] items-start gap-x-3 gap-y-2 border-b border-hairline px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:items-center sm:gap-4 sm:px-5"
         >
-          <div className="space-y-1.5">
+          <div className="col-start-1 row-start-1 space-y-1.5 sm:col-auto sm:row-auto">
             <div className="h-3.5 w-2/3 animate-pulse rounded bg-white/[0.07]" />
             <div className="h-2.5 w-1/3 animate-pulse rounded bg-white/[0.04]" />
           </div>
           <div className="hidden h-3.5 w-3/4 animate-pulse rounded bg-white/[0.05] sm:block" />
-          <div className="space-y-1.5">
+          <div className="col-span-2 row-start-2 space-y-1.5 sm:col-span-1 sm:row-auto">
             <div className="h-3.5 w-1/2 animate-pulse rounded bg-white/[0.06]" />
             <div className="h-2.5 w-2/3 animate-pulse rounded bg-white/[0.04]" />
           </div>
-          <div className="hidden h-3.5 w-3.5 animate-pulse rounded bg-white/[0.05] sm:block" />
+          <div className="col-start-2 row-start-1 mt-0.5 h-3.5 w-3.5 justify-self-end animate-pulse rounded bg-white/[0.05] sm:col-auto sm:row-auto sm:mt-0 sm:justify-self-auto" />
         </div>
       ))}
     </div>
@@ -653,8 +754,10 @@ const TIERS: Array<{
   name: string
   monthly: string
   annual: string
-  points: string
-  boost: { multiplier: number; cap: string } | null
+  monthlyCents: number
+  annualCents: number
+  allowancePoints: number
+  boost: { multiplier: number; equivalentPoints: number } | null
   soon?: boolean
   highlight?: boolean
 }> = [
@@ -663,7 +766,9 @@ const TIERS: Array<{
     name: 'Plus',
     monthly: '$10',
     annual: '$96',
-    points: '500K points / month',
+    monthlyCents: 1000,
+    annualCents: 9600,
+    allowancePoints: 500_000,
     boost: null,
   },
   {
@@ -671,8 +776,10 @@ const TIERS: Array<{
     name: 'Pro',
     monthly: '$50',
     annual: '$480',
-    points: '2.5M points / month',
-    boost: { multiplier: 0.5, cap: 'up to 5M points' },
+    monthlyCents: 5000,
+    annualCents: 48000,
+    allowancePoints: 2_500_000,
+    boost: { multiplier: 0.5, equivalentPoints: 5_000_000 },
     highlight: true,
   },
   {
@@ -680,8 +787,10 @@ const TIERS: Array<{
     name: 'Max',
     monthly: '$100',
     annual: '$960',
-    points: '5M points / month',
-    boost: { multiplier: 0.25, cap: 'up to 20M points' },
+    monthlyCents: 10000,
+    annualCents: 96000,
+    allowancePoints: 5_000_000,
+    boost: { multiplier: 0.25, equivalentPoints: 20_000_000 },
   },
 ]
 
@@ -699,7 +808,7 @@ const BILLING_FAQ = [
   ],
   [
     'Why can the final charge vary between requests?',
-    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. The final one-time point rounding is applied only after every component is known.',
+    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. Components are summed at full precision and rounded to whole points for the catalog charge; on Boost models, the Pro or Max tier discount is then applied and rounded again to the nearest whole point.',
   ],
   [
     'How are refunds or billing corrections handled?',
@@ -707,8 +816,17 @@ const BILLING_FAQ = [
   ],
 ] as const
 
-export default function CloudPricingPage() {
+export default function CloudPricingPage({
+  renderedAt = SITE_BUILT_AT,
+}: {
+  renderedAt?: number
+}) {
   const { t, locale } = useI18n()
+  const [saleNow, setSaleNow] = useState(renderedAt)
+  useEffect(() => {
+    setSaleNow(Date.now())
+  }, [])
+  const sale = lifetimeSale(saleNow)
   const title = t('Cloud Pricing: Models & Point Rates | Enconvo')
   const description = t(
     'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.'
@@ -730,6 +848,11 @@ export default function CloudPricingPage() {
   const [freeOnly, setFreeOnly] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeTier, setActiveTier] = useState<Tier>('plus')
+  const selectedTier = TIERS.find((item) => item.id === activeTier) ?? TIERS[0]
+  const selectedAllowancePoints =
+    selectedTier.id === 'plus' && catalog
+      ? catalog.cloudPolicy.cloudPlanAllowancePoints
+      : selectedTier.allowancePoints
   const now = useNow(60_000)
 
   useEffect(() => {
@@ -746,7 +869,13 @@ export default function CloudPricingPage() {
 
   const filteredOfferings = useMemo(() => {
     if (!catalog) return []
-    const query = search.trim().toLowerCase()
+    const query = search.trim().toLocaleLowerCase(locale)
+    const categoryText = new Map(
+      catalog.categories.map((item) => {
+        const english = CATEGORY_LABELS[item.id] ?? item.label
+        return [item.id, `${item.id} ${english} ${t(english)}`]
+      })
+    )
     return catalog.offerings.filter((offering) => {
       if (!showLegacy && offering.status === 'deprecated') return false
       if (category !== 'all' && offering.category !== category) return false
@@ -755,14 +884,16 @@ export default function CloudPricingPage() {
       if (freeOnly && !isFreeFormula(offering.formula)) return false
       if (
         query &&
-        !`${offering.title} ${offering.provider} ${offering.category}`
-          .toLowerCase()
+        !`${offering.title} ${t(offering.title)} ${offering.provider} ${
+          categoryText.get(offering.category) ?? offering.category
+        }`
+          .toLocaleLowerCase(locale)
           .includes(query)
       )
         return false
       return true
     })
-  }, [catalog, category, provider, search, showLegacy, status, freeOnly])
+  }, [catalog, category, provider, search, showLegacy, status, freeOnly, locale, t])
 
   const hasActiveFilters =
     search.trim() !== '' ||
@@ -798,6 +929,7 @@ export default function CloudPricingPage() {
               getCloudPricingStructuredData(
                 locale,
                 t,
+                renderedAt,
                 title,
                 description,
                 BILLING_FAQ
@@ -859,7 +991,7 @@ export default function CloudPricingPage() {
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-content-muted sm:text-lg">
                 {t(
-                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, including Pro and Max boost-model discounts.'
+                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, including Pro and Max Boost model discounts.'
                 )}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -898,19 +1030,16 @@ export default function CloudPricingPage() {
               {catalog && (
                 <div className="mt-4 flex items-center justify-between rounded-lg border border-hairline bg-canvas/40 px-3 py-2.5">
                   <div className="text-xs text-content-muted">
-                    {t('Cloud Plan allowance')}
+                    {t('{p0} monthly allowance', { p0: t(selectedTier.name) })}
                   </div>
                   <div className="text-sm font-medium tabular-nums text-content">
-                    {POINTS.format(
-                      catalog.cloudPolicy.cloudPlanAllowancePoints
-                    )}{' '}
-                    {t(' pts / mo')}
+                    {POINTS.format(selectedAllowancePoints)} {t(' pts / mo')}
                   </div>
                 </div>
               )}
               <p className="mt-4 text-[11px] leading-5 text-content-ash">
                 {t(
-                  'USD values are usage equivalents for comparison, not a separate checkout. Components stay at full precision and are rounded once after summing; positive paid charges have a 1-point minimum.'
+                  'USD values are usage equivalents for comparison, not a separate checkout. Formula components stay at full precision and round to whole points for the catalog total (1-point minimum on positive paid charges); on Boost models, the Pro or Max discount is applied to that total and rounded again.'
                 )}
               </p>
             </div>
@@ -949,12 +1078,20 @@ export default function CloudPricingPage() {
         <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-2xl font-semibold text-content sm:text-3xl">
-                {t('Enconvo Cloud subscription plans')}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-2xl font-semibold text-content sm:text-3xl">
+                  {t('Enconvo Cloud subscription plans')}
+                </h2>
+                {sale && (
+                  <span className="rounded border border-signal-yellow/35 bg-signal-yellow/10 px-2 py-0.5 text-[11px] font-semibold text-signal-yellow">
+                    {t(sale.badge, { p0: sale.percentOff })} ·{' '}
+                    {t('Ends {p0}', { p0: saleLastDay(sale, locale) })}
+                  </span>
+                )}
+              </div>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and reduced rates on boost models: DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
+                  'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and Boost discounts — lower prices on DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
                 )}
               </p>
             </div>
@@ -1010,33 +1147,99 @@ export default function CloudPricingPage() {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold tabular-nums text-content">
-                      {tier.monthly}
-                    </span>
-                    <span className="text-xs text-content-ash">
-                      <I18nText
-                        source={'/mo · {p0} annual'}
-                        values={{ p0: tier.annual }}
-                      />
-                    </span>
-                  </div>
-                  <div className="mt-3 text-sm text-content">{t(tier.points)}</div>
-                  {tier.boost ? (
-                    <div className="mt-3 inline-flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
-                      <span aria-hidden="true">⚡</span>
-                      <span>
+                  {sale ? (
+                    <>
+                      <div className="mt-3 flex flex-wrap items-baseline gap-2">
+                        <s className="text-sm tabular-nums text-content-ash">
+                          <span className="sr-only">{t('Original price ')}</span>
+                          {tier.monthly}
+                        </s>
+                        <span className="text-3xl font-semibold tabular-nums text-content">
+                          {usd(saleCents(tier.monthlyCents, saleNow))}
+                        </span>
+                        <span className="text-xs text-content-ash">
+                          <I18nText
+                            source={'/mo · {p0} first year'}
+                            values={{
+                              p0: usd(saleCents(tier.annualCents, saleNow)),
+                            }}
+                          />
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-signal-yellow">
+                        {t('First payment · then {p0}/mo or {p1}/yr', {
+                          p0: tier.monthly,
+                          p1: tier.annual,
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="mt-3 flex items-baseline gap-2">
+                      <span className="text-3xl font-semibold tabular-nums text-content">
+                        {tier.monthly}
+                      </span>
+                      <span className="text-xs text-content-ash">
                         <I18nText
-                          source={'{p0} boost models · {p1}'}
-                          values={{
-                            p0: (
-                              <strong className="font-semibold">
-                                {percentOff(tier.boost.multiplier, t)}
-                              </strong>
-                            ),
-                            p1: t(tier.boost.cap),
-                          }}
+                          source={'/mo · {p0} annual'}
+                          values={{ p0: tier.annual }}
                         />
+                      </span>
+                    </div>
+                  )}
+                  <div className="mt-3 text-sm text-content">
+                    {formatCompactPointsPerMonth(
+                      tier.allowancePoints,
+                      locale,
+                      t
+                    )}
+                  </div>
+                  {tier.boost ? (
+                    <div className="mt-3 flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                      >
+                        <path d="M10.5 2.5H4a1.5 1.5 0 0 0-1.5 1.5v6.5l7.2 7.2a1.5 1.5 0 0 0 2.1 0l5.4-5.4a1.5 1.5 0 0 0 0-2.1L10.5 2.5Z" />
+                        <circle cx="6.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                      </svg>
+                      <span className="space-y-0.5">
+                        <span className="block">
+                          <I18nText
+                            source={'{p0} on Boost models'}
+                            values={{
+                              p0: (
+                                <strong className="font-semibold">
+                                  {formatTierDiscount(
+                                    tier.boost.multiplier,
+                                    locale,
+                                    t
+                                  )}
+                                </strong>
+                              ),
+                            }}
+                          />
+                        </span>
+                        <span className="block text-[11px] leading-4 text-signal-green/80">
+                          {tightenCjkSpacing(
+                            t(
+                              'Included points cover up to {p0} at standard rates; applies to top-ups too.',
+                              {
+                                p0: formatCompactPointsWithUnit(
+                                  tier.boost.equivalentPoints,
+                                  locale,
+                                  t
+                                ),
+                              }
+                            ),
+                            locale
+                          )}
+                        </span>
                       </span>
                     </div>
                   ) : (
@@ -1066,7 +1269,7 @@ export default function CloudPricingPage() {
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Browse active and preview models across chat, image, video, speech, and web search. Select Plus, Pro, or Max above to preview boost discounts, then expand any row for its billing formula.'
+                  'Browse active and preview models across chat, image, video, speech, and web search. Select Plus, Pro, or Max above to preview Boost discounts, then expand any row for its billing formula.'
                 )}
               </p>
             </div>
@@ -1143,15 +1346,7 @@ export default function CloudPricingPage() {
                     onChange={(event) => setFreeOnly(event.target.checked)}
                     className="h-4 w-4 rounded border-hairline bg-canvas text-signal-green focus:ring-signal-green/40"
                   />
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="bg-signal-green/15 rounded px-1 text-[10px] font-semibold uppercase tracking-wider text-signal-green"
-                    >
-                      {t('Free')}
-                    </span>
-                    {t('only')}
-                  </span>
+                  <span>{t('Free services only')}</span>
                 </label>
                 <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-content-muted transition hover:bg-white/[0.04]">
                   <input
@@ -1263,8 +1458,7 @@ export default function CloudPricingPage() {
                     {t('Price')}
                     {activeTier !== 'plus' && (
                       <span className="ml-1 normal-case tracking-normal text-signal-blue">
-                        · {activeTier === 'pro' ? t('Pro') : t('Max')}{' '}
-                        {t(' boost')}
+                        · {activeTier === 'pro' ? t('Pro Boost') : t('Max Boost')}
                       </span>
                     )}
                   </span>
@@ -1357,30 +1551,34 @@ export default function CloudPricingPage() {
               <div className="mt-8 grid overflow-hidden rounded-xl border border-hairline bg-surface-elevated/40 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
-                    value: POINTS.format(
-                      catalog.cloudPolicy.cloudPlanAllowancePoints
+                    value: POINTS.format(selectedAllowancePoints),
+                    label: t(
+                      '{p0} plan points are added for each monthly allowance period.',
+                      { p0: t(selectedTier.name) }
                     ),
-                    label:
-                      'Cloud Plan points are added for each monthly allowance period.',
                     large: true,
+                    translatedLabel: true,
                   },
                   {
                     value: 'Monthly reset',
                     label:
                       'Unused subscription allowance does not roll over and expires when the allowance resets.',
                     large: false,
+                    translatedLabel: false,
                   },
                   {
                     value: 'Subscription first',
                     label:
                       'Charges spend the subscription allowance before using purchased top-up points.',
                     large: false,
+                    translatedLabel: false,
                   },
                   {
                     value: 'Top-ups stay',
                     label:
                       'Purchased top-up points do not expire, but cannot be transferred or redeemed for cash.',
                     large: false,
+                    translatedLabel: false,
                   },
                 ].map((card, i) => (
                   <div
@@ -1394,10 +1592,10 @@ export default function CloudPricingPage() {
                           : 'text-sm font-medium'
                       }`}
                     >
-                      {card.value}
+                      {card.large ? card.value : t(card.value)}
                     </div>
                     <p className="mt-2 text-xs leading-5 text-content-muted">
-                      {t(card.label)}
+                      {card.translatedLabel ? card.label : t(card.label)}
                     </p>
                   </div>
                 ))}
@@ -1430,13 +1628,13 @@ export default function CloudPricingPage() {
                     },
                     {
                       n: '02',
-                      title: 'Evaluate once',
-                      text: 'Provider quanta are applied first. All formula components are then summed at full precision.',
+                      title: 'Evaluate catalog',
+                      text: 'Provider quanta are applied first. All formula components are summed at full precision and rounded to whole points for the catalog total.',
                     },
                     {
                       n: '03',
                       title: 'Settle points',
-                      text: 'The final total is rounded once to the nearest point and written with an immutable billing snapshot.',
+                      text: 'On Boost models, the Pro or Max tier discount is applied to the catalog points and rounded again to the nearest whole point. Each settled charge is written with an immutable billing snapshot.',
                     },
                   ].map((step) => (
                     <li key={step.n} className="flex gap-4">
@@ -1469,12 +1667,16 @@ export default function CloudPricingPage() {
                     [
                       'Do top-up points expire?',
                       catalog
-                        ? `Purchased top-up points do not expire until used. The ${POINTS.format(
-                            catalog.cloudPolicy.cloudPlanAllowancePoints
-                          )}-point Cloud Plan allowance resets monthly and unused allowance does not roll over.`
+                        ? t(
+                            'Purchased top-up points do not expire until used. The {p0} monthly allowance ({p1} points) resets each month and unused allowance does not roll over.',
+                            {
+                              p0: t(selectedTier.name),
+                              p1: POINTS.format(selectedAllowancePoints),
+                            }
+                          )
                         : 'Point policy is shown only when the live billing catalog is available.',
-                    ],
-                  ].map(([question, answer]) => (
+                    ] as const,
+                  ].map(([question, answer], idx) => (
                     <details key={question} className="group py-4">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-content transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40">
                         <span>{t(question)}</span>
@@ -1494,7 +1696,9 @@ export default function CloudPricingPage() {
                         </span>
                       </summary>
                       <p className="max-w-2xl pt-3 text-xs leading-6 text-content-muted">
-                        {t(answer)}
+                        {idx < BILLING_FAQ.length || !catalog
+                          ? t(answer)
+                          : answer}
                       </p>
                     </details>
                   ))}
@@ -1542,4 +1746,11 @@ export default function CloudPricingPage() {
   )
 }
 
-export const getStaticProps = i18nStaticProps('/cloud-pricing')
+// Regenerated hourly so any running sale in the cards and JSON-LD ends on schedule.
+export const getStaticProps = withI18nProps(
+  async () => ({
+    props: { renderedAt: Date.now() },
+    revalidate: 3600,
+  }),
+  '/cloud-pricing'
+)

@@ -173,8 +173,10 @@ async function hand(header, init = {}) {
 // Headers OpenNext's parser throws on (every page answered them 500), and what goes on instead.
 const UNREADABLE = [
   ['en-US,en;q=0.9;q=0.9', 'en-US,en;q=0.9'], // a visitor's Edge, 2026-12-07
-  ['en;q', 'en'],
-  ['en;q=', 'en'],
+  ['en;q', null],
+  ['en;q=', null],
+  ['en;q=0.9,de;q=', 'en;q=0.9'],
+  ['en;q=0.9,de;q', 'en;q=0.9'],
   ['en-US;level=1,de;q=0.5', 'en-US,de;q=0.5'],
   ['de;level=1;q=0.7, ja', 'de;q=0.7,ja'],
   [';q=0.5,ja;q=0.8', 'ja;q=0.8'],
@@ -200,6 +202,26 @@ test('an Accept-Language header OpenNext throws on goes on as one it reads', asy
   assert.equal(await first('ja;level=1,en;q=0.5'), 'ja')
 })
 
+test('a secondary language with a malformed q weight never outranks earlier languages', async () => {
+  const first = async (header) =>
+    acceptLanguage((await hand(header)).language ?? '', LOCALES)
+  for (const [header, expectedHeader, expectedLocale] of [
+    ['en;q=0.9,de;q=', 'en;q=0.9', 'en'],
+    ['en;q=0.9,de;q', 'en;q=0.9', 'en'],
+    ['en;q=0.9,de;q=foo', 'en;q=0.9', 'en'],
+    ['en;q=0.9,de;q=2', 'en;q=0.9', 'en'],
+    ['en;q=0.9,de;q=0.0001', 'en;q=0.9', 'en'],
+    ['en;q=0.9,de;q=0.5=1', 'en;q=0.9', 'en'],
+    ['de;q=,en;q=0.5', 'en;q=0.5', 'en'],
+    ['en;q=0.9;q=,de;q=0.5', 'en;q=0.9,de;q=0.5', 'en'],
+    ['en;q=0.9,de;q=0', 'en;q=0.9,de;q=0', 'en'],
+  ]) {
+    const { language } = await hand(header)
+    assert.equal(language, expectedHeader, header)
+    assert.equal(await first(header), expectedLocale, header)
+  }
+})
+
 test('a header OpenNext reads, or none, goes on untouched in the same request', async () => {
   for (const header of [
     'en-US,en;q=0.9',
@@ -207,6 +229,7 @@ test('a header OpenNext reads, or none, goes on untouched in the same request', 
     'de-DE',
     '*',
     'fr;Q=0.4,it',
+    'en;q=0.9,de;q=0',
   ]) {
     assert.doesNotThrow(() => acceptLanguage(header, LOCALES), header)
     assert.deepEqual(
@@ -219,8 +242,11 @@ test('a header OpenNext reads, or none, goes on untouched in the same request', 
 })
 
 test('a post with an unreadable header keeps its method and body', async () => {
-  const { language } = await hand('en;q', { method: 'POST', body: 'x=1' })
-  assert.equal(language, 'en')
+  const { language } = await hand('en;q=0.9;q=0.9', {
+    method: 'POST',
+    body: 'x=1',
+  })
+  assert.equal(language, 'en;q=0.9')
   assert.equal(handed.method, 'POST')
   assert.equal(await handed.text(), 'x=1')
 })

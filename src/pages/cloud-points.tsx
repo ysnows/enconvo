@@ -5,8 +5,10 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { supabase } from '@/lib/supabase'
 import { startCheckout } from '@/lib/plan-checkout'
+import { formatExactPoints } from '@/lib/cloud-pricing-format'
 import Image from 'next/image'
 import Head from 'next/head'
+import Link from 'next/link'
 
 // Array of available cloud points packages.
 // lookupKey is the legacy Stripe key; the displayed point amount is the current grant.
@@ -15,21 +17,21 @@ const pointsPackages = [
     id: '250000_points',
     title: 'Enconvo Cloud Points 450,000',
     price: '$10.00 USD',
-    points: '450,000',
+    points: 450_000,
     lookupKey: '250000_points',
   },
   {
     id: '1500000_points',
     title: 'Enconvo Cloud Points 2,250,000',
     price: '$50.00 USD',
-    points: '2,250,000',
+    points: 2_250_000,
     lookupKey: '1500000_points',
   },
   {
     id: '3000000_points',
     title: 'Enconvo Cloud Points 4,500,000',
     price: '$100.00 USD',
-    points: '4,500,000',
+    points: 4_500_000,
     lookupKey: '3000000_points',
   },
 ]
@@ -94,25 +96,29 @@ export default function CloudPoints() {
     return (
       <>
         {head}
-        <div>{t('Loading...')}</div>
+        <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-content-muted">
+          {t('Loading...')}
+        </div>
       </>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="min-h-screen bg-canvas text-content">
       {head}
 
-      <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <button
+          type="button"
           onClick={() => router.back()}
-          className="mb-8 flex items-center text-gray-400 hover:text-white"
+          className="mb-8 inline-flex h-11 items-center text-sm text-content-muted transition-colors hover:text-content"
         >
           <svg
             className="mr-2 h-5 w-5"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
+            aria-hidden="true"
           >
             <path
               strokeLinecap="round"
@@ -124,21 +130,28 @@ export default function CloudPoints() {
           {t('Back to Account')}
         </button>
 
-        <h1 className="mb-4 text-3xl font-bold">
+        <h1 className="mb-4 text-3xl font-semibold text-content">
           {t('Buy Enconvo Cloud Points')}
         </h1>
 
         <div className="mb-8">
-          <p className="mb-4 text-gray-300">
+          <p className="mb-3 text-content-body">
             {t(
               'Add one-time Enconvo Cloud points to your balance for hosted language models, text-to-speech, speech-to-text, image and video generation, and web search.'
             )}
           </p>
-          <p className="mt-2 text-gray-300">
+          <p className="text-sm text-content-muted">
             <I18nText
               source={"{p0} Points never expire until they're used."}
-              values={{ p0: <span className="text-blue-400">*</span> }}
-            />
+              values={{ p0: <span className="text-signal-blue">*</span> }}
+            />{' '}
+            <Link
+              href="/cloud-pricing"
+              className="text-signal-blue underline-offset-4 hover:underline"
+            >
+              {t('See model & service rates ')}
+              <span aria-hidden="true">↗</span>
+            </Link>
           </p>
         </div>
 
@@ -146,10 +159,10 @@ export default function CloudPoints() {
           {pointsPackages.map((pkg) => (
             <div
               key={pkg.id}
-              className={`rounded-lg border p-6 transition-all ${
+              className={`rounded-lg border p-6 transition-colors ${
                 selectedPackage === pkg.id
-                  ? 'border-blue-500 bg-gray-800'
-                  : 'border-gray-700 bg-gray-800 hover:border-gray-500'
+                  ? 'border-signal-blue/60 bg-surface-elevated'
+                  : 'border-hairline bg-surface-card hover:border-hairline-strong'
               }`}
               onClick={() => setSelectedPackage(pkg.id)}
             >
@@ -163,23 +176,26 @@ export default function CloudPoints() {
                 />
               </div>
 
-              <h2 className="mb-2 text-xl font-semibold">
-                {pkg.points} {t(' Points')}
+              <h2 className="mb-2 text-xl font-semibold tabular-nums text-content">
+                {t('{p0} points', { p0: formatExactPoints(pkg.points, locale) })}
               </h2>
-              <p className="mb-4 text-gray-300">{pkg.price}</p>
+              <p className="mb-4 text-sm tabular-nums text-content-muted">
+                {pkg.price}
+              </p>
 
               <button
                 onClick={() => handlePurchase(pkg.lookupKey)}
                 disabled={pending !== null}
-                className="w-full rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-lg bg-content px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-white disabled:opacity-50"
               >
                 {pending === pkg.lookupKey ? (
                   <span className="flex items-center justify-center">
                     <svg
-                      className="-ml-1 mr-2 h-4 w-4 animate-spin text-white"
+                      className="-ml-1 mr-2 h-4 w-4 animate-spin text-canvas"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"
+                      aria-hidden="true"
                     >
                       <circle
                         className="opacity-25"

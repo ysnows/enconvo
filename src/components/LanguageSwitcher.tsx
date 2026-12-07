@@ -92,7 +92,7 @@ function triggerClass(look: Look, open: boolean) {
     } ${focusRing}`
   // The site header's row, beside the Discord and X icons: their gray and box height.
   if (look === 'compact')
-    return `inline-flex h-7 items-center rounded-lg px-1.5 text-xs font-semibold leading-none transition-colors ${
+    return `inline-flex h-7 min-w-[28px] items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-xs font-semibold leading-none transition-colors ${
       open
         ? 'bg-white/[0.08] text-content'
         : 'text-content-muted hover:text-content-body'
@@ -140,7 +140,7 @@ export function LanguageSwitcher({
   }
 
   return (
-    <Menu as="div" className="relative">
+    <Menu as="div" className="relative flex">
       {({ open }) => (
         <>
           <Menu.Button

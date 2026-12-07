@@ -103,11 +103,10 @@ export type Values = Record<string, string | number>
 const pluralRules = new Map<string, Intl.PluralRules>()
 
 /**
- * The message key for a count, from its English forms: `one` for 1 and `other` for the rest,
- * except where the locale's plural rules (Intl.PluralRules) put the count in their `few`
- * category and `few` is given. Of the site's locales only Polish has one, for 2–4, 22–24, 32–34
- * and so on, where its noun takes a form of its own. Every catalog has the `few` key, and the
- * others give it their `other` form.
+ * The message key for a count, from its English forms: `one` when `count === 1` or when the
+ * locale's CLDR plural rules (Intl.PluralRules) classify `count` as `one` (such as 0 in French
+ * and Portuguese), `few` when classified as `few` and given (Polish 2–4, 22–24, …), and `other`
+ * for the rest. Every catalog has the `few` key, and other locales give it their `other` form.
  */
 export function countKey(
   locale: string,
@@ -115,10 +114,12 @@ export function countKey(
   forms: { one: string; few?: string; other: string }
 ): string {
   if (count === 1) return forms.one
-  if (!forms.few) return forms.other
   let rules = pluralRules.get(locale)
   if (!rules) pluralRules.set(locale, (rules = new Intl.PluralRules(locale)))
-  return rules.select(count) === 'few' ? forms.few : forms.other
+  const category = rules.select(count)
+  if (category === 'one') return forms.one
+  if (category === 'few' && forms.few) return forms.few
+  return forms.other
 }
 export function translate(
   messages: Messages,
