@@ -15,6 +15,9 @@ export const PRIVATE_ROUTES = new Set([
   '/reset_password',
   '/reset_password_send',
   '/affiliate/dashboard',
+  '/affiliate/payouts/[id]',
+  '/affiliate/statements/[year]',
+  '/grokbot/connect',
 ])
 // Placeholder and deep-link pages that should not compete in search.
 export const NOINDEX_ROUTES = new Set([

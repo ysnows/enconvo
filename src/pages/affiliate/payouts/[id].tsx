@@ -202,7 +202,7 @@ export default function PayoutStatementPage() {
               })
             : t('Payout statement - Enconvo')}
         </title>
-        <meta name="robots" content="noindex" />
+        <meta name="robots" content="noindex" key="robots" />
       </Head>
       <div className="min-h-screen bg-canvas text-content print:bg-white print:text-black">
         <div className="print:hidden">

@@ -97,7 +97,14 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
     typeof window !== 'undefined' &&
     readLinkAddress(window.location).carried
   const marketingAllowed = consentReady && consent?.marketing === true
-  const adsGranted = marketingAllowed && !unsubscribePage && googleAdsEnabled()
+  // Ad tags stay off on the unsubscribe page and while a Sign in with Apple handoff code
+  // or unsubscribe token is still in the address bar.
+  const adTagsAllowed =
+    marketingAllowed &&
+    !unsubscribePage &&
+    !handoffInAddress &&
+    !linkTokenInAddress
+  const adsGranted = adTagsAllowed && googleAdsEnabled()
   // What a category stored before it was withdrawn, or before this site asked, goes.
   useEffect(() => {
     if (!consentReady) return
@@ -109,9 +116,9 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
   useAffiliateJourney(marketingAllowed)
   useCampaignJourney(marketingAllowed)
   useAnonymousCampaignVisit(consentReady && !marketingAllowed)
-  // Neither ad tag runs on the unsubscribe page.
-  useXPixelDownloads(marketingAllowed && !unsubscribePage)
-  useGoogleAdsDownloads(marketingAllowed && !unsubscribePage)
+  // Neither ad tag runs on the unsubscribe page or while a handoff/link token is in the URL.
+  useXPixelDownloads(adTagsAllowed)
+  useGoogleAdsDownloads(adTagsAllowed)
   useMarketingTracking(marketingAllowed)
   return (
     <>
@@ -128,7 +135,7 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
       <LocaleMetadata />
       {isUnlistedRoute(router.pathname) && (
         <Head>
-          <meta name="robots" content="noindex, follow" />
+          <meta name="robots" content="noindex, follow" key="robots" />
         </Head>
       )}
       {/* Google Analytics loads only once the visitor allows analytics (lib/cookie-consent).
@@ -160,8 +167,9 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
         </>
       )}
 
-      {/* The X conversion pixel loads only once the visitor allows marketing (lib/x-pixel). */}
-      {marketingAllowed && !unsubscribePage && (
+      {/* The X conversion pixel loads only once the visitor allows marketing (lib/x-pixel),
+          and never while a Sign in with Apple handoff code is still in the address bar. */}
+      {adTagsAllowed && (
         <Script id="x-pixel" strategy="afterInteractive">
           {X_PIXEL_SNIPPET}
         </Script>
