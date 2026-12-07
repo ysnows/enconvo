@@ -50,7 +50,8 @@ const organization = {
 /**
  * What the homepage's pricing section sells at `now`: the free tier, the lifetime licenses at
  * their scheduled price (with a running sale taken off, as the cards show it), and the Cloud
- * plans at the price they renew at.
+ * plans at the price they renew at, or during a sale at the first payment's price followed by
+ * the price they renew at.
  */
 function pricingOffers(pricingUrl: string, t: Translate, now: number) {
   const prices = lifetimePrices(now)
@@ -82,19 +83,30 @@ function pricingOffers(pricingUrl: string, t: Translate, now: number) {
     ...CLOUD_PLANS.map(({ key, name, period }) => {
       const cents = SUBSCRIPTION_CENTS[key]
       const unitCode = period === 'month' ? 'MON' : 'ANN'
+      const spec = (specCents: number) => ({
+        '@type': 'UnitPriceSpecification',
+        price: price(specCents),
+        priceCurrency: 'USD',
+        billingDuration: period === 'month' ? 'P1M' : 'P1Y',
+        referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode },
+      })
+      const plan = `${t(name)} (${t('Cloud Plan')})`
+      if (!saleLastDay) return { ...offer(plan, cents), priceSpecification: spec(cents) }
+      // A sale comes off the first month or year only (the Cloud card's "First month, then …"):
+      // the offer is that first payment, and the regular price takes over one period later.
+      const firstCents = saleCents(cents, now)
       return {
-        ...offer(`${t(name)} (${t('Cloud Plan')})`, cents),
-        priceSpecification: {
-          '@type': 'UnitPriceSpecification',
-          price: price(cents),
-          priceCurrency: 'USD',
-          billingDuration: period === 'month' ? 'P1M' : 'P1Y',
-          referenceQuantity: {
-            '@type': 'QuantitativeValue',
-            value: 1,
+        ...offer(plan, firstCents),
+        priceValidUntil: saleLastDay,
+        priceSpecification: [
+          { ...spec(firstCents), priceType: 'https://schema.org/SalePrice' },
+          {
+            ...spec(cents),
+            priceType: 'https://schema.org/ListPrice',
+            billingStart: 1,
             unitCode,
           },
-        },
+        ],
       }
     }),
   ]

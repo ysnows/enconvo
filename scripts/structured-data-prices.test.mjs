@@ -6,8 +6,8 @@ import vm from 'node:vm'
 import ts from 'typescript'
 
 // The homepage's JSON-LD offers name the same prices as its pricing cards: each Cloud plan at
-// the list price its card shows for that billing period (CLOUD_TIERS in Pricing.tsx), and the
-// lifetime licenses with a sale's last day only while the sale runs. The homepage refreshes
+// the list price its card shows for that billing period (CLOUD_TIERS in Pricing.tsx), or during
+// a sale at the card's first payment followed by that list price, and the lifetime licenses with a sale's last day only while the sale runs. The homepage refreshes
 // hourly (revalidate in pages/index.tsx), so an ended sale leaves its JSON-LD within the hour.
 
 const compilerOptions = {
@@ -89,9 +89,21 @@ async function homepageOffers(now) {
   }
 }
 
-test('Cloud plan offers in the homepage JSON-LD match the prices on the pricing cards', async () => {
+// The Cloud card's prices for one billing period at `now`: what the first payment costs (the
+// card takes a running sale's percent off it, rounded to the cent) and what each renewal costs.
+function cardPrices(card, sale) {
+  const renewal = cents(card.price)
+  const first = sale
+    ? Math.round((renewal * (100 - sale.percentOff)) / 100)
+    : renewal
+  return { first, renewal }
+}
+
+async function checkCloudOffers(now) {
   const tiers = await cloudTiers()
-  const { offers } = await homepageOffers(Date.now())
+  const { offers, lifetimePricing } = await homepageOffers(now)
+  const sale = lifetimePricing.lifetimeSale(now)
+  const specs = (offer) => [offer.priceSpecification].flat()
   const cloud = offers.filter((offer) => offer.priceSpecification)
   assert.equal(
     cloud.length,
@@ -106,18 +118,59 @@ test('Cloud plan offers in the homepage JSON-LD match the prices on the pricing 
       const offer = cloud.find(
         (item) =>
           item.name === `${tier.name} (Cloud Plan)` &&
-          item.priceSpecification.billingDuration === duration
+          specs(item)[0].billingDuration === duration
       )
-      assert.ok(offer, `${tier.name} ${duration} has an offer`)
-      assert.equal(
-        amount(offer.price),
-        cents(card.price),
-        `${tier.name} ${duration}`
-      )
-      assert.equal(offer.priceSpecification.price, offer.price)
+      const label = `${tier.name} ${duration}${sale ? ` during ${sale.coupon}` : ''}`
+      assert.ok(offer, `${label} has an offer`)
+      const { first, renewal } = cardPrices(card, sale)
       assert.equal(offer.priceCurrency, 'USD')
+      assert.equal(amount(offer.price), first, `${label}: the first payment`)
+      for (const spec of specs(offer)) {
+        assert.equal(spec['@type'], 'UnitPriceSpecification')
+        assert.equal(spec.priceCurrency, 'USD')
+        assert.equal(spec.billingDuration, duration)
+      }
+      if (!sale) {
+        assert.equal(specs(offer).length, 1, label)
+        assert.equal(amount(specs(offer)[0].price), renewal, label)
+        assert.equal('priceValidUntil' in offer, false, label)
+        continue
+      }
+      const [intro, regular] = specs(offer)
+      assert.equal(specs(offer).length, 2, `${label}: intro and renewal`)
+      assert.equal(amount(intro.price), first, `${label}: intro price`)
+      assert.equal(intro.priceType, 'https://schema.org/SalePrice')
+      assert.equal('billingStart' in intro, false)
+      assert.equal(amount(regular.price), renewal, `${label}: renewal price`)
+      assert.equal(regular.priceType, 'https://schema.org/ListPrice')
+      assert.equal(regular.billingStart, 1, `${label}: renews after one period`)
+      assert.equal(regular.unitCode, duration === 'P1M' ? 'MON' : 'ANN')
+      assert.ok(first < renewal, `${label}: the sale lowers the first payment`)
+      assert.equal(
+        offer.priceValidUntil,
+        new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Los_Angeles',
+        }).format(Date.parse(sale.until) - 60_000),
+        label
+      )
     }
   }
+  return sale
+}
+
+test('Cloud plan offers in the homepage JSON-LD match the pricing cards, with and without a sale', async () => {
+  const { lifetimePricing } = await homepageOffers(Date.now())
+  assert.ok(lifetimePricing.LIFETIME_SALES.length, 'a sale to test against')
+  let sawSale = false
+  let sawNoSale = false
+  for (const sale of lifetimePricing.LIFETIME_SALES) {
+    sawSale ||= Boolean(await checkCloudOffers(Date.parse(sale.until) - 3_600_000))
+    sawNoSale ||= !(await checkCloudOffers(Date.parse(sale.until) + 60_000))
+    sawNoSale ||= !(await checkCloudOffers(Date.parse(sale.from) - 60_000))
+  }
+  await checkCloudOffers(Date.now())
+  assert.ok(sawSale, 'checked an instant during a sale')
+  assert.ok(sawNoSale, 'checked an instant with no sale')
 })
 
 test('Lifetime offers carry priceValidUntil only while a sale runs', async () => {
