@@ -136,14 +136,14 @@ async function loadSlice(
   return loadFromDisk(language, pathname)
 }
 
-export async function loadMessages(
-  locale?: string,
-  pathname = 'common'
+function cachedSlice(
+  language: Locale,
+  pathname: string,
+  file: string
 ): Promise<Messages> {
-  const language = getLocale(locale)
-  if (language === 'en') return {}
-  const file = sliceFileName(pathname)
   if (!isProd()) return loadSlice(language, pathname, file)
+  // Keyed by the route pattern a page passes in, never the request's address: at most one entry
+  // per page and locale. A failed load is dropped, so the next request tries again.
   const cacheKey = `${language}:${file}`
   let pending = sliceCache.get(cacheKey)
   if (!pending) {
@@ -154,6 +154,27 @@ export async function loadMessages(
     sliceCache.set(cacheKey, pending)
   }
   return pending
+}
+
+export async function loadMessages(
+  locale?: string,
+  pathname = 'common'
+): Promise<Messages> {
+  const language = getLocale(locale)
+  if (language === 'en') return {}
+  const file = sliceFileName(pathname)
+  try {
+    return await cachedSlice(language, pathname, file)
+  } catch (error) {
+    // `next build` must stop on a catalog it can't read, or a locale ships in English unnoticed.
+    if (process.env.NEXT_PHASE === 'phase-production-build') throw error
+    // In the Worker the page still answers, in English, rather than an error page.
+    console.error(
+      `[i18n] ${language} messages for ${pathname} unavailable; rendering English`,
+      error
+    )
+    return {}
+  }
 }
 
 /**

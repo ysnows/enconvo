@@ -127,3 +127,57 @@ test('Node fallback reads scoped slices from src/i18n without ASSETS', async () 
   assert.ok(messages['Download for Windows'])
   assert.ok(Object.keys(messages).length < 800)
 })
+
+test('a catalog neither ASSETS nor the disk can give renders English, is not cached, and still fails the build', async () => {
+  const prev = { env: process.env.NODE_ENV, phase: process.env.NEXT_PHASE }
+  const sym = Symbol.for('__cloudflare-context__')
+  const prevCtx = globalThis[sym]
+  const prevError = console.error
+  let fetches = 0
+  let up = false
+  const assets = {
+    async fetch() {
+      fetches++
+      if (up) return Response.json({ Pricing: '料金' })
+      return new Response('unavailable', { status: 503 })
+    },
+  }
+  // A Worker has no source tree: every read from disk fails.
+  const noDisk = {
+    readFile: async () => {
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+    },
+  }
+  try {
+    process.env.NODE_ENV = 'production'
+    delete process.env.NEXT_PHASE
+    console.error = () => {}
+    const server = await loadTs('../src/i18n/server.ts', {
+      './locale': localeTools,
+      'fs/promises': noDisk,
+    })
+    globalThis[sym] = { env: { ASSETS: assets } }
+    assert.deepEqual(await server.loadMessages('ja', '/download'), {})
+    // The failure isn't kept: once ASSETS answers, the page is translated again.
+    up = true
+    assert.deepEqual(await server.loadMessages('ja', '/download'), {
+      Pricing: '料金',
+    })
+    assert.equal(fetches, 2)
+
+    // No context at all (no ASSETS binding) and no disk: English too.
+    delete globalThis[sym]
+    assert.deepEqual(await server.loadMessages('fr', '/ltd'), {})
+
+    // While `next build` prerenders, the same failure stops the build.
+    process.env.NEXT_PHASE = 'phase-production-build'
+    await assert.rejects(server.loadMessages('de', '/ltd'), /ENOENT/)
+  } finally {
+    process.env.NODE_ENV = prev.env
+    if (prev.phase === undefined) delete process.env.NEXT_PHASE
+    else process.env.NEXT_PHASE = prev.phase
+    console.error = prevError
+    if (prevCtx === undefined) delete globalThis[sym]
+    else globalThis[sym] = prevCtx
+  }
+})
