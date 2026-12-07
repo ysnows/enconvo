@@ -301,8 +301,14 @@ function ReleaseEntry({
                   onClick={onShowBetas}
                   className="text-signal-blue underline-offset-[3px] hover:underline"
                 >
-                  {t('All ')}
-                  {entry.buildCount} {t(' beta builds')}
+                  {t(
+                    countKey(locale, entry.buildCount, {
+                      one: '{p0} beta build',
+                      few: 'All {p0} beta builds (2–4)',
+                      other: 'All {p0} beta builds',
+                    }),
+                    { p0: entry.buildCount }
+                  )}
                 </button>
               )}
             </div>
@@ -1275,22 +1281,33 @@ export default function ChangelogPage({
               query &&
               (shown.length ? (
                 <p className="mt-9 text-[14px] text-content-muted">
-                  <b className="font-semibold text-content">
-                    {t(
-                      countKey(locale, matchCount, {
-                        one: '{p0} match',
-                        few: '{p0} matches (2–4)',
-                        other: '{p0} matches',
-                      }),
-                      { p0: matchCount }
-                    )}
-                  </b>{' '}
-                  {t('in ')}
-                  {shown.length === 1
-                    ? t('{p0} release', { p0: shown.length })
-                    : t('{p0} releases', { p0: shown.length })}{' '}
-                  {t(' for “')}
-                  {query}” ·{' '}
+                  <I18nText
+                    source={'{matches} in {releases} for “{query}”'}
+                    values={{
+                      matches: (
+                        <b className="font-semibold text-content">
+                          {t(
+                            countKey(locale, matchCount, {
+                              one: '{p0} match',
+                              few: '{p0} matches (2–4)',
+                              other: '{p0} matches',
+                            }),
+                            { p0: matchCount }
+                          )}
+                        </b>
+                      ),
+                      releases: t(
+                        countKey(locale, shown.length, {
+                          one: '{p0} release',
+                          few: '{p0} releases (2–4)',
+                          other: '{p0} releases',
+                        }),
+                        { p0: shown.length }
+                      ),
+                      query,
+                    }}
+                  />{' '}
+                  ·{' '}
                   <button
                     type="button"
                     onClick={() => clearSearch(true)}
@@ -1309,9 +1326,9 @@ export default function ChangelogPage({
                   </h2>
                   <p className="mt-2.5 text-content-muted">
                     {t(
-                      'Try a feature like “Dynamic Island”, or a version like'
+                      'Try a feature like “Dynamic Island”, or a version like {p0}.',
+                      { p0: latest?.version ?? '2.5.5' }
                     )}{' '}
-                    {latest?.version ?? '2.5.5'}.{' '}
                     <button
                       type="button"
                       onClick={() => clearSearch(true)}
