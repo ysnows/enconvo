@@ -43,17 +43,17 @@ export function AlwaysWithYou() {
   return (
     <section
       id="always-with-you"
-      aria-label={t('Always with you')}
+      aria-label={t('Desktop companion, messaging bots, and mobile apps')}
       className={styles.section}
     >
       <Container className={styles.sectionContainer}>
         <div className={styles.sectionHeading} data-reveal>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-content-ash">
-            {t('On your desktop. In your pocket.')}
+            {t('Desktop, messaging & mobile')}
           </p>
           <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
             {t(
-              'Track your agents on the desktop and command your computer from Telegram or Discord'
+              'Control your computer’s AI agents from your desktop, phone, Telegram, or Discord'
             )}
           </h2>
         </div>
@@ -69,14 +69,14 @@ export function AlwaysWithYou() {
             <CompanionVisual kind="pet" />
             <div className={styles.companionCopy}>
               <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-signal-green">
-                {t('Pet')}
+                {t('Desktop Pet')}
               </span>
               <h3 className="font-display mt-2 text-xl font-semibold text-content">
-                {t('A tiny companion that watches your agents work')}
+                {t('Monitor running AI agents on your desktop')}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-content-muted">
                 {t(
-                  'A pixel-art pet lives on your desktop and mirrors what your agents are doing — running, done, or waiting on you. Tap it to jump straight to the session that needs attention. Compatible with the open Codex pet-pack format, so community characters just work.'
+                  'A lightweight desktop pet shows when agents are running, finished, or waiting for approval. Click it to jump straight to that chat, and load community skins in the open Codex pet-pack format.'
                 )}
               </p>
             </div>
@@ -93,11 +93,11 @@ export function AlwaysWithYou() {
                 {t('IM Channels')}
               </span>
               <h3 className="font-display mt-2 text-xl font-semibold text-content">
-                {t('Command your computer from anywhere')}
+                {t('Run desktop tasks from Telegram or Discord')}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-content-muted">
                 {t(
-                  "Away from your desk? Message your agent from Telegram or Discord — it runs the task on your computer and reports back when it's done."
+                  'Message your Enconvo agent from Telegram or Discord while away from your desk. Tasks execute locally on your computer and send the results back to your chat.'
                 )}
               </p>
             </div>
@@ -114,11 +114,11 @@ export function AlwaysWithYou() {
                 {t('iPhone & Android app')}
               </span>
               <h3 className="font-display mt-2 text-xl font-semibold text-content">
-                {t("Your computer's chats, in your pocket")}
+                {t('Use your computer’s AI agents from iPhone or Android')}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-content-muted">
                 {t(
-                  'Pair your iPhone or Android phone with Enconvo on your computer to reach its projects and chats from anywhere. Every chat keeps running on your computer, and messages are end-to-end encrypted.'
+                  'Pair your iPhone or Android phone with Enconvo on your Mac, Windows, or Linux computer to continue projects and chats remotely. Tasks stay on your computer, and messages are end-to-end encrypted.'
                 )}
               </p>
             </div>

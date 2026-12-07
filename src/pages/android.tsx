@@ -57,11 +57,11 @@ export default function AndroidPage() {
   return (
     <>
       <Head>
-        <title>{t('Enconvo for Android — Google Play and APK')}</title>
+        <title>{t('Android Companion App (Google Play & APK) | Enconvo')}</title>
         <meta
           name="description"
           content={t(
-            'Get Enconvo for Android on Google Play or as an APK, and pair it with Enconvo on your computer to use its agents and chats from your phone.'
+            'Download Enconvo for Android on Google Play or as an APK. Pair it with your Mac, Windows, or Linux computer for end-to-end encrypted mobile access to chats.'
           )}
         />
         <link
@@ -75,13 +75,13 @@ export default function AndroidPage() {
         <main className="mx-auto max-w-[1080px] px-4 pb-24 pt-32 sm:px-6 sm:pt-40 lg:px-12">
           <section className="flex items-center justify-between gap-12">
             <div className="min-w-0 max-w-2xl">
-              <p className={metaLabel}>{t('Android app')}</p>
+              <p className={metaLabel}>{t('Android companion app')}</p>
               <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl sm:leading-[1.1]">
                 {t('Enconvo for Android')}
               </h1>
               <p className="mt-5 text-base leading-7 text-content-body sm:text-lg sm:leading-8">
                 {t(
-                  'Pair your Android phone with Enconvo on your computer and take its agents and chats with you. Its chats keep running on your computer, and messages are end-to-end encrypted. The phone has chats of its own too, so you can start before you pair.'
+                  'Enconvo for Android pairs with Enconvo on your Mac, Windows, or Linux computer over end-to-end encryption. Continue desktop agent tasks and projects from your phone, or start standalone phone chats before you pair.'
                 )}
               </p>
               <div className="mt-8">
@@ -153,11 +153,11 @@ export default function AndroidPage() {
 
           <section id="install" className="mt-20 scroll-mt-28 sm:mt-24">
             <h2 className="text-2xl font-semibold sm:text-3xl">
-              {t('Install in three steps')}
+              {t('How to install and pair Enconvo on Android')}
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-7 text-content-muted">
               {t(
-                'Google Play installs the app and keeps it up to date. Pairing works the same from either install.'
+                'Install from Google Play for automatic updates or sideload the official APK, then pair with your computer in three steps.'
               )}
             </p>
             <ol className="mt-8 grid gap-3 lg:grid-cols-3">
@@ -181,7 +181,9 @@ export default function AndroidPage() {
           </section>
 
           <section id="apk" className={`${card} mt-3 scroll-mt-28`}>
-            <h2 className="text-lg font-semibold">{t('Install the APK instead')}</h2>
+            <h2 className="text-lg font-semibold">
+              {t('Install the Enconvo Android APK directly')}
+            </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-content-body">
               {t(
                 "For phones without Google Play, or where Enconvo isn't listed there. Android asks once before it lets your browser install apps."
@@ -201,7 +203,9 @@ export default function AndroidPage() {
 
           <section className="mt-16 grid gap-3 md:grid-cols-2">
             <div className={card}>
-              <h2 className="text-lg font-semibold">{t('What you need')}</h2>
+              <h2 className="text-lg font-semibold">
+                {t('Requirements for Android pairing')}
+              </h2>
               <ul className="mt-4 space-y-3 text-sm leading-6 text-content-body">
                 {[
                   t(
@@ -233,7 +237,7 @@ export default function AndroidPage() {
                   }
                   className="font-medium text-content underline decoration-hairline-strong underline-offset-4 hover:decoration-content"
                 >
-                  {t('Download Enconvo')}
+                  {t('Download Enconvo for Mac, Windows, or Linux')}
                 </a>
               </p>
             </div>

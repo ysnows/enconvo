@@ -290,8 +290,8 @@ export function AffiliatePortal({
         <title>
           {t(
             page === 'dashboard'
-              ? 'Affiliate dashboard - Enconvo'
-              : 'Affiliate program - Enconvo'
+              ? 'Affiliate Dashboard | Enconvo'
+              : 'Affiliate Program & Partner Payouts | Enconvo'
           )}
         </title>
         {page === 'program' ? (
@@ -299,7 +299,7 @@ export function AffiliatePortal({
             <meta
               name="description"
               content={t(
-                `Earn ${program.commission_rate}% of every payment from customers you refer to Enconvo, renewals included. Paid monthly by PayPal or Wise.`
+                `Earn ${program.commission_rate}% recurring cash commission on Enconvo lifetime licenses and Cloud renewals, with a ${program.cookie_days}-day cookie and monthly PayPal or Wise payouts.`
               )}
             />
             <link

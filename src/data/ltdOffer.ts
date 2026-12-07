@@ -22,7 +22,7 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'standard',
     name: 'Standard',
-    description: 'Your everyday AI assistant.',
+    description: 'Full desktop features on 1 computer with 1 year of updates.',
     devices: '1 device',
     deviceCount: 1,
     updates: '1 year of free updates',
@@ -31,7 +31,8 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'premium',
     name: 'Premium',
-    description: 'For all your computers, with lifetime updates.',
+    description:
+      'Full desktop features on up to 3 computers with lifetime updates.',
     devices: '3 devices',
     deviceCount: 3,
     updates: 'Lifetime free updates',
@@ -40,7 +41,8 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'teams',
     name: 'Teams',
-    description: 'Five seats, each on its own account.',
+    description:
+      '5 individual accounts, 1 computer per seat, with lifetime updates.',
     // One computer per Seat, so the per-computer price is the per-seat price.
     devices: '5 seats, one computer each',
     deviceCount: 5,

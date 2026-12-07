@@ -1,3 +1,3 @@
 export const SITE_URL = 'https://www.enconvo.com'
 export const SITE_DESCRIPTION =
-  'A native AI assistant that works across your apps. Automate tasks, dictate, search your documents, and use cloud AI or local models.'
+  'Enconvo is a native AI assistant and agent for Mac (Windows and Linux in open beta) that works inside your apps with cloud AI, your API keys, or local models.'

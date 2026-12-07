@@ -127,20 +127,20 @@ export function HeroDownloadButton({ arch }: { arch: MacArch }) {
     >
       {/* Every platform's label is in the HTML; Home.module.css shows the visitor's (html[data-os]). */}
       <span className={styles.downloadLabel} data-for="any">
-        <span>{t('Get started for free')}</span>
+        <span>{t('Download Enconvo free')}</span>
       </span>
       <span className={styles.downloadLabel} data-for="mac">
         <AppleLogoIcon className="h-[18px] w-[18px]" />
-        <span>{t('Get started for free')}</span>
+        <span>{t('Download for Mac')}</span>
       </span>
       <span className={styles.downloadLabel} data-for="windows">
         <WindowsLogoIcon className="h-4 w-4" />
-        <span>{t('Get started for free')}</span>
+        <span>{t('Download for Windows')}</span>
         <span className={styles.downloadBeta}>{t('Beta')}</span>
       </span>
       <span className={styles.downloadLabel} data-for="linux">
         <LinuxLogoIcon className="h-[18px] w-[18px]" />
-        <span>{t('Get started for free')}</span>
+        <span>{t('Download for Linux')}</span>
         <span className={styles.downloadBeta}>{t('Beta')}</span>
       </span>
     </a>

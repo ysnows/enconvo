@@ -28,7 +28,7 @@ function Preview({ item }: { item: UseCase }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`}
-          alt=""
+          alt={t(item.title)}
           width={480}
           height={360}
           loading="lazy"

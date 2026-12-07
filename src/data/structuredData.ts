@@ -15,8 +15,7 @@ import { SITE_DESCRIPTION, SITE_URL } from './siteMetadata'
 
 type Translate = (source: string) => string
 
-const HOMEPAGE_TITLE =
-  'Enconvo — AI Assistant & Agent for Your Computer and Phone'
+const HOMEPAGE_TITLE = 'Native AI Assistant & Agent for Mac | Enconvo'
 
 // The Cloud plan behind each subscription lookup key, as the pricing cards name them
 // (CLOUD_TIERS in components/Pricing.tsx).
