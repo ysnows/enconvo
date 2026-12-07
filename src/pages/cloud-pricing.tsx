@@ -17,6 +17,11 @@ import {
   type PricingOffering,
   type TokenUsageKey,
 } from '@/lib/cloud-pricing'
+import {
+  formatCompactPointsPerMonth,
+  formatCompactPointsWithUnit,
+  formatTierDiscount,
+} from '@/lib/cloud-pricing-format'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 const TOKEN_LABELS: Record<TokenUsageKey, string> = {
@@ -124,20 +129,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   'data-documents': 'Data & documents',
 }
 
-/**
- * A settlement multiplier as the discount people read: 0.5 is "50% off" (5 折 in Chinese).
- * Discounts are never written as fractions or multipliers.
- */
-function percentOff(
-  multiplier: number,
-  t: (source: string, values?: Record<string, string | number>) => string
-) {
-  const off = Math.round((1 - multiplier) * 100)
-  if (off === 50) return t('50% off')
-  if (off === 75) return t('75% off')
-  return t('{p0}% off', { p0: off })
-}
-
 function effectivePoints(
   usdPerMillion: number,
   usdPerPoint: number,
@@ -233,7 +224,7 @@ function FormulaSummary({
           </span>
           {discount != null && discount < 1 && (
             <span className="rounded bg-signal-blue/15 px-1.5 py-px text-[10px] font-medium text-signal-blue">
-              {percentOff(discount, t)}
+              {formatTierDiscount(discount, locale, t)}
             </span>
           )}
         </div>
@@ -500,8 +491,8 @@ function PricingRow({
               <span
                 className="rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-signal-blue"
                 title={t('Boost model: Pro {p0}, Max {p1}', {
-                  p0: percentOff(offering.tierDiscounts.pro, t),
-                  p1: percentOff(offering.tierDiscounts.max, t),
+                  p0: formatTierDiscount(offering.tierDiscounts.pro, locale, t),
+                  p1: formatTierDiscount(offering.tierDiscounts.max, locale, t),
                 })}
               >
                 {t('Boost')}
@@ -559,7 +550,7 @@ function PricingRow({
                   {t('Viewing at ')}
                   <span className="text-content">
                     {activeTier === 'plus'
-                      ? t('Plus (no boost)')
+                      ? t('Plus (no Boost discount)')
                       : activeTier === 'pro'
                       ? t('Pro')
                       : t('Max')}
@@ -657,8 +648,8 @@ const TIERS: Array<{
   annual: string
   monthlyCents: number
   annualCents: number
-  points: string
-  boost: { multiplier: number; cap: string } | null
+  allowancePoints: number
+  boost: { multiplier: number; equivalentPoints: number } | null
   soon?: boolean
   highlight?: boolean
 }> = [
@@ -669,7 +660,7 @@ const TIERS: Array<{
     annual: '$96',
     monthlyCents: 1000,
     annualCents: 9600,
-    points: '500K points / month',
+    allowancePoints: 500_000,
     boost: null,
   },
   {
@@ -679,8 +670,8 @@ const TIERS: Array<{
     annual: '$480',
     monthlyCents: 5000,
     annualCents: 48000,
-    points: '2.5M points / month',
-    boost: { multiplier: 0.5, cap: 'up to 5M points' },
+    allowancePoints: 2_500_000,
+    boost: { multiplier: 0.5, equivalentPoints: 5_000_000 },
     highlight: true,
   },
   {
@@ -690,8 +681,8 @@ const TIERS: Array<{
     annual: '$960',
     monthlyCents: 10000,
     annualCents: 96000,
-    points: '5M points / month',
-    boost: { multiplier: 0.25, cap: 'up to 20M points' },
+    allowancePoints: 5_000_000,
+    boost: { multiplier: 0.25, equivalentPoints: 20_000_000 },
   },
 ]
 
@@ -709,7 +700,7 @@ const BILLING_FAQ = [
   ],
   [
     'Why can the final charge vary between requests?',
-    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. The final one-time point rounding is applied only after every component is known.',
+    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. Components are summed at full precision and rounded to whole points for the catalog charge; on Boost models, the Pro or Max tier discount is then applied and rounded again to the nearest whole point.',
   ],
   [
     'How are refunds or billing corrections handled?',
@@ -749,6 +740,11 @@ export default function CloudPricingPage({
   const [freeOnly, setFreeOnly] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeTier, setActiveTier] = useState<Tier>('plus')
+  const selectedTier = TIERS.find((item) => item.id === activeTier) ?? TIERS[0]
+  const selectedAllowancePoints =
+    selectedTier.id === 'plus' && catalog
+      ? catalog.cloudPolicy.cloudPlanAllowancePoints
+      : selectedTier.allowancePoints
   const now = useNow(60_000)
 
   useEffect(() => {
@@ -879,7 +875,7 @@ export default function CloudPricingPage({
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-content-muted sm:text-lg">
                 {t(
-                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, including Pro and Max boost-model discounts.'
+                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, including Pro and Max Boost model discounts.'
                 )}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -918,19 +914,16 @@ export default function CloudPricingPage({
               {catalog && (
                 <div className="mt-4 flex items-center justify-between rounded-lg border border-hairline bg-canvas/40 px-3 py-2.5">
                   <div className="text-xs text-content-muted">
-                    {t('Cloud Plan allowance')}
+                    {t('{p0} monthly allowance', { p0: t(selectedTier.name) })}
                   </div>
                   <div className="text-sm font-medium tabular-nums text-content">
-                    {POINTS.format(
-                      catalog.cloudPolicy.cloudPlanAllowancePoints
-                    )}{' '}
-                    {t(' pts / mo')}
+                    {POINTS.format(selectedAllowancePoints)} {t(' pts / mo')}
                   </div>
                 </div>
               )}
               <p className="mt-4 text-[11px] leading-5 text-content-ash">
                 {t(
-                  'USD values are usage equivalents for comparison, not a separate checkout. Components stay at full precision and are rounded once after summing; positive paid charges have a 1-point minimum.'
+                  'USD values are usage equivalents for comparison, not a separate checkout. Formula components stay at full precision and round to whole points for the catalog total (1-point minimum on positive paid charges); on Boost models, the Pro or Max discount is applied to that total and rounded again.'
                 )}
               </p>
             </div>
@@ -982,7 +975,7 @@ export default function CloudPricingPage({
               </div>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and reduced rates on boost models: DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
+                  'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and Boost discounts — lower prices on DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
                 )}
               </p>
             </div>
@@ -1077,22 +1070,57 @@ export default function CloudPricingPage({
                       </span>
                     </div>
                   )}
-                  <div className="mt-3 text-sm text-content">{t(tier.points)}</div>
+                  <div className="mt-3 text-sm text-content">
+                    {formatCompactPointsPerMonth(
+                      tier.allowancePoints,
+                      locale,
+                      t
+                    )}
+                  </div>
                   {tier.boost ? (
-                    <div className="mt-3 inline-flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
-                      <span aria-hidden="true">⚡</span>
-                      <span>
-                        <I18nText
-                          source={'{p0} boost models · {p1}'}
-                          values={{
-                            p0: (
-                              <strong className="font-semibold">
-                                {percentOff(tier.boost.multiplier, t)}
-                              </strong>
-                            ),
-                            p1: t(tier.boost.cap),
-                          }}
-                        />
+                    <div className="mt-3 flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                      >
+                        <path d="M10.5 2.5H4a1.5 1.5 0 0 0-1.5 1.5v6.5l7.2 7.2a1.5 1.5 0 0 0 2.1 0l5.4-5.4a1.5 1.5 0 0 0 0-2.1L10.5 2.5Z" />
+                        <circle cx="6.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                      </svg>
+                      <span className="space-y-0.5">
+                        <span className="block">
+                          <I18nText
+                            source={'{p0} on Boost models'}
+                            values={{
+                              p0: (
+                                <strong className="font-semibold">
+                                  {formatTierDiscount(
+                                    tier.boost.multiplier,
+                                    locale,
+                                    t
+                                  )}
+                                </strong>
+                              ),
+                            }}
+                          />
+                        </span>
+                        <span className="block text-[11px] leading-4 text-signal-green/80">
+                          {t(
+                            'Included points cover up to {p0} at standard rates; applies to top-ups too.',
+                            {
+                              p0: formatCompactPointsWithUnit(
+                                tier.boost.equivalentPoints,
+                                locale,
+                                t
+                              ),
+                            }
+                          )}
+                        </span>
                       </span>
                     </div>
                   ) : (
@@ -1122,7 +1150,7 @@ export default function CloudPricingPage({
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Browse active and preview models across chat, image, video, speech, and web search. Select Plus, Pro, or Max above to preview boost discounts, then expand any row for its billing formula.'
+                  'Browse active and preview models across chat, image, video, speech, and web search. Select Plus, Pro, or Max above to preview Boost discounts, then expand any row for its billing formula.'
                 )}
               </p>
             </div>
@@ -1319,8 +1347,7 @@ export default function CloudPricingPage({
                     {t('Price')}
                     {activeTier !== 'plus' && (
                       <span className="ml-1 normal-case tracking-normal text-signal-blue">
-                        · {activeTier === 'pro' ? t('Pro') : t('Max')}{' '}
-                        {t(' boost')}
+                        · {activeTier === 'pro' ? t('Pro Boost') : t('Max Boost')}
                       </span>
                     )}
                   </span>
@@ -1413,30 +1440,34 @@ export default function CloudPricingPage({
               <div className="mt-8 grid overflow-hidden rounded-xl border border-hairline bg-surface-elevated/40 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
-                    value: POINTS.format(
-                      catalog.cloudPolicy.cloudPlanAllowancePoints
+                    value: POINTS.format(selectedAllowancePoints),
+                    label: t(
+                      '{p0} plan points are added for each monthly allowance period.',
+                      { p0: t(selectedTier.name) }
                     ),
-                    label:
-                      'Cloud Plan points are added for each monthly allowance period.',
                     large: true,
+                    translatedLabel: true,
                   },
                   {
                     value: 'Monthly reset',
                     label:
                       'Unused subscription allowance does not roll over and expires when the allowance resets.',
                     large: false,
+                    translatedLabel: false,
                   },
                   {
                     value: 'Subscription first',
                     label:
                       'Charges spend the subscription allowance before using purchased top-up points.',
                     large: false,
+                    translatedLabel: false,
                   },
                   {
                     value: 'Top-ups stay',
                     label:
                       'Purchased top-up points do not expire, but cannot be transferred or redeemed for cash.',
                     large: false,
+                    translatedLabel: false,
                   },
                 ].map((card, i) => (
                   <div
@@ -1453,7 +1484,7 @@ export default function CloudPricingPage({
                       {card.value}
                     </div>
                     <p className="mt-2 text-xs leading-5 text-content-muted">
-                      {t(card.label)}
+                      {card.translatedLabel ? card.label : t(card.label)}
                     </p>
                   </div>
                 ))}
@@ -1486,13 +1517,13 @@ export default function CloudPricingPage({
                     },
                     {
                       n: '02',
-                      title: 'Evaluate once',
-                      text: 'Provider quanta are applied first. All formula components are then summed at full precision.',
+                      title: 'Evaluate catalog',
+                      text: 'Provider quanta are applied first. All formula components are summed at full precision and rounded to whole points for the catalog total.',
                     },
                     {
                       n: '03',
                       title: 'Settle points',
-                      text: 'The final total is rounded once to the nearest point and written with an immutable billing snapshot.',
+                      text: 'On Boost models, the Pro or Max tier discount is applied to the catalog points and rounded again to the nearest whole point. Each settled charge is written with an immutable billing snapshot.',
                     },
                   ].map((step) => (
                     <li key={step.n} className="flex gap-4">
@@ -1525,12 +1556,16 @@ export default function CloudPricingPage({
                     [
                       'Do top-up points expire?',
                       catalog
-                        ? `Purchased top-up points do not expire until used. The ${POINTS.format(
-                            catalog.cloudPolicy.cloudPlanAllowancePoints
-                          )}-point Cloud Plan allowance resets monthly and unused allowance does not roll over.`
+                        ? t(
+                            'Purchased top-up points do not expire until used. The {p0} monthly allowance ({p1} points) resets each month and unused allowance does not roll over.',
+                            {
+                              p0: t(selectedTier.name),
+                              p1: POINTS.format(selectedAllowancePoints),
+                            }
+                          )
                         : 'Point policy is shown only when the live billing catalog is available.',
-                    ],
-                  ].map(([question, answer]) => (
+                    ] as const,
+                  ].map(([question, answer], idx) => (
                     <details key={question} className="group py-4">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-content transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40">
                         <span>{t(question)}</span>
@@ -1550,7 +1585,9 @@ export default function CloudPricingPage({
                         </span>
                       </summary>
                       <p className="max-w-2xl pt-3 text-xs leading-6 text-content-muted">
-                        {t(answer)}
+                        {idx < BILLING_FAQ.length || !catalog
+                          ? t(answer)
+                          : answer}
                       </p>
                     </details>
                   ))}

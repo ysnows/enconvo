@@ -20,6 +20,12 @@ import {
   teamsCents,
   usd,
 } from '@/lib/lifetime-pricing'
+import {
+  formatCompactPoints,
+  formatCompactPointsWithUnit,
+  formatExactPoints,
+  formatTierDiscount,
+} from '@/lib/cloud-pricing-format'
 
 interface CheckIconProps {
   className: string
@@ -234,6 +240,17 @@ type DiffCell =
       unitValues?: Record<string, string>
       tone?: 'good' | 'limit'
     }
+  | {
+      kind: 'points'
+      points: number
+      notation: 'exact' | 'compact'
+      unit?: string
+    }
+  | {
+      kind: 'boost'
+      multiplier: number
+      equivalentPoints: number
+    }
 const INCLUDED: DiffCell = { kind: 'included' }
 const NONE: DiffCell = { kind: 'none' }
 const amount = (text: string, unit?: string): DiffCell => ({
@@ -241,6 +258,11 @@ const amount = (text: string, unit?: string): DiffCell => ({
   text,
   unit,
 })
+const pointsCell = (
+  points: number,
+  notation: 'exact' | 'compact',
+  unit?: string
+): DiffCell => ({ kind: 'points', points, notation, unit })
 
 // One cell per PLAN_COLUMNS entry, in its order.
 const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
@@ -261,38 +283,26 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
     feature: 'Cloud points',
     hint: 'For Cloud models and services',
     cells: [
-      amount('5,000', 'once'),
-      amount('50,000', 'bonus'),
-      amount('150,000', 'bonus'),
-      amount('50,000', 'per seat'),
-      amount('500K', 'a month'),
-      amount('2.5M', 'a month'),
-      amount('5M', 'a month'),
+      pointsCell(5_000, 'exact', 'once'),
+      pointsCell(50_000, 'exact', 'bonus'),
+      pointsCell(150_000, 'exact', 'bonus'),
+      pointsCell(50_000, 'exact', 'per seat'),
+      pointsCell(500_000, 'compact', 'a month'),
+      pointsCell(2_500_000, 'compact', 'a month'),
+      pointsCell(5_000_000, 'compact', 'a month'),
     ],
   },
   {
     feature: 'Model discounts',
-    hint: 'DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash',
+    hint: 'Boost models (DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash); applies to top-ups too',
     cells: [
       NONE,
       NONE,
       NONE,
       NONE,
       NONE,
-      {
-        kind: 'value',
-        text: '50% off',
-        unit: 'up to {p0} points',
-        unitValues: { p0: '5M' },
-        tone: 'good',
-      },
-      {
-        kind: 'value',
-        text: '75% off',
-        unit: 'up to {p0} points',
-        unitValues: { p0: '20M' },
-        tone: 'good',
-      },
+      { kind: 'boost', multiplier: 0.5, equivalentPoints: 5_000_000 },
+      { kind: 'boost', multiplier: 0.25, equivalentPoints: 20_000_000 },
     ],
   },
   {
@@ -641,7 +651,7 @@ function BillingSwitch({
 }
 
 function DiffValue({ cell }: { cell: DiffCell }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   if (cell.kind === 'none')
     return (
       <span className={compare.none} role="img" aria-label={t('Not included')}>
@@ -663,6 +673,30 @@ function DiffValue({ cell }: { cell: DiffCell }) {
       >
         <path d="M5.5 12.5 10 17l8.5-10" />
       </svg>
+    )
+  if (cell.kind === 'points')
+    return (
+      <>
+        <span className={compare.value}>
+          {cell.notation === 'compact'
+            ? formatCompactPoints(cell.points, locale)
+            : formatExactPoints(cell.points, locale)}
+        </span>
+        {cell.unit && <span className={compare.valueUnit}>{t(cell.unit)}</span>}
+      </>
+    )
+  if (cell.kind === 'boost')
+    return (
+      <>
+        <span className={compare.value} data-tone="good">
+          {formatTierDiscount(cell.multiplier, locale, t)}
+        </span>
+        <span className={compare.valueUnit}>
+          {t('included points cover {p0}', {
+            p0: formatCompactPointsWithUnit(cell.equivalentPoints, locale, t),
+          })}
+        </span>
+      </>
     )
   return (
     <>
@@ -1035,6 +1069,8 @@ type CardRow = {
   /** The row's message. `{p0}` in it is `strong`, set in bold. */
   text: string
   strong?: string
+  /** True when `strong` is already formatted or translated for the locale. */
+  rawStrong?: boolean
   desc?: string
   descValues?: Record<string, string>
   /** An "everything in…" row, marked with a plus instead of a check. */
@@ -1065,7 +1101,7 @@ const FREE_ROWS: CardRow[] = [
 // plan lifts all of it, and pairs up to 10 devices per computer. The free Cloud Fast
 // dictation time is the exception: every plan has some (CLOUD_FAST_TIME has the paid
 // plans'). The long labels sit in the grid's wider middle column, so a new limit goes last.
-const FREE_LIMITS: { label: string; value: string }[] = [
+const FREE_LIMITS: { label: string; value?: string; points?: number }[] = [
   { label: 'Devices', value: '1' },
   { label: 'Meetings / mo', value: '60 min' },
   { label: 'Captions / mo', value: '60 min' },
@@ -1074,7 +1110,7 @@ const FREE_LIMITS: { label: string; value: string }[] = [
   { label: 'Workflow', value: '1' },
   { label: 'Scheduled task', value: '1 active' },
   { label: 'IM bot', value: '1 running' },
-  { label: 'Points, once', value: '5,000' },
+  { label: 'Points, once', points: 5_000 },
   ...(SHOW_2_5_12_FEATURES ? [{ label: 'Other computer', value: '1' }] : []),
   { label: 'Cloud Fast / day', value: '20 min' },
   { label: 'Cloud Fast / mo', value: '2 h' },
@@ -1134,7 +1170,8 @@ const PAID_ONLY: string[] = [
 function licenseRows(
   tier: LicenseTier,
   seats: number,
-  seatPrice: string
+  seatPrice: string,
+  locale: string
 ): CardRow[] {
   const isTeams = tier === 'Teams'
   const lifetime = tier !== 'Standard'
@@ -1160,13 +1197,15 @@ function licenseRows(
     isTeams
       ? {
           text: '{p0} Cloud points to share',
-          strong: (seats * 50000).toLocaleString('en-US'),
+          strong: formatExactPoints(seats * 50_000, locale),
+          rawStrong: true,
           desc: '{p0} per seat.',
-          descValues: { p0: '50,000' },
+          descValues: { p0: formatExactPoints(50_000, locale) },
         }
       : {
           text: '{p0} Cloud points bonus',
-          strong: tier === 'Premium' ? '150,000' : '50,000',
+          strong: formatExactPoints(tier === 'Premium' ? 150_000 : 50_000, locale),
+          rawStrong: true,
         },
     { text: '{p0} free updates', strong: lifetime ? 'Lifelong' : '1 year' },
     isTeams
@@ -1182,14 +1221,23 @@ function licenseRows(
   ]
 }
 
-function cloudRows(tier: CloudTier): CardRow[] {
+function cloudRows(
+  tier: CloudTier,
+  locale: string,
+  t: (source: string, values?: Record<string, string | number>) => string
+): CardRow[] {
   return [
     {
       text: 'Everything a license unlocks',
       desc: 'Every cap off, Sync and more, while you subscribe.',
       plus: true,
     },
-    { text: '{p0} points / month', strong: tier.points, rates: true },
+    {
+      text: '{p0} points / month',
+      strong: formatExactPoints(tier.points, locale),
+      rawStrong: true,
+      rates: true,
+    },
     {
       text: 'Every Cloud model & service',
       desc: 'Chat, image, TTS and transcription.',
@@ -1199,14 +1247,21 @@ function cloudRows(tier: CloudTier): CardRow[] {
     { text: 'No API keys needed' },
     tier.discount
       ? {
-          text: '{p0} select models',
-          strong: tier.discount.price,
-          desc: 'DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash, up to {p0} points of usage.',
-          descValues: { p0: tier.discount.cap },
+          text: '{p0} on Boost models',
+          strong: formatTierDiscount(tier.discount.multiplier, locale, t),
+          rawStrong: true,
+          desc: 'DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash. Included points cover up to {p0} at standard rates; applies to top-ups too.',
+          descValues: {
+            p0: formatCompactPointsWithUnit(
+              tier.discount.equivalentPoints,
+              locale,
+              t
+            ),
+          },
         }
       : {
           text: 'Standard model rates',
-          desc: 'Pro and Max get 50% and 75% off DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash.',
+          desc: 'Pro and Max get 50% and 75% off Boost models (DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash).',
         },
     { text: '5 devices' },
     { text: 'Updates + priority support' },
@@ -1398,7 +1453,9 @@ function CardRows({ rows }: { rows: CardRow[] }) {
             {row.strong ? (
               <I18nText
                 source={row.text}
-                values={{ p0: <strong>{t(row.strong)}</strong> }}
+                values={{
+                  p0: <strong>{row.rawStrong ? row.strong : t(row.strong)}</strong>,
+                }}
               />
             ) : (
               t(row.text)
@@ -1476,7 +1533,7 @@ function SeatStepper({
 }
 
 function FreeCard() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   return (
     <article
       className={clsx(cards.card, cards.left)}
@@ -1536,7 +1593,11 @@ function FreeCard() {
             {FREE_LIMITS.map((limit) => (
               <div key={limit.label}>
                 <dt>{t(limit.label)}</dt>
-                <dd>{t(limit.value)}</dd>
+                <dd>
+                  {limit.points !== undefined
+                    ? formatExactPoints(limit.points, locale)
+                    : t(limit.value ?? '')}
+                </dd>
               </div>
             ))}
           </dl>
@@ -1565,7 +1626,7 @@ function LicenseCard({
   now: number
   saleBadge?: string
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [seats, setSeats] = useState(TEAMS_MIN_SEATS)
   const lookupKey = tier.toLowerCase()
   const [checkoutFailed, setCheckoutFailed] = useCheckoutFailed(lookupKey)
@@ -1663,7 +1724,7 @@ function LicenseCard({
       </p>
       <div className={cards.body}>
         <CardRows
-          rows={licenseRows(tier, seats, usd(prices.teams_seat.cents))}
+          rows={licenseRows(tier, seats, usd(prices.teams_seat.cents), locale)}
         />
         <p className={cards.foot}>
           {t('Want AI included? Add any Cloud plan on top.')}
@@ -1675,24 +1736,24 @@ function LicenseCard({
 
 interface CloudTier {
   name: CloudTierName
-  points: string
+  points: number
   monthly: { price: string; lookupKey: string }
   annual: { price: string; was: string; perMonth: string; lookupKey: string }
-  /** The lower rate on select models, and how many points of usage get it. */
-  discount?: { price: string; cap: string }
+  /** Boost-model settlement multiplier, and the standard-rate usage covered by included points. */
+  discount?: { multiplier: number; equivalentPoints: number }
 }
 
 // Tier data mirrors the in-app plan picker (PlansDialog / worker cloudTiers).
 const CLOUD_TIERS: CloudTier[] = [
   {
     name: 'Plus',
-    points: '500,000',
+    points: 500_000,
     monthly: { price: '$10', lookupKey: 'monthly' },
     annual: { price: '$96', was: '$120', perMonth: '$8', lookupKey: 'yearly' },
   },
   {
     name: 'Pro',
-    points: '2,500,000',
+    points: 2_500_000,
     monthly: { price: '$50', lookupKey: 'pro_monthly' },
     annual: {
       price: '$480',
@@ -1700,11 +1761,11 @@ const CLOUD_TIERS: CloudTier[] = [
       perMonth: '$40',
       lookupKey: 'pro_yearly',
     },
-    discount: { price: '50% off', cap: '5M' },
+    discount: { multiplier: 0.5, equivalentPoints: 5_000_000 },
   },
   {
     name: 'Max',
-    points: '5,000,000',
+    points: 5_000_000,
     monthly: { price: '$100', lookupKey: 'max_monthly' },
     annual: {
       price: '$960',
@@ -1712,7 +1773,7 @@ const CLOUD_TIERS: CloudTier[] = [
       perMonth: '$80',
       lookupKey: 'max_yearly',
     },
-    discount: { price: '75% off', cap: '20M' },
+    discount: { multiplier: 0.25, equivalentPoints: 20_000_000 },
   },
 ]
 
@@ -1737,7 +1798,7 @@ function CloudCard({
   /** A running sale takes `percentOff` off the first payment (the first month or year) only. */
   sale?: { badge: string; percentOff: number }
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [name, setName] = useState<CloudTierName>('Plus')
   const tier = CLOUD_TIERS.find((item) => item.name === name) ?? CLOUD_TIERS[0]
   const isAnnual = billing === 'annual'
@@ -1832,7 +1893,7 @@ function CloudCard({
         }
       />
       <div className={cards.body}>
-        <CardRows rows={cloudRows(tier)} />
+        <CardRows rows={cloudRows(tier, locale, t)} />
         <p className={cards.foot}>
           {t('Your own keys stay free and unlimited here too.')}
         </p>
