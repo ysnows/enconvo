@@ -27,7 +27,8 @@ assert.deepEqual(slugs(filterUseCases(useCases, 'All', '  ')), initialOrder)
 assert.deepEqual(slugs(filterUseCases(useCases, 'All', '  RESUME website ')), [
   'resume-to-personal-website',
 ])
-assert.deepEqual(slugs(filterUseCases(useCases, 'All', 'résumé')), [
+// Accents fold both ways, so a bare 'résumé' also finds Dictation's "pause and resume".
+assert.deepEqual(slugs(filterUseCases(useCases, 'All', 'résumé CV')), [
   'resume-to-personal-website',
 ])
 assert.deepEqual(slugs(filterUseCases(useCases, 'AI Agent', 'browser tools')), [
