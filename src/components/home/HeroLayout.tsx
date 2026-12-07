@@ -120,12 +120,16 @@ html[data-os='ios'] .${styles.platformChip}[data-os-chip='ios'], html[data-os='a
 }
 `
 
+// Set as HTML: React escapes a <style> text child, which would turn the quotes and > in these
+// selectors into entities and drop the rules.
 export function HeroLayout() {
   return (
     <Head>
-      <style id="enconvo-hero-layout" key="enconvo-hero-layout">
-        {layout}
-      </style>
+      <style
+        id="enconvo-hero-layout"
+        key="enconvo-hero-layout"
+        dangerouslySetInnerHTML={{ __html: layout }}
+      />
     </Head>
   )
 }
