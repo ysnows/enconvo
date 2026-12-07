@@ -2794,10 +2794,13 @@
   "Continue only if you started connecting Grok Bot yourself, just now. Whoever started it gets this control, so if someone sent you this link, deny it. You can disconnect Grok Bot at any time in Grok Bot's settings in Enconvo.": "続行するのは、たった今ご自身で Grok Bot の接続を始めた場合だけにしてください。接続を始めた人がこの操作権限を得るため、誰かからこのリンクが送られてきた場合は拒否してください。Grok Bot の接続は、Enconvo の Grok Bot の設定からいつでも解除できます。",
   "{p0} change": "{p0} 件の変更",
   "{p0} changes": "{p0} 件の変更",
+  "{p0} changes (2–4)": "{p0} 件の変更",
   "{p0} highlight": "{p0} 件のハイライト",
   "{p0} highlights": "{p0} 件のハイライト",
+  "{p0} highlights (2–4)": "{p0} 件のハイライト",
   "{p0} match": "{p0} 件の一致",
   "{p0} matches": "{p0} 件の一致",
+  "{p0} matches (2–4)": "{p0} 件の一致",
   "{p0} release": "{p0} 件のリリース",
   "{p0} releases": "{p0} 件のリリース"
 }

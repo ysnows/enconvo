@@ -47,6 +47,56 @@ const organization = {
   ],
 }
 
+/** One thing for sale, at `cents`, bought from the page at `url`. */
+const offer = (name: string, cents: number, url: string) => ({
+  '@type': 'Offer',
+  name,
+  price: price(cents),
+  priceCurrency: 'USD',
+  url,
+})
+
+/**
+ * Each Cloud plan, monthly and yearly, at the price it renews at. With `sale`, its offer is the
+ * first payment at the sale's price, followed by the price it renews at one period later.
+ */
+function cloudPlanOffers(
+  url: string,
+  t: Translate,
+  sale?: { now: number; lastDay: string }
+) {
+  return CLOUD_PLANS.map(({ key, name, period }) => {
+    const cents = SUBSCRIPTION_CENTS[key]
+    const unitCode = period === 'month' ? 'MON' : 'ANN'
+    const spec = (specCents: number) => ({
+      '@type': 'UnitPriceSpecification',
+      price: price(specCents),
+      priceCurrency: 'USD',
+      billingDuration: period === 'month' ? 'P1M' : 'P1Y',
+      referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode },
+    })
+    const plan = `${t(name)} (${t('Cloud Plan')})`
+    if (!sale)
+      return { ...offer(plan, cents, url), priceSpecification: spec(cents) }
+    // A sale comes off the first month or year only (the Cloud card's "First month, then …"):
+    // the offer is that first payment, and the regular price takes over one period later.
+    const firstCents = saleCents(cents, sale.now)
+    return {
+      ...offer(plan, firstCents, url),
+      priceValidUntil: sale.lastDay,
+      priceSpecification: [
+        { ...spec(firstCents), priceType: 'https://schema.org/SalePrice' },
+        {
+          ...spec(cents),
+          priceType: 'https://schema.org/ListPrice',
+          billingStart: 1,
+          unitCode,
+        },
+      ],
+    }
+  })
+}
+
 /**
  * What the homepage's pricing section sells at `now`: the free tier, the lifetime licenses at
  * their scheduled price (with a running sale taken off, as the cards show it), and the Cloud
@@ -61,15 +111,8 @@ function pricingOffers(pricingUrl: string, t: Translate, now: number) {
         Date.parse(sale.until) - 60_000
       )
     : undefined
-  const offer = (name: string, cents: number) => ({
-    '@type': 'Offer',
-    name,
-    price: price(cents),
-    priceCurrency: 'USD',
-    url: pricingUrl,
-  })
   return [
-    offer(t('Free tier'), 0),
+    offer(t('Free tier'), 0, pricingUrl),
     ...(
       [
         ['Standard', prices.standard.cents],
@@ -77,39 +120,18 @@ function pricingOffers(pricingUrl: string, t: Translate, now: number) {
         ['Teams', teamsCents(TEAMS_BASE_SEATS, now)],
       ] as const
     ).map(([name, cents]) => ({
-      ...offer(`${t(name)} (${t('Lifetime License')})`, saleCents(cents, now)),
+      ...offer(
+        `${t(name)} (${t('Lifetime License')})`,
+        saleCents(cents, now),
+        pricingUrl
+      ),
       ...(saleLastDay ? { priceValidUntil: saleLastDay } : {}),
     })),
-    ...CLOUD_PLANS.map(({ key, name, period }) => {
-      const cents = SUBSCRIPTION_CENTS[key]
-      const unitCode = period === 'month' ? 'MON' : 'ANN'
-      const spec = (specCents: number) => ({
-        '@type': 'UnitPriceSpecification',
-        price: price(specCents),
-        priceCurrency: 'USD',
-        billingDuration: period === 'month' ? 'P1M' : 'P1Y',
-        referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode },
-      })
-      const plan = `${t(name)} (${t('Cloud Plan')})`
-      if (!saleLastDay)
-        return { ...offer(plan, cents), priceSpecification: spec(cents) }
-      // A sale comes off the first month or year only (the Cloud card's "First month, then …"):
-      // the offer is that first payment, and the regular price takes over one period later.
-      const firstCents = saleCents(cents, now)
-      return {
-        ...offer(plan, firstCents),
-        priceValidUntil: saleLastDay,
-        priceSpecification: [
-          { ...spec(firstCents), priceType: 'https://schema.org/SalePrice' },
-          {
-            ...spec(cents),
-            priceType: 'https://schema.org/ListPrice',
-            billingStart: 1,
-            unitCode,
-          },
-        ],
-      }
-    }),
+    ...cloudPlanOffers(
+      pricingUrl,
+      t,
+      saleLastDay ? { now, lastDay: saleLastDay } : undefined
+    ),
   ]
 }
 
@@ -120,7 +142,7 @@ function pricingOffers(pricingUrl: string, t: Translate, now: number) {
 function softwareApplication(
   locale: Locale,
   t: Translate,
-  offers?: ReturnType<typeof pricingOffers>
+  offers?: Record<string, unknown>[]
 ) {
   const home = canonicalUrl('/', locale)
   return {
@@ -208,6 +230,48 @@ export function getDownloadStructuredData(
         inLanguage: locale,
       },
       softwareApplication(locale, t),
+    ],
+  }
+}
+
+/**
+ * The Cloud pricing page: the page, the app with the Cloud plans at the prices its plan cards
+ * show (the page shows no sale), and the billing questions its FAQ answers whatever the live
+ * catalog says, as `[question, answer]` in English.
+ */
+export function getCloudPricingStructuredData(
+  locale: Locale,
+  t: Translate,
+  title: string,
+  description: string,
+  faq: readonly (readonly [string, string])[]
+) {
+  const url = canonicalUrl('/cloud-pricing', locale)
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: title,
+        description,
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+        mainEntity: { '@id': `${canonicalUrl('/', locale)}#application` },
+        inLanguage: locale,
+      },
+      softwareApplication(locale, t, cloudPlanOffers(url, t)),
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        url,
+        inLanguage: locale,
+        mainEntity: faq.map(([question, answer]) => ({
+          '@type': 'Question',
+          name: t(question),
+          acceptedAnswer: { '@type': 'Answer', text: t(answer) },
+        })),
+      },
     ],
   }
 }

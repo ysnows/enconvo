@@ -2794,10 +2794,13 @@
   "Continue only if you started connecting Grok Bot yourself, just now. Whoever started it gets this control, so if someone sent you this link, deny it. You can disconnect Grok Bot at any time in Grok Bot's settings in Enconvo.": "방금 직접 Grok Bot 연결을 시작한 경우에만 계속하세요. 연결을 시작한 사람이 이 제어 권한을 얻으므로, 누군가 이 링크를 보냈다면 거부하세요. Grok Bot 연결은 언제든지 Enconvo의 Grok Bot 설정에서 해제할 수 있습니다.",
   "{p0} change": "변경 사항 {p0}건",
   "{p0} changes": "변경 사항 {p0}건",
+  "{p0} changes (2–4)": "변경 사항 {p0}건",
   "{p0} highlight": "주요 변경 {p0}건",
   "{p0} highlights": "주요 변경 {p0}건",
+  "{p0} highlights (2–4)": "주요 변경 {p0}건",
   "{p0} match": "일치 {p0}건",
   "{p0} matches": "일치 {p0}건",
+  "{p0} matches (2–4)": "일치 {p0}건",
   "{p0} release": "릴리스 {p0}건",
   "{p0} releases": "릴리스 {p0}건"
 }

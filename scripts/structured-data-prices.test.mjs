@@ -9,6 +9,11 @@ import ts from 'typescript'
 // the list price its card shows for that billing period (CLOUD_TIERS in Pricing.tsx), or during
 // a sale at the card's first payment followed by that list price, and the lifetime licenses with a sale's last day only while the sale runs. The homepage refreshes
 // hourly (revalidate in pages/index.tsx), so an ended sale leaves its JSON-LD within the hour.
+// The Cloud pricing page's JSON-LD names each plan at the list price its plan cards show (TIERS
+// in pages/cloud-pricing.tsx), sale or not, since that page shows none, and carries the FAQ
+// answers that don't depend on the live catalog (BILLING_FAQ there).
+//
+// Run: node --test scripts/structured-data-prices.test.mjs
 
 const compilerOptions = {
   module: ts.ModuleKind.CommonJS,
@@ -33,7 +38,12 @@ async function load(path, mock = {}) {
 
 // CLOUD_TIERS is a plain literal inside the component file: read it without rendering React.
 async function cloudTiers() {
-  const file = new URL('../src/components/Pricing.tsx', import.meta.url)
+  return literal('../src/components/Pricing.tsx', 'CLOUD_TIERS')
+}
+
+/** The value of the plain literal `name` is declared as in the .tsx file at `path`. */
+async function literal(path, name) {
+  const file = new URL(path, import.meta.url)
   const source = ts.createSourceFile(
     file.pathname,
     await readFile(file, 'utf8'),
@@ -41,23 +51,22 @@ async function cloudTiers() {
     true,
     ts.ScriptKind.TSX
   )
-  let literal
+  let text
   source.forEachChild(function visit(node) {
-    if (
-      ts.isVariableDeclaration(node) &&
-      node.name.getText(source) === 'CLOUD_TIERS'
-    )
-      literal = node.initializer.getText(source)
-    else node.forEachChild(visit)
+    if (ts.isVariableDeclaration(node) && node.name.getText(source) === name) {
+      let value = node.initializer
+      while (ts.isAsExpression(value)) value = value.expression
+      text = value.getText(source)
+    } else node.forEachChild(visit)
   })
-  assert.ok(literal, 'CLOUD_TIERS is in Pricing.tsx')
-  return vm.runInNewContext(`(${literal})`)
+  assert.ok(text, `${name} is in ${path}`)
+  return vm.runInNewContext(`(${text})`)
 }
 
 const cents = (price) => Math.round(Number(price.replace(/[$,]/g, '')) * 100)
 const amount = (value) => Math.round(Number(value) * 100)
 
-async function homepageOffers(now) {
+async function structuredData() {
   const lifetimePricing = await load('../src/lib/lifetime-pricing.ts')
   const stripePrices = await load('../src/lib/stripe-prices.ts', {
     './lifetime-pricing': lifetimePricing,
@@ -76,7 +85,12 @@ async function homepageOffers(now) {
       SITE_DESCRIPTION: '',
     },
   })
-  const graph = structuredData.getHomepageStructuredData(
+  return { lifetimePricing, structuredData }
+}
+
+async function homepageOffers(now) {
+  const { lifetimePricing, structuredData: data } = await structuredData()
+  const graph = data.getHomepageStructuredData(
     'en',
     (s) => s,
     now,
@@ -201,4 +215,56 @@ test('Lifetime offers carry priceValidUntil only while a sale runs', async () =>
       )
     }
   }
+})
+
+test("the Cloud pricing page names each plan at its card's list price, and its catalog-free FAQ", async () => {
+  const tiers = await literal('../src/pages/cloud-pricing.tsx', 'TIERS')
+  const faq = await literal('../src/pages/cloud-pricing.tsx', 'BILLING_FAQ')
+  const { structuredData: data } = await structuredData()
+  const url = 'https://www.enconvo.com/cloud-pricing'
+  const graph = data.getCloudPricingStructuredData(
+    'en',
+    (s) => s,
+    'Title',
+    'Description',
+    faq
+  )['@graph']
+  assert.deepEqual(
+    graph.map((node) => node['@type']),
+    ['WebPage', 'SoftwareApplication', 'FAQPage']
+  )
+  assert.equal(graph[0]['@id'], `${url}#webpage`)
+  assert.equal(graph[0].name, 'Title')
+  assert.equal(graph[0].mainEntity['@id'], `${graph[1]['@id']}`)
+  const offers = graph[1].offers
+  assert.equal(offers.length, tiers.length * 2, 'a monthly and a yearly offer for every tier')
+  for (const tier of tiers) {
+    for (const [duration, card] of [
+      ['P1M', tier.monthly],
+      ['P1Y', tier.annual],
+    ]) {
+      const label = `${tier.name} ${duration}`
+      const offer = offers.find(
+        (item) =>
+          item.name === `${tier.name} (Cloud Plan)` &&
+          item.priceSpecification.billingDuration === duration
+      )
+      assert.ok(offer, `${label} has an offer`)
+      const listed = cents(card.replace(/\/yr$/, ''))
+      assert.equal(amount(offer.price), listed, label)
+      assert.equal(amount(offer.priceSpecification.price), listed, label)
+      assert.equal(offer.url, url, label)
+      assert.equal('priceValidUntil' in offer, false, label)
+    }
+  }
+  assert.equal(faq.length, 4)
+  assert.deepEqual(
+    graph[2].mainEntity.map((item) => [item.name, item.acceptedAnswer.text]),
+    faq.map(([question, answer]) => [question, answer])
+  )
+  const page = await readFile(
+    new URL('../src/pages/cloud-pricing.tsx', import.meta.url),
+    'utf8'
+  )
+  assert.match(page, /\.\.\.BILLING_FAQ,/, "the page's FAQ shows the same answers")
 })

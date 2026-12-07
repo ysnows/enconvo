@@ -76,21 +76,32 @@ export default function CloudPoints() {
     setPending(null)
   }
 
+  // The page's title and description, in the tab while the sign-in check runs too: the server
+  // renders that state, so without them its HTML had an empty <title>.
+  const head = (
+    <Head>
+      <title>{t('Buy Cloud Points Top-Up Packs | Enconvo')}</title>
+      <meta
+        name="description"
+        content={t(
+          'Buy one-time Enconvo Cloud points top-up packs for hosted AI chat, speech, transcription, and image generation in Enconvo. Top-up points never expire.'
+        )}
+      />
+    </Head>
+  )
+
   if (loading) {
-    return <div>{t('Loading...')}</div>
+    return (
+      <>
+        {head}
+        <div>{t('Loading...')}</div>
+      </>
+    )
   }
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
-      <Head>
-        <title>{t('Buy Cloud Points Top-Up Packs | Enconvo')}</title>
-        <meta
-          name="description"
-          content={t(
-            'Buy one-time Enconvo Cloud points top-up packs for hosted AI chat, speech, transcription, and image generation in Enconvo. Top-up points never expire.'
-          )}
-        />
-      </Head>
+      {head}
 
       <div className="mx-auto max-w-4xl px-4 py-8">
         <button

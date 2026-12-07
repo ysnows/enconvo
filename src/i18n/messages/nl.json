@@ -2794,10 +2794,13 @@
   "Continue only if you started connecting Grok Bot yourself, just now. Whoever started it gets this control, so if someone sent you this link, deny it. You can disconnect Grok Bot at any time in Grok Bot's settings in Enconvo.": "Ga alleen verder als je zelf zojuist bent begonnen met het koppelen van Grok Bot. Wie het koppelen is begonnen, krijgt deze controle. Heeft iemand je deze link gestuurd, weiger dan. Je kunt Grok Bot altijd ontkoppelen in de instellingen van Grok Bot in Enconvo.",
   "{p0} change": "{p0} wijziging",
   "{p0} changes": "{p0} wijzigingen",
+  "{p0} changes (2–4)": "{p0} wijzigingen",
   "{p0} highlight": "{p0} hoogtepunt",
   "{p0} highlights": "{p0} hoogtepunten",
+  "{p0} highlights (2–4)": "{p0} hoogtepunten",
   "{p0} match": "{p0} resultaat",
   "{p0} matches": "{p0} resultaten",
+  "{p0} matches (2–4)": "{p0} resultaten",
   "{p0} release": "{p0} release",
   "{p0} releases": "{p0} releases"
 }

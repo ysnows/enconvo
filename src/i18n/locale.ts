@@ -99,6 +99,27 @@ export function canonicalUrl(path: string, locale: Locale): string {
 
 export type Messages = Record<string, string>
 export type Values = Record<string, string | number>
+
+const pluralRules = new Map<string, Intl.PluralRules>()
+
+/**
+ * The message key for a count, from its English forms: `one` for 1 and `other` for the rest,
+ * except where the locale's plural rules (Intl.PluralRules) put the count in their `few`
+ * category and `few` is given. Of the site's locales only Polish has one, for 2–4, 22–24, 32–34
+ * and so on, where its noun takes a form of its own. Every catalog has the `few` key, and the
+ * others give it their `other` form.
+ */
+export function countKey(
+  locale: string,
+  count: number,
+  forms: { one: string; few?: string; other: string }
+): string {
+  if (count === 1) return forms.one
+  if (!forms.few) return forms.other
+  let rules = pluralRules.get(locale)
+  if (!rules) pluralRules.set(locale, (rules = new Intl.PluralRules(locale)))
+  return rules.select(count) === 'few' ? forms.few : forms.other
+}
 export function translate(
   messages: Messages,
   source: unknown,

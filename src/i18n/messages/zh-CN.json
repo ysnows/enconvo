@@ -2794,10 +2794,13 @@
   "Continue only if you started connecting Grok Bot yourself, just now. Whoever started it gets this control, so if someone sent you this link, deny it. You can disconnect Grok Bot at any time in Grok Bot's settings in Enconvo.": "只有在你本人刚刚发起连接 Grok Bot 时才继续。谁发起连接，谁就获得这项控制权；如果这个链接是别人发给你的，请拒绝。你可以随时在 Enconvo 的 Grok Bot 设置中断开 Grok Bot。",
   "{p0} change": "{p0} 项变更",
   "{p0} changes": "{p0} 项变更",
+  "{p0} changes (2–4)": "{p0} 项变更",
   "{p0} highlight": "{p0} 项亮点",
   "{p0} highlights": "{p0} 项亮点",
+  "{p0} highlights (2–4)": "{p0} 项亮点",
   "{p0} match": "{p0} 处匹配",
   "{p0} matches": "{p0} 处匹配",
+  "{p0} matches (2–4)": "{p0} 处匹配",
   "{p0} release": "{p0} 个版本",
   "{p0} releases": "{p0} 个版本"
 }
