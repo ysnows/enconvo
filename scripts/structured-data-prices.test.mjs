@@ -3,20 +3,22 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import test from 'node:test'
 import vm from 'node:vm'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
 // The homepage's JSON-LD offers name the same prices as its pricing cards: each Cloud plan at
 // the list price its card shows for that billing period (CLOUD_TIERS in Pricing.tsx), or during
-// a sale at the card's first payment followed by that list price, and the lifetime licenses with a sale's last day only while the sale runs. The homepage refreshes
-// hourly (revalidate in pages/index.tsx), so an ended sale leaves its JSON-LD within the hour.
-// The Cloud pricing page's JSON-LD names each plan at the list price its plan cards show (TIERS
-// in pages/cloud-pricing.tsx), sale or not, since that page shows none, and carries the FAQ
-// answers that don't depend on the live catalog (BILLING_FAQ there).
+// a sale at the card's first payment followed by that list price, and the lifetime licenses with
+// a sale's last day only while the sale runs. Both the homepage and the Cloud pricing page
+// refresh hourly (revalidate in pages/index.tsx and pages/cloud-pricing.tsx), so an ended sale
+// leaves their JSON-LD and cards within the hour.
 //
 // Run: node --test scripts/structured-data-prices.test.mjs
 
 const compilerOptions = {
   module: ts.ModuleKind.CommonJS,
+  jsx: ts.JsxEmit.ReactJSX,
   esModuleInterop: true,
   target: ts.ScriptTarget.ES2020,
 }
@@ -29,7 +31,12 @@ async function load(path, mock = {}) {
   const module = { exports: {} }
   const require = createRequire(url)
   new Function('require', 'module', 'exports', outputText)(
-    (name) => (Object.hasOwn(mock, name) ? mock[name] : require(name)),
+    (name) =>
+      Object.hasOwn(mock, name)
+        ? mock[name]
+        : /\.(?:webp|png|jpe?g|svg)$/.test(name)
+        ? { __esModule: true, default: { src: name } }
+        : require(name),
     module,
     module.exports
   )
@@ -216,28 +223,110 @@ test('Lifetime offers carry priceValidUntil only while a sale runs', async () =>
   }
 })
 
-test("the Cloud pricing page agrees with the homepage offers during and after a sale, and carries its catalog-free FAQ", async () => {
+function* elements(node) {
+  if (Array.isArray(node)) for (const child of node) yield* elements(child)
+  else if (node && typeof node === 'object' && node.props) {
+    yield node
+    yield* elements(node.props.children)
+  }
+}
+
+async function renderCloudPricingPage(now) {
+  const { lifetimePricing, structuredData: data } = await structuredData()
+  const format = await load('../src/lib/cloud-pricing-format.ts')
+  const copy = await load('../src/lib/cloud-pricing-copy.ts')
+  const localeTools = await load('../src/i18n/locale.ts')
+  const translate = (source, values = {}) =>
+    source.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`))
+  const HeadStub = ({ children }) => React.createElement('head-stub', null, children)
+  const react = {
+    ...React,
+    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+    useEffect: () => {},
+    useMemo: (fn) => fn(),
+    useCallback: (fn) => fn,
+  }
+  const pageModule = await load('../src/pages/cloud-pricing.tsx', {
+    react,
+    'next/head': { __esModule: true, default: HeadStub },
+    'next/link': {
+      __esModule: true,
+      default: ({ href, prefetch: _prefetch, children, ...props }) =>
+        React.createElement('a', { href, ...props }, children),
+    },
+    '@/i18n/I18nText': {
+      I18nText: ({ source, values = {} }) =>
+        React.createElement(
+          React.Fragment,
+          null,
+          ...source.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? values[part] : part))
+        ),
+    },
+    '@/i18n/server': {
+      withI18nProps: (fn) => fn,
+    },
+    '@/i18n/locale': {
+      ...localeTools,
+      canonicalUrl: (path) => `https://www.enconvo.com${path}`,
+    },
+    '@/i18n/I18nProvider': {
+      useI18n: () => ({ t: translate, locale: 'en' }),
+    },
+    '@/data/structuredData': data,
+    '@/components/Sale': {
+      SITE_BUILT_AT: 0,
+      saleLastDay: (sale, locale) =>
+        new Intl.DateTimeFormat(locale, {
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'America/Los_Angeles',
+        }).format(Date.parse(sale.until) - 60_000),
+    },
+    '@/lib/lifetime-pricing': lifetimePricing,
+    '@/components/Logo': { Logo: () => null },
+    '@/components/LanguageSwitcher': { LanguageSwitcher: () => null },
+    '@/lib/cloud-pricing': { fetchPricingCatalog: async () => null },
+    '@/lib/cloud-pricing-format': format,
+    '@/lib/cloud-pricing-copy': copy,
+  })
+  const tree = pageModule.default({ renderedAt: now })
+  const heads = [...elements(tree)].filter((el) => el.type === HeadStub)
+  assert.equal(heads.length, 1, 'Cloud pricing renders one <Head>')
+  const scripts = [...elements(heads[0].props.children)].filter(
+    (el) => el.type === 'script' && el.props.type === 'application/ld+json'
+  )
+  assert.equal(scripts.length, 1, 'Cloud pricing emits one JSON-LD script inside <Head>')
+  const parsed = JSON.parse(scripts[0].props.dangerouslySetInnerHTML.__html)
+  const html = renderToStaticMarkup(tree)
+  const staticProps = await pageModule.getStaticProps()
+  return { parsed, html, staticProps, lifetimePricing }
+}
+
+test('the rendered Cloud pricing <Head> emits valid JSON-LD agreeing with homepage offers, cards, FAQ, revalidation, and i18n slice', async () => {
   const tiers = await literal('../src/pages/cloud-pricing.tsx', 'TIERS')
   const faq = await literal('../src/pages/cloud-pricing.tsx', 'BILLING_FAQ')
-  const { lifetimePricing, structuredData: data } = await structuredData()
+  const { lifetimePricing } = await structuredData()
   const url = 'https://www.enconvo.com/cloud-pricing'
   const pricingUrl = 'https://www.enconvo.com/#pricing'
+
   const checkAt = async (now) => {
-    const graph = data.getCloudPricingStructuredData(
-      'en',
-      (s) => s,
-      now,
-      'Title',
-      'Description',
-      faq
-    )['@graph']
+    const { parsed, html, staticProps } = await renderCloudPricingPage(now)
+    assert.ok(
+      typeof staticProps.revalidate === 'number' &&
+        staticProps.revalidate > 0 &&
+        staticProps.revalidate <= 3600,
+      'getStaticProps revalidates at least hourly across sale boundaries'
+    )
+    assert.ok(typeof staticProps.props.renderedAt === 'number', 'passes renderedAt')
+
+    const graph = parsed['@graph']
     assert.deepEqual(
       graph.map((node) => node['@type']),
       ['WebPage', 'SoftwareApplication', 'FAQPage']
     )
     assert.equal(graph[0]['@id'], `${url}#webpage`)
-    assert.equal(graph[0].name, 'Title')
     assert.equal(graph[0].mainEntity['@id'], `${graph[1]['@id']}`)
+
     const homeCloud = (await homepageOffers(now)).offers.filter(
       (offer) => offer.priceSpecification
     )
@@ -246,27 +335,58 @@ test("the Cloud pricing page agrees with the homepage offers during and after a 
       homeCloud,
       `Cloud pricing offers match homepage offers at ${new Date(now).toISOString()}`
     )
-    assert.equal(
-      graph[1].offers.length,
-      tiers.length * 2,
-      'a monthly and a yearly offer for every tier'
-    )
+    assert.equal(graph[1].offers.length, tiers.length * 2)
     for (const offer of graph[1].offers) assert.equal(offer.url, pricingUrl)
+
+    // Verify rendered cards agree with the JSON-LD offers during and after a sale.
+    const sale = lifetimePricing.lifetimeSale(now)
+    for (const tier of tiers) {
+      const monthly = lifetimePricing.usd(lifetimePricing.saleCents(tier.monthlyCents, now))
+      const annual = lifetimePricing.usd(lifetimePricing.saleCents(tier.annualCents, now))
+      assert.ok(html.includes(monthly), `card displays ${monthly}`)
+      assert.ok(html.includes(annual), `card displays ${annual}`)
+      if (sale) {
+        assert.ok(html.includes(tier.monthly), `card shows struck list price ${tier.monthly}`)
+        assert.ok(html.includes(tier.annual), `card shows renewal annual ${tier.annual}`)
+      }
+    }
+
     assert.equal(faq.length, 4)
     assert.deepEqual(
       graph[2].mainEntity.map((item) => [item.name, item.acceptedAnswer.text]),
-      faq.map(([question, answer]) => [question, answer])
+      Array.from(faq, ([question, answer]) => [question, answer])
     )
+    for (const [question, answer] of faq) {
+      assert.ok(html.includes(question), `rendered FAQ includes question: ${question}`)
+      assert.ok(html.includes(answer), `rendered FAQ includes answer: ${answer}`)
+    }
   }
+
   for (const sale of lifetimePricing.LIFETIME_SALES) {
     await checkAt(Date.parse(sale.until) - 3_600_000)
     await checkAt(Date.parse(sale.until) + 60_000)
     await checkAt(Date.parse(sale.from) - 60_000)
   }
   await checkAt(Date.now())
-  const page = await readFile(
-    new URL('../src/pages/cloud-pricing.tsx', import.meta.url),
-    'utf8'
+
+  // Verify message-map.json['/cloud-pricing'] ships every key getCloudPricingStructuredData translates.
+  const map = JSON.parse(
+    await readFile(new URL('../src/i18n/message-map.json', import.meta.url), 'utf8')
   )
-  assert.match(page, /\.\.\.BILLING_FAQ,/, "the page's FAQ shows the same answers")
+  const slice = new Set(map['/cloud-pricing'])
+  const { SITE_DESCRIPTION } = await load('../src/data/siteMetadata.ts')
+  const { heroTabs } = await load('../src/data/heroShowcase.tsx', {
+    react: React,
+  })
+  for (const required of [
+    'Cloud Plan',
+    'Plus',
+    'Pro',
+    'Max',
+    SITE_DESCRIPTION,
+    ...faq.flat(),
+    ...heroTabs.map((tab) => tab.tagline),
+  ]) {
+    assert.ok(slice.has(required), `/cloud-pricing i18n slice includes ${JSON.stringify(required)}`)
+  }
 })

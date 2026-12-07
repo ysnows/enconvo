@@ -1,6 +1,6 @@
 # Builds www.enconvo.com (the enconvo-website Worker) and deploys it on each push to main, and on demand
-# from main (Actions > Deploy > Run workflow, branch main). A pull request is installed, type-checked
-# and built, never deployed.
+# from main (Actions > Deploy > Run workflow, branch main). A pull request runs i18n checks, unit tests,
+# type-checks and builds, never deploys.
 # Setup, the token's permissions and rollback: AGENTS.md, Deployment.
 name: Deploy
 
@@ -20,7 +20,7 @@ env:
 
 jobs:
   check:
-    name: Type-check and build
+    name: Test, type-check and build
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -41,6 +41,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check i18n and unit tests
+        run: |
+          pnpm run check:i18n
+          git diff --exit-code src/i18n/message-map.json
+          node --test scripts/*.test.mjs
       - name: Type-check
         run: pnpm exec next typegen && pnpm exec tsc --noEmit
       - name: Build
