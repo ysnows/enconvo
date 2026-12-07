@@ -50,8 +50,9 @@ yarn-error.log*
 # vercel
 .vercel
 
-# changelog archive files, written by the build (src/lib/changelog/source.ts)
+# changelog archive files and their index, written by the build (src/lib/changelog/source.ts)
 /public/changelog-data/
+/public/changelog-archive.json*
 
 # written by `npm run build` from the pages the build rendered
 /public/sitemap.xml

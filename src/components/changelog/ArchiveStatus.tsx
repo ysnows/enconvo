@@ -6,13 +6,31 @@ import type { Entry } from '@/lib/changelog/entries'
 
 export type ArchiveState = 'idle' | 'loading' | 'ready' | 'error'
 
-/** One of the changelog's archive files, fetched the first time the page needs it. */
-export function useArchive(url: string) {
+// Names the newest archive files (src/lib/changelog/source.ts writes it with them, unhashed).
+const ARCHIVE_INDEX = '/changelog-archive.json'
+
+async function fetchEntries(url: string) {
+  const response = await fetch(url)
+  if (!response.ok) {
+    throw Object.assign(new Error(`HTTP ${response.status}`), {
+      status: response.status,
+    })
+  }
+  return (await response.json()) as Entry[]
+}
+
+/**
+ * One of the changelog's archive files, fetched the first time the page needs it. A page left open
+ * across a deploy still names the old file, which the deploy removed: on a 404 it asks the archive
+ * index for the current file and fetches that instead.
+ */
+export function useArchive(url: string, kind: 'stable' | 'betas') {
   const [state, setState] = useState<{
     status: ArchiveState
     entries: Entry[] | null
   }>({ status: 'idle', entries: null })
   const requestRef = useRef<Promise<void> | null>(null)
+  const urlRef = useRef(url)
 
   const load = useCallback(() => {
     if (requestRef.current) {
@@ -20,20 +38,32 @@ export function useArchive(url: string) {
     }
 
     setState({ status: 'loading', entries: null })
-    requestRef.current = fetch(url)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`)
+    requestRef.current = fetchEntries(urlRef.current)
+      .catch(async (error) => {
+        if (error?.status !== 404) {
+          throw error
         }
-        return response.json() as Promise<Entry[]>
+        const index = await fetch(ARCHIVE_INDEX, { cache: 'no-store' }).then(
+          (response) => (response.ok ? response.json() : null)
+        )
+        const current = index?.[kind]
+        if (typeof current !== 'string' || current === urlRef.current) {
+          throw error
+        }
+        urlRef.current = current
+        return fetchEntries(current)
       })
       .then((entries) => setState({ status: 'ready', entries }))
       .catch((error) => {
-        console.warn('[changelog] archive failed to load', url, error)
+        console.warn(
+          '[changelog] archive failed to load',
+          urlRef.current,
+          error
+        )
         requestRef.current = null
         setState({ status: 'error', entries: null })
       })
-  }, [url])
+  }, [kind])
 
   return { ...state, load }
 }

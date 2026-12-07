@@ -80,6 +80,7 @@ export interface ArchiveFiles {
 const ARCHIVE_DIR = path.join(process.cwd(), 'public', 'changelog-data')
 const ARCHIVE_URL = '/changelog-data'
 const ARCHIVE_NAME = /^(stable|betas)-[0-9a-f]{12}\.json$/
+const ARCHIVE_INDEX = path.join(process.cwd(), 'public', 'changelog-archive.json')
 
 async function writeArchive(name: string, entries: Entry[]) {
   const body = JSON.stringify(entries)
@@ -124,10 +125,19 @@ export function writeChangelogArchive() {
       }
     }
 
-    return {
+    const files = {
       stable: `${ARCHIVE_URL}/${stable}`,
       betas: `${ARCHIVE_URL}/${betas}`,
     }
+    // An unhashed index of the newest files, for a page left open across a deploy: the files it
+    // names are gone, so it asks here for the current ones (components/changelog/ArchiveStatus).
+    const temporary = `${ARCHIVE_INDEX}.${process.pid}-${Math.random()
+      .toString(36)
+      .slice(2)}`
+    await fs.writeFile(temporary, JSON.stringify(files))
+    await fs.rename(temporary, ARCHIVE_INDEX)
+
+    return files
   })()
   return archived
 }

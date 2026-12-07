@@ -579,8 +579,8 @@ export default function ChangelogPage({
   // The page ships the newest releases whole and the rest without their notes. The archive
   // files hold every release and every beta build; they load when search, the Beta channel, a
   // link to a beta build or an older release's notes need them.
-  const stableArchive = useArchive(archive.stable)
-  const betaArchive = useArchive(archive.betas)
+  const stableArchive = useArchive(archive.stable, 'stable')
+  const betaArchive = useArchive(archive.betas, 'betas')
   const data = useMemo<ChangelogData>(
     () => ({
       stable: stableArchive.entries ?? stable,
