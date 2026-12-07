@@ -16,7 +16,7 @@ import { trackEvent } from '@/lib/analytics'
 
 type Placement = 'navigation' | 'page' | 'footer'
 /** link: text in the nav row; touch: the phone nav, beside the menu button; boxed: a corner control. */
-type Look = 'link' | 'touch' | 'boxed'
+type Look = 'link' | 'compact' | 'touch' | 'boxed'
 type PageRouter = Pick<NextRouter, 'pathname' | 'query' | 'asPath' | 'push'>
 
 /**
@@ -89,6 +89,13 @@ function triggerClass(look: Look, open: boolean) {
       open
         ? 'border-white/25 bg-[#202832]'
         : 'border-white/10 bg-[#141A22]/90'
+    } ${focusRing}`
+  // The site header's row, beside the Discord and X icons: their gray and box height.
+  if (look === 'compact')
+    return `inline-flex h-7 items-center rounded-lg px-1.5 text-xs font-semibold leading-none transition-colors ${
+      open
+        ? 'bg-white/[0.08] text-content'
+        : 'text-content-muted hover:text-content-body'
     } ${focusRing}`
   if (look === 'touch')
     return `inline-flex h-11 min-w-[44px] items-center justify-center rounded-[10px] px-2.5 text-[15px] font-semibold transition-colors ${
