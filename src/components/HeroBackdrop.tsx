@@ -172,7 +172,14 @@ export function HeroBackdrop({ paused = false }: { paused?: boolean }) {
       <div data-aurora-layer="bloom">
         <div data-aurora-art>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={auroraBloom.src} alt="" decoding="async" draggable={false} />
+          <img
+            src={auroraBloom.src}
+            width={auroraBloom.width}
+            height={auroraBloom.height}
+            alt=""
+            decoding="async"
+            draggable={false}
+          />
         </div>
       </div>
 

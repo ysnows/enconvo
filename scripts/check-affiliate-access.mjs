@@ -92,7 +92,8 @@ async function accountHarness(initial = null) {
 }
 console.log('PASS: account restoration, stale response isolation, sign-out, token refresh, retry and stale form submission')
 
-const { authFlowHref, affiliateReturnPath } = await load('lib/auth-flow.ts')
+const authFlow = await load('lib/auth-flow.ts')
+const { authFlowHref, affiliateReturnPath } = authFlow
 const { trackEvent } = await load('lib/analytics.ts', {
   './marketing-attribution': await load('lib/marketing-attribution.ts'),
   // The visitor allowed analytics; check-marketing-analytics covers the consent gate itself.
@@ -128,7 +129,10 @@ async function portal(page) {
   return { html: renderToStaticMarkup(h.value), h }
 }
 account = { state: 'loading' }
-assert.ok(!(await portal('program')).html.includes('data-component="AffiliateHero"'), 'no promotion flash while restoring a session')
+let loading = (await portal('program')).html
+assert.ok(!loading.includes('data-component="AffiliateHero"'), 'no promotion flash while restoring a session')
+assert.match(loading, /<h1[^>]*>Enconvo Affiliate program<\/h1>/, 'the server HTML of the program page has a heading')
+assert.ok(!(await portal('dashboard')).html.includes('<h1'), 'the dashboard keeps its own heading')
 account = { state: 'signed_out' }
 let view = await portal('program')
 assert.match(view.html, /Already applied\?/)
@@ -185,7 +189,7 @@ for (const query of [{ returnUrl: '/affiliate/dashboard' }, { from: 'app', sourc
     react: h.api, 'next/router': { useRouter: () => router },
     '@/i18n/server': { i18nStaticProps() {} },
     '@/i18n/I18nProvider': { useI18n: () => ({ t: s => s, locale: 'en' }) },
-    '@/lib/auth-flow': { affiliateReturnPath },
+    '@/lib/auth-flow': authFlow,
     '@/lib/supabase': { supabase: { auth: {
       getSession: async () => ({ data: { session: session('partner') } }),
       getUser: async () => ({ data: { user: session('partner').user } }),
@@ -194,6 +198,8 @@ for (const query of [{ returnUrl: '/affiliate/dashboard' }, { from: 'app', sourc
     './components/LoginForm': { __esModule: true, default: component('login') },
     '@/pages/components/LoginSuccess': { __esModule: true, default: component('success') },
     '@/components/LoginAccountChooser': { LoginAccountChooser: component('chooser') },
+    '@/components/ResumeCheckout': { ResumeCheckout: component('resume'), useResumeCheckout: () => ({ state: 'idle', retry() {} }) },
+    '@/components/PageCorner': { PageCornerActions: ({ children }) => children, pageCornerControlClass: '' },
     '@/utils/app/native_router': { NativeRouter: { async openApp() { opened++; return 'opened' } } },
   })
   h.mount(Login); await h.settle()
@@ -212,7 +218,7 @@ for (const fromApp of [false, true]) {
     'next/link': { __esModule: true, default: component('link') },
     '@/i18n/server': { i18nStaticProps() {} },
     '@/i18n/I18nProvider': { useI18n: () => ({ t: s => s }) },
-    '@/lib/auth-flow': { affiliateReturnPath },
+    '@/lib/auth-flow': authFlow,
     './components/ResetPwdForm': { __esModule: true, default: ResetForm },
     './login': { __esModule: true, default: Login },
   })

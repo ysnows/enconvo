@@ -78,7 +78,7 @@ export default function UseCasesPage() {
   return (
     <>
       <Head>
-        <title>{t('Enconvo Use Cases - Video Walkthroughs')}</title>
+        <title>{t('AI Assistant Use Cases & Walkthroughs | Enconvo')}</title>
         <link
           rel="canonical"
           href={canonicalUrl('/use-cases', locale)}
@@ -87,7 +87,7 @@ export default function UseCasesPage() {
         <meta
           name="description"
           content={t(
-            'Find your next task with Enconvo. Search real video walkthroughs for writing, research, Excel, workflows, and AI agents.'
+            'Watch real video walkthroughs of Enconvo automating Mac apps, Excel spreadsheets, research, writing, voice dictation, and multi-step AI agent workflows.'
           )}
         />
         <script
@@ -104,18 +104,18 @@ export default function UseCasesPage() {
           <div className={`${styles.container} ${styles.pageHero}`}>
             <p className={styles.eyebrow}>
               <I18nText
-                source={'{p0} real tasks. One assistant.'}
+                source={'{p0} video walkthroughs for Mac and desktop'}
                 values={{ p0: all.length }}
               />
             </p>
             <h1>
-              {t('A little inspiration.')}
+              {t('Enconvo use cases')}
               <br />
-              {t('A lot less busywork.')}
+              {t('and video walkthroughs')}
             </h1>
             <p className={styles.intro}>
               {t(
-                'From your first quick edit to a workflow that runs itself. Find a task, watch it happen, and make it part of your day.'
+                'See how Enconvo works inside real apps for writing, research, Excel spreadsheets, voice dictation, email triage, and automated AI agent workflows. Filter by category or search any task to watch a walkthrough.'
               )}
             </p>
           </div>
@@ -126,7 +126,11 @@ export default function UseCasesPage() {
             <h2 className="sr-only">{t('Explore walkthroughs')}</h2>
             <UseCaseGallery items={all} onOpen={openCase} />
             <div className={styles.footnote}>
-              <p>{t('New ideas for the tools you already use.')}</p>
+              <p>
+                {t(
+                  'Watch more Mac AI assistant demos, release tours, and workflow guides on YouTube.'
+                )}
+              </p>
               <a
                 href="https://www.youtube.com/@enconvo"
                 target="_blank"

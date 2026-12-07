@@ -1,12 +1,44 @@
-import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const { locales } = JSON.parse(
+  readFileSync(path.join(root, 'src/i18n/config.json'), 'utf8')
+)
+const otherLocales = locales.filter((locale) => locale !== 'en')
 const messages = JSON.parse(
   readFileSync(path.join(root, 'src/i18n/messages/zh-CN.json'), 'utf8')
 )
 const keys = new Set(Object.keys(messages))
+
+/**
+ * Deterministic URL-safe filename for a route's pre-sliced catalog under public/i18n-data/<locale>/.
+ * Kept in sync with sliceFileName in src/i18n/server.ts.
+ */
+function sliceFileName(pathname) {
+  if (!pathname || pathname === 'common') return 'common.json'
+  if (pathname === '/') return 'index.json'
+  const slug = pathname
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((segment) =>
+      segment
+        .replace(/^\[\[\.\.\.(.+)\]\]$/, '_opt_$1')
+        .replace(/^\[\.\.\.(.+)\]$/, '_rest_$1')
+        .replace(/^\[(.+)\]$/, '_$1')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+    )
+    .join('__')
+  return `${slug || 'index'}.json`
+}
 const normalize = (value) => value.replace(/\s+/g, ' ').trim()
 const cache = new Map()
 function resolveImport(from, target) {
@@ -99,12 +131,47 @@ for (const file of files(path.join(root, 'src/pages')).filter(
   const route = `/${name}`
   map[route] = [...new Set([...common, ...collect(file)])].sort()
 }
-writeFileSync(
-  path.join(root, 'src/i18n/message-map.json'),
-  JSON.stringify(map, null, 2) + '\n'
-)
+const mapPath = path.join(root, 'src/i18n/message-map.json')
+const nextMapJson = JSON.stringify(map, null, 2) + '\n'
+if (!existsSync(mapPath) || readFileSync(mapPath, 'utf8') !== nextMapJson) {
+  writeFileSync(mapPath, nextMapJson)
+}
+
+// Emit pre-sliced JSON files under public/i18n-data/<locale>/ so the Cloudflare Worker loads
+// only the active route's slice via its ASSETS binding instead of bundling all 11 catalogs (~1.34 MiB gzip).
+const routeFiles = new Map()
+for (const route of Object.keys(map)) {
+  const file = sliceFileName(route)
+  if (routeFiles.has(file)) {
+    throw new Error(
+      `i18n slice filename collision: ${routeFiles.get(file)} and ${route} both map to ${file}`
+    )
+  }
+  routeFiles.set(file, route)
+}
+const outDir = path.join(root, 'public/i18n-data')
+rmSync(outDir, { recursive: true, force: true })
+let slicesWritten = 0
+for (const locale of otherLocales) {
+  const catalog = JSON.parse(
+    readFileSync(path.join(root, `src/i18n/messages/${locale}.json`), 'utf8')
+  )
+  const localeDir = path.join(outDir, locale)
+  mkdirSync(localeDir, { recursive: true })
+  for (const [file, route] of routeFiles) {
+    const slice = Object.fromEntries(
+      map[route]
+        .filter((key) => Object.hasOwn(catalog, key))
+        .map((key) => [key, catalog[key]])
+    )
+    writeFileSync(path.join(localeDir, file), JSON.stringify(slice))
+    slicesWritten++
+  }
+}
 console.log(
   `Generated message map for ${
     Object.keys(map).length - 1
-  } pages; homepage uses ${map['/'].length} of ${keys.size} messages`
+  } pages (${slicesWritten} locale slices); homepage uses ${
+    map['/'].length
+  } of ${keys.size} messages`
 )

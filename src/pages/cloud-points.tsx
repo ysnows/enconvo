@@ -83,7 +83,13 @@ export default function CloudPoints() {
   return (
     <div className="min-h-screen bg-gray-900 text-white">
       <Head>
-        <title>{t('Enconvo Cloud Points')}</title>
+        <title>{t('Buy Cloud Points Top-Up Packs | Enconvo')}</title>
+        <meta
+          name="description"
+          content={t(
+            'Buy one-time Enconvo Cloud points top-up packs for hosted AI chat, speech, transcription, and image generation in Enconvo. Top-up points never expire.'
+          )}
+        />
       </Head>
 
       <div className="mx-auto max-w-4xl px-4 py-8">
@@ -107,12 +113,14 @@ export default function CloudPoints() {
           {t('Back to Account')}
         </button>
 
-        <h1 className="mb-4 text-3xl font-bold">{t('Enconvo Cloud Points')}</h1>
+        <h1 className="mb-4 text-3xl font-bold">
+          {t('Buy Enconvo Cloud Points')}
+        </h1>
 
         <div className="mb-8">
           <p className="mb-4 text-gray-300">
             {t(
-              'Enconvo Cloud points can be used for services like LLM, TTS, Speech-to-Text, Image generation, and more.'
+              'Add one-time Enconvo Cloud points to your balance for hosted language models, text-to-speech, speech-to-text, image and video generation, and web search.'
             )}
           </p>
           <p className="mt-2 text-gray-300">
@@ -137,16 +145,16 @@ export default function CloudPoints() {
               <div className="mb-4">
                 <Image
                   src="https://file.enconvo.com/circle_logo.png"
-                  alt={t('Enconvo Logo')}
+                  alt={t('Enconvo Cloud points icon')}
                   width={48}
                   height={48}
                   className="rounded-full"
                 />
               </div>
 
-              <h3 className="mb-2 text-xl font-semibold">
+              <h2 className="mb-2 text-xl font-semibold">
                 {pkg.points} {t(' Points')}
-              </h3>
+              </h2>
               <p className="mb-4 text-gray-300">{pkg.price}</p>
 
               <button

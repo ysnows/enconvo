@@ -17,31 +17,37 @@ import { INVITER_TERMS } from '@/lib/invite'
 // The marketing half of /affiliate: what the program pays, how it works and the FAQ.
 // Every number comes from the Worker's program terms; the example uses real list prices.
 
-const PREMIUM_LICENSE = 9900
 const PLUS_CLOUD_MONTHLY = 1000
 
-export function AffiliateHero({ terms }: { terms: ProgramTerms }) {
+export function AffiliateHero({
+  terms,
+  renderedAt = 0,
+}: {
+  terms: ProgramTerms
+  renderedAt?: number
+}) {
   const { t, locale } = useI18n()
+  const [now, setNow] = useState(renderedAt)
+  useEffect(() => setNow(Date.now()), [])
+  const premiumLicense = lifetimePrices(now).premium.cents
 
   const share = (amount: number) =>
     Math.round((amount * terms.commission_rate) / 100)
   const example = [
     {
-      what: `A reader buys a Premium license for ${formatCents(
-        PREMIUM_LICENSE,
-        { ...{ cents: false }, locale }
-      )}`,
-      earn: share(PREMIUM_LICENSE),
+      what: t('A reader buys a Premium license for {p0}', {
+        p0: formatCents(premiumLicense, { ...{ cents: false }, locale }),
+      }),
+      earn: share(premiumLicense),
     },
     {
-      what: `Another subscribes to Plus Cloud at ${formatCents(
-        PLUS_CLOUD_MONTHLY,
-        { ...{ cents: false }, locale }
-      )}/month`,
+      what: t('Another subscribes to Plus Cloud at {p0}/month', {
+        p0: formatCents(PLUS_CLOUD_MONTHLY, { ...{ cents: false }, locale }),
+      }),
       earn: share(PLUS_CLOUD_MONTHLY),
     },
     {
-      what: 'Their next 11 monthly renewals',
+      what: t('Their next 11 monthly renewals'),
       earn: share(PLUS_CLOUD_MONTHLY) * 11,
     },
   ]
@@ -56,14 +62,14 @@ export function AffiliateHero({ terms }: { terms: ProgramTerms }) {
         </span>
         <h1 className="mt-6 max-w-2xl text-4xl font-semibold leading-tight text-content sm:text-5xl sm:leading-[1.1]">
           <I18nText
-            source={'Earn {p0}% of what your referrals pay. Renewals included.'}
+            source={'Earn {p0}% recurring commission with Enconvo'}
             values={{ p0: terms.commission_rate }}
           />
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-8 text-content-body">
           <I18nText
             source={
-              'Share Enconvo with people who want an AI assistant on their computer. When someone buys through your link, you earn {p0}% of every payment they make, for as long as they keep paying.'
+              'Recommend Enconvo, the native AI assistant and agent for Mac and desktop. Earn {p0}% of every payment from customers you refer, including lifetime licenses and ongoing Cloud plan renewals.'
             }
             values={{ p0: terms.commission_rate }}
           />
@@ -133,22 +139,33 @@ export function TermsCards({ terms }: { terms: ProgramTerms }) {
     {
       big: `${terms.commission_rate}%`,
       title: 'Of every payment',
-      body: 'What the customer paid after discounts, before tax. Renewals and upgrades too.',
+      body: t(
+        'What the customer paid after discounts, before tax. Renewals and upgrades too.'
+      ),
     },
     {
-      big: `${terms.cookie_days} days`,
+      big: t('{p0} days', { p0: terms.cookie_days }),
       title: 'To make up their mind',
-      body: `Someone who opens your link and buys within ${terms.cookie_days} days is yours. If they open another link before buying, the last one they opened wins.`,
+      body: t(
+        'Someone who opens your link and buys within {p0} days is yours. If they open another link before buying, the last one they opened wins.',
+        { p0: terms.cookie_days }
+      ),
     },
     {
-      big: `${terms.hold_days} days`,
+      big: t('{p0} days', { p0: terms.hold_days }),
       title: 'Hold on lifetime licenses',
-      body: `Subscription commissions are payable at once. Lifetime license commissions wait out the ${terms.hold_days}-day refund window. Refunds take a commission back.`,
+      body: t(
+        'Subscription commissions are payable at once. Lifetime license commissions wait out the {p0}-day refund window. Refunds take a commission back.',
+        { p0: terms.hold_days }
+      ),
     },
     {
-      big: 'Monthly',
+      big: t('Monthly'),
       title: 'PayPal or Wise',
-      body: `Paid in USD on the 1st of each month once your payable balance reaches ${minimum}. Smaller balances carry over.`,
+      body: t(
+        'Paid in USD on the 1st of each month once your payable balance reaches {p0}. Smaller balances carry over.',
+        { p0: minimum }
+      ),
     },
   ]
   return (
@@ -161,7 +178,7 @@ export function TermsCards({ terms }: { terms: ProgramTerms }) {
           <div className="text-3xl font-semibold text-content">{item.big}</div>
           <div className="mt-2 font-medium text-content">{t(item.title)}</div>
           <p className="mt-2 text-sm leading-6 text-content-muted">
-            {t(item.body)}
+            {item.body}
           </p>
         </div>
       ))}
@@ -205,7 +222,7 @@ export function EarningsCalculator({
   return (
     <section id="earnings" className="scroll-mt-28">
       <h2 className="text-2xl font-semibold text-content">
-        {t('What you could earn')}
+        {t('Estimate your affiliate earnings')}
       </h2>
       <p className="mt-2 max-w-2xl text-[15px] leading-7 text-content-muted">
         {t(
@@ -268,7 +285,9 @@ export function EarningsCalculator({
               step={1}
               value={customers}
               onChange={(event) => setCustomers(Number(event.target.value))}
-              aria-valuetext={`${customers} new customers each month`}
+              aria-valuetext={t('{p0} new customers each month', {
+                p0: customers,
+              })}
               className="mt-3 w-full accent-signal-green"
             />
             <span
@@ -339,7 +358,7 @@ export function HowItWorks() {
   return (
     <section>
       <h2 className="text-2xl font-semibold text-content">
-        {t('How it works')}
+        {t('How the Enconvo Affiliate program works')}
       </h2>
       <ol className="mt-6 grid gap-4 md:grid-cols-3">
         {steps.map((step, index) => (
@@ -370,45 +389,66 @@ export function AffiliateFaq({ terms }: { terms: ProgramTerms }) {
   const faqs = [
     {
       q: 'What counts as a referral?',
-      a: `Anyone who opens your link and pays within ${terms.cookie_days} days. Licenses, extra seats, and Cloud plans and their renewals all earn a commission (Cloud points packs don't), and the customer stays yours for their later purchases. If they open someone else's link before paying, the last link they opened wins, and a promotion code entered at checkout wins over any link.`,
+      a: t(
+        "Anyone who opens your link and pays within {p0} days. Licenses, extra seats, and Cloud plans and their renewals all earn a commission (Cloud points packs don't), and the customer stays yours for their later purchases. If they open someone else's link before paying, the last link they opened wins, and a promotion code entered at checkout wins over any link.",
+        { p0: terms.cookie_days }
+      ),
     },
     {
       q: 'When do I get paid?',
-      a: `Subscription commissions are payable at once. Lifetime license commissions become payable ${terms.hold_days} days after the payment, when the refund window has passed. On the 1st of each month we pay every payable balance of ${minimum} or more by PayPal or Wise, in USD. Smaller balances carry over to the next month.`,
+      a: t(
+        'Subscription commissions are payable at once. Lifetime license commissions become payable {p0} days after the payment, when the refund window has passed. On the 1st of each month we pay every payable balance of {p1} or more by PayPal or Wise, in USD. Smaller balances carry over to the next month.',
+        { p0: terms.hold_days, p1: minimum }
+      ),
     },
     {
       q: 'I already share my Enconvo link. What changes when I join?',
-      a: `You keep the same link. Before you're approved, it earns ${INVITER_TERMS.ratePercent}% of a friend's first payment within ${INVITER_TERMS.windowDays} days of their sign-up, in Cloud points (50,000 points = $1). Once you're approved, new referrals earn cash commissions instead, renewals included, and the points you already earned stay yours. One payment never pays both a commission and points.`,
+      a: t(
+        "You keep the same link. Before you're approved, it earns {p0}% of a friend's first payment within {p1} days of their sign-up, in Cloud points (50,000 points = $1). Once you're approved, new referrals earn cash commissions instead, renewals included, and the points you already earned stay yours. One payment never pays both a commission and points.",
+        { p0: INVITER_TERMS.ratePercent, p1: INVITER_TERMS.windowDays }
+      ),
     },
     {
       q: 'What happens when a customer gets a refund or disputes a charge?',
-      a: 'The commission on that payment is taken back. A dispute that we win gives it back. If it was already paid out, it comes off your next payout.',
+      a: t(
+        'The commission on that payment is taken back. A dispute that we win gives it back. If it was already paid out, it comes off your next payout.'
+      ),
     },
     {
       q: 'Can I see who I referred?',
-      a: 'Yes. Your dashboard lists each referral with a masked email such as j***@gmail.com, when they joined, their plan, what they paid and your commission.',
+      a: t(
+        'Yes. Your dashboard lists each referral with a masked email such as j***@gmail.com, when they joined, their plan, what they paid and your commission.'
+      ),
     },
     {
       q: 'Can I buy Enconvo through my own link?',
-      a: "You can, but your own purchases don't earn a commission. We review purchases that look like your own, such as one made with another of your email addresses or your payout email, or from a browser you're signed in on. If it's a self-referral, we void its commission.",
+      a: t(
+        "You can, but your own purchases don't earn a commission. We review purchases that look like your own, such as one made with another of your email addresses or your payout email, or from a browser you're signed in on. If it's a self-referral, we void its commission."
+      ),
     },
     {
       q: 'Do I need an Enconvo license to apply?',
-      a: 'No. You need a free Enconvo account, so your dashboard and payouts have somewhere to live.',
+      a: t(
+        'No. You need a free Enconvo account, so your dashboard and payouts have somewhere to live.'
+      ),
     },
     {
       q: "What if my application isn't approved?",
-      a: 'We tell you why, and you can apply again 60 days later. Your link keeps earning Cloud points in the meantime.',
+      a: t(
+        'We tell you why, and you can apply again 60 days later. Your link keeps earning Cloud points in the meantime.'
+      ),
     },
   ]
   return (
     <section>
-      <h2 className="text-2xl font-semibold text-content">{t('Questions')}</h2>
+      <h2 className="text-2xl font-semibold text-content">
+        {t('Affiliate program FAQ')}
+      </h2>
       <div className="mt-4 divide-y divide-hairline border-y border-hairline">
         {faqs.map((faq, index) => (
           <details key={faq.q} className="group" open={index === 0}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-medium text-content [&::-webkit-details-marker]:hidden">
-              {faq.q}
+              {t(faq.q)}
               <span
                 className="text-xl leading-none text-content-muted transition-transform group-open:rotate-45"
                 aria-hidden="true"

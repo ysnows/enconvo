@@ -188,7 +188,7 @@ const PLAN_COLUMNS: PlanColumn[] = [
   {
     name: 'Free',
     group: 'You bring the AI',
-    best: 'Most of Enconvo, on your own keys.',
+    best: 'Core features free with your own API keys or local models.',
   },
   {
     name: 'Standard',
@@ -745,7 +745,7 @@ function PlanComparison({
         <div className={compare.heading}>
           <div>
             <h3 id="compare-plans">
-              {t('How the plans differ')}
+              {t('Compare Enconvo plans')}
               {sale && (
                 <span className={compare.saleBadge}>
                   {t(sale.badge, { p0: sale.percentOff })}
@@ -754,7 +754,7 @@ function PlanComparison({
             </h3>
             <p>
               {t(
-                'Every paid plan unlocks the same features. They differ in who brings the AI and how much comes with it.'
+                'Every paid plan unlocks the same desktop features. Plans differ by device count, update length, and whether you bring your own AI or use Enconvo Cloud points.'
               )}
             </p>
           </div>
@@ -780,7 +780,7 @@ function PlanComparison({
             )}
           </div>
 
-          <div role="table" aria-label={t('How the plans differ')}>
+          <div role="table" aria-label={t('Compare Enconvo plans')}>
             <div className={compare.band} role="row">
               <span role="cell" />
               <div role="columnheader" aria-colspan={4}>
@@ -936,10 +936,10 @@ function PlanComparison({
       <section className={compare.block} aria-labelledby="compare-features">
         <div className={compare.heading}>
           <div>
-            <h3 id="compare-features">{t('What you get with Enconvo')}</h3>
+            <h3 id="compare-features">{t('Features included in every Enconvo plan')}</h3>
             <p>
               {t(
-                'All of this comes with every plan, Free included, unless it carries a mark.'
+                'Core desktop features, local models, and own-key AI are included on Free. Marked features have Free-tier caps or require a paid plan.'
               )}
             </p>
           </div>
@@ -1483,7 +1483,7 @@ function FreeCard() {
       <div className={cards.title}>
         <h3>{t('Free')}</h3>
       </div>
-      <p className={cards.tagline}>{t('Most of Enconvo, on your own keys.')}</p>
+      <p className={cards.tagline}>{t('Core features free with your own API keys or local models.')}</p>
       <div className={cards.segSlot} />
       <div className={cards.price}>
         <span className={cards.amount}>$0</span>
@@ -1595,7 +1595,7 @@ function LicenseCard({
         <h3>{t('Lifetime License')}</h3>
         {saleBadge && <span className={cards.badge}>{saleBadge}</span>}
       </div>
-      <p className={cards.tagline}>{t('Pay once. Yours for life.')}</p>
+      <p className={cards.tagline}>{t('One-time license to unlock every desktop feature.')}</p>
       <div className={cards.segSlot}>
         <TierSwitch
           label="License tier"
@@ -1756,7 +1756,7 @@ function CloudCard({
         {sale && <span className={cards.badge}>{sale.badge}</span>}
       </div>
       <p className={cards.tagline}>
-        {t('No API keys. Points power every model.')}
+        {t('Monthly Cloud points for hosted AI models, no keys required.')}
       </p>
       <div className={cards.segSlot}>
         <TierSwitch<CloudTierName>
@@ -1864,6 +1864,8 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
       <img
         className={clsx(cards.aurora, sale && cards.auroraGold)}
         src={auroraBloom.src}
+        width={auroraBloom.width}
+        height={auroraBloom.height}
         alt=""
         aria-hidden="true"
         loading="lazy"
@@ -1887,10 +1889,10 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
         ) : (
           <div className={cards.heading} data-reveal>
             <p className={cards.eyebrow}>{t('Pricing')}</p>
-            <h2>{t('Simple pricing, for everyone.')}</h2>
+            <h2>{t('Free to start, Lifetime licenses, or Enconvo Cloud')}</h2>
             <p>
               {t(
-                'Start free. Pay once and bring your own AI, or let Enconvo Cloud bring it. The two stack.'
+                'Use Enconvo free with your own API keys or local models, buy a one-time Lifetime License to remove app limits, or add an Enconvo Cloud plan for monthly AI points.'
               )}
             </p>
           </div>
@@ -1935,7 +1937,7 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
           </a>
           <p>
             {t(
-              'Licenses and Cloud plans stack — a Lifetime owner can add any Cloud plan for included points, and every plan keeps own-key usage unlimited.'
+              'Lifetime licenses and Cloud plans stack: combine a one-time license with any Cloud plan for monthly points, while keeping own-key and local AI unlimited.'
             )}{' '}
             <I18nText
               source={'Need more than 500 seats or private deployment? {p0}.'}

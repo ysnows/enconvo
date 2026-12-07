@@ -49,3 +49,13 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# changelog archive files and their index, written by the build (src/lib/changelog/source.ts)
+/public/changelog-data/
+/public/changelog-archive.json*
+
+# pre-sliced non-English page catalogs written by build/check:i18n (scripts/generate-i18n-message-map.mjs)
+/public/i18n-data/
+
+# written by `npm run build` from the pages the build rendered
+/public/sitemap.xml

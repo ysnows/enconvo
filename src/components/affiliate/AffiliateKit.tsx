@@ -17,6 +17,8 @@ const IMAGES = [
     file: 'enconvo-icon-512.png',
     name: 'App icon',
     size: '512 × 512 PNG',
+    width: 512,
+    height: 512,
     square: true,
   },
   {
@@ -24,6 +26,8 @@ const IMAGES = [
     file: 'enconvo-speak-select-ask-v2-1200x630.jpg',
     name: 'Share image: assistant',
     size: '1200 × 630 JPG',
+    width: 1200,
+    height: 630,
     square: false,
   },
   {
@@ -31,6 +35,8 @@ const IMAGES = [
     file: 'enconvo-use-cases-1200x630.jpg',
     name: 'Share image: use cases',
     size: '1200 × 630 JPG',
+    width: 1200,
+    height: 630,
     square: false,
   },
 ] as const
@@ -107,8 +113,11 @@ export function AffiliateKit({ code }: { code: string }) {
               {/* eslint-disable-next-line @next/next/no-img-element -- static files, shown at their own size */}
               <img
                 src={image.src}
+                width={image.width}
+                height={image.height}
                 alt={t(image.name)}
                 loading="lazy"
+                decoding="async"
                 className={
                   image.square ? 'h-3/4 w-auto' : 'h-full w-full object-cover'
                 }
@@ -124,7 +133,7 @@ export function AffiliateKit({ code }: { code: string }) {
               <a
                 href={localizePath(image.src, locale)}
                 download={image.file}
-                aria-label={t('Download {p0}', { p0: image.name })}
+                aria-label={t('Download {p0}', { p0: t(image.name) })}
                 className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-hairline bg-surface-elevated text-content transition-colors hover:border-hairline-strong hover:bg-white/[0.06]"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />

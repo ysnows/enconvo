@@ -1,0 +1,45 @@
+# Response headers for the files Cloudflare serves from the assets directory (public/ and the
+# build's /_next/static/) before the Worker runs, so next.config.js headers() can't set theirs;
+# pages and API routes get theirs from there. Not served itself. Every rule that matches a path
+# applies, so a block for some paths below adds to the /* block; a header two rules both set is
+# sent once with both values.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+
+# Security: the same values as SECURITY_HEADERS in next.config.js
+# (scripts/security-headers.test.mjs keeps them alike). Don't set these six in another block.
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), magnetometer=(), display-capture=(), screen-wake-lock=(), idle-detection=(), xr-spatial-tracking=()
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+
+# Caching. /_next/static/ names each file by its content, so browsers keep it for a year. The images
+# keep their names when they change, so browsers check again after a day. Everything else (logo,
+# favicon, sitemap, robots.txt, llms.txt, schemas) keeps Cloudflare's default: checked on every use.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The changelog's archive files are named by their content too (src/lib/changelog/source.ts).
+/changelog-data/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pre-sliced non-English page catalogs read by the Worker via its ASSETS binding (src/i18n/server.ts).
+/i18n-data/*
+  X-Robots-Tag: noindex
+
+/og/*
+  Cache-Control: public, max-age=86400
+
+/posters/*
+  Cache-Control: public, max-age=86400
+
+/testimonials/*
+  Cache-Control: public, max-age=86400
+
+/brand/*
+  Cache-Control: public, max-age=86400
+
+/ltd/*
+  Cache-Control: public, max-age=86400

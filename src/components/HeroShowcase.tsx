@@ -283,6 +283,9 @@ export function HeroShowcase() {
           <img
             key={activeScene.media.src}
             src={activeScene.media.src}
+            width={1920}
+            height={1080}
+            decoding="async"
             alt={t(activeScene.caption)}
             className={`${styles.playerMedia} object-cover`}
           />

@@ -253,7 +253,7 @@ export default function UnsubscribePage() {
   const length = noteLength(note)
   const ready = feedback === 'form' && feedbackReady(reason, note)
   const accountLink = (
-    <Link className={styles.a} href="/account">
+    <Link className={styles.a} href="/account" prefetch={false}>
       your account
     </Link>
   )

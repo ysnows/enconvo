@@ -292,7 +292,7 @@ export default function GrokBotConnectPage() {
       <Head>
         <title>{t('Connect Grok Bot - Enconvo')}</title>
         <meta name="description" content={t("Approve Grok Bot's connection to Enconvo on your Mac.")} />
-        <meta name="robots" content="noindex" />
+        <meta name="robots" content="noindex" key="robots" />
       </Head>
       <div className="min-h-screen bg-canvas text-content">
         <SiteNav />

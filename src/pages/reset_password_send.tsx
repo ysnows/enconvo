@@ -111,9 +111,9 @@ export default function ResetPasswordStepOne() {
             <div className="flex flex-col items-center space-y-8">
               <Logo className="h-16 w-auto" />
               <div className="space-y-4 text-center">
-                <h3 className="text-3xl font-medium tracking-tight text-white">
+                <h1 className="text-3xl font-medium tracking-tight text-white">
                   {t('Check your email')}
-                </h3>
+                </h1>
                 <p className="text-base text-[#888888]">
                   {t(
                     "We've sent you a reset password link. Check your inbox to reset your password."
@@ -139,9 +139,9 @@ export default function ResetPasswordStepOne() {
               <Link href="/" aria-label={t('Home')}>
                 <Logo className="h-16 w-auto" />
               </Link>
-              <h3 className="text-center text-3xl font-medium tracking-tight text-white">
+              <h1 className="text-center text-3xl font-medium tracking-tight text-white">
                 {t('Reset Your Password')}
-              </h3>
+              </h1>
               {affiliateReset && (
                 <p className="text-center text-sm leading-6 text-[#A7B0BC]">
                   {t(

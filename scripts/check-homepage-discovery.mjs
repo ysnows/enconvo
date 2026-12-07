@@ -19,9 +19,13 @@ const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
 const { locales } = JSON.parse(
   await readFile(new URL('../src/i18n/config.json', import.meta.url), 'utf8')
 )
-assert.equal(new Set(locations).size, 7 * locales.length)
-assert.ok(locations.includes(`${origin}/use-cases`))
-assert.ok(locations.includes(`${origin}/cloud-pricing`))
+// The build lists every indexable page it rendered, in every language.
+assert.equal(new Set(locations).size, locations.length)
+assert.equal(locations.length % locales.length, 0)
+for (const path of ['/use-cases', '/cloud-pricing', '/download', '/zh-CN/download'])
+  assert.ok(locations.includes(`${origin}${path}`), path)
+for (const path of ['/login', '/account', '/ltd', '/redeem', '/grokbot/connect'])
+  assert.ok(!locations.includes(`${origin}${path}`), path)
 for (const location of locations) {
   assert.equal(new URL(location).origin, origin)
   const html = await get(new URL(location).pathname)
@@ -46,7 +50,7 @@ for (const agent of ['Googlebot', 'OAI-SearchBot', 'PerplexityBot']) {
     ),
   ].map((m) => JSON.parse(m[1]))
   const graph = json.find((item) => item['@graph'])?.['@graph']
-  assert.equal(graph?.length, 4)
+  assert.equal(graph?.length, 5)
   const app = graph.find((item) => item['@type'] === 'SoftwareApplication')
   assert.equal(
     app.operatingSystem,
@@ -54,14 +58,20 @@ for (const agent of ['Googlebot', 'OAI-SearchBot', 'PerplexityBot']) {
   )
   assert.equal(app.featureList.length, 7)
   assert.ok(!app.aggregateRating && !app.review, 'no invented review signals')
-  assert.equal(app.offers.price, '0')
+  assert.equal(app.offers[0].price, '0')
+  assert.ok(app.offers.every((offer) => offer.priceCurrency === 'USD'))
+  const faq = graph.find((item) => item['@type'] === 'FAQPage')
+  assert.ok(
+    faq.mainEntity.some((question) => question.name === 'What is Enconvo?'),
+    'the FAQ markup repeats the questions the page shows'
+  )
   assert.ok(
     html.includes('What is Enconvo?') &&
-      html.includes('Which computers does Enconvo support?')
+      html.includes('Which platforms and devices does Enconvo support?')
   )
   assert.ok(
     html.includes('summary_large_image') &&
-      html.includes('enconvo-speak-select-ask-v2.jpg')
+      html.includes('enconvo-speak-select-ask-v3.jpg')
   )
   assert.ok(
     /poster="\/_next\/static\/media\/enconvo-launch-film-v28c\.[\w-]+\.webp"/.test(html) &&

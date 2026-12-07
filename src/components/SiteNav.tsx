@@ -7,6 +7,7 @@ import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
 import { displayName } from '@/lib/display-name'
+import { mayHaveAuthState } from '@/lib/auth-cookie'
 import { SaleBar, SITE_BUILT_AT, useLifetimeSaleNow } from '@/components/Sale'
 import saleStyles from '@/styles/Sale.module.css'
 
@@ -71,7 +72,9 @@ export function SiteNav({
 
   useEffect(() => {
     // The Supabase client (~40 KB gzipped) only swaps "Log in" for the account
-    // link, so it loads after the page instead of before it can hydrate.
+    // link, so it loads after the page instead of before it can hydrate, and
+    // only for a browser that holds a sign-in cookie.
+    if (!mayHaveAuthState()) return
     import('@/lib/supabase')
       .then(({ supabase }) => supabase.auth.getSession())
       .then(({ data }) => {
@@ -133,7 +136,7 @@ export function SiteNav({
                   href={localizePath(item.href, locale)}
                   target={item.href.startsWith('http') ? '_blank' : '_self'}
                   className="text-sm font-medium leading-6 text-content-body transition-colors hover:text-content"
-                  rel="noreferrer"
+                  rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
                 >
                   {item.href === '/account' ? item.name : t(item.name)}
                 </a>
@@ -193,6 +196,12 @@ export function SiteNav({
                     <a
                       key={item.name}
                       href={localizePath(item.href, locale)}
+                      target={
+                        item.href.startsWith('http') ? '_blank' : undefined
+                      }
+                      rel={
+                        item.href.startsWith('http') ? 'noreferrer' : undefined
+                      }
                       onClick={() => setMobileMenuOpen(false)}
                       className="-mx-3 block rounded-lg px-3 py-2 text-base font-semibold leading-7 text-content hover:bg-surface-elevated"
                     >

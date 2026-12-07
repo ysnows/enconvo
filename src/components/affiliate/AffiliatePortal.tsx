@@ -71,9 +71,11 @@ export function AffiliateSignIn() {
   )
 }
 
-function OpeningAccount() {
+// The program page names itself while the account loads: its server HTML has a
+// heading, and a returning partner sees no promotion before the dashboard opens.
+function OpeningAccount({ heading }: { heading?: string }) {
   const { t } = useI18n()
-  return (
+  const status = (
     <div
       role="status"
       className="flex min-h-[320px] items-center justify-center gap-3 text-sm text-content-muted"
@@ -81,6 +83,15 @@ function OpeningAccount() {
       <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
       {t('Opening your Affiliate account…')}
     </div>
+  )
+  if (!heading) return status
+  return (
+    <>
+      <h1 className="text-3xl font-semibold leading-tight text-content sm:text-4xl">
+        {heading}
+      </h1>
+      {status}
+    </>
   )
 }
 
@@ -171,7 +182,13 @@ export function AffiliatePortal({
 
   let content: React.ReactNode
   if (account.state === 'loading' || destination) {
-    content = <OpeningAccount />
+    content = (
+      <OpeningAccount
+        heading={
+          page === 'program' ? t('Enconvo Affiliate program') : undefined
+        }
+      />
+    )
   } else if (account.state === 'error') {
     content = (
       <Notice
@@ -266,7 +283,7 @@ export function AffiliatePortal({
             {t('Apply below, or switch to the account you applied with.')}
           </Notice>
         )}
-        <AffiliateHero terms={program} />
+        <AffiliateHero terms={program} renderedAt={renderedAt} />
         <TermsCards terms={program} />
         <EarningsCalculator terms={program} renderedAt={renderedAt} />
         <HowItWorks />
@@ -290,8 +307,8 @@ export function AffiliatePortal({
         <title>
           {t(
             page === 'dashboard'
-              ? 'Affiliate dashboard - Enconvo'
-              : 'Affiliate program - Enconvo'
+              ? 'Affiliate Dashboard | Enconvo'
+              : 'Affiliate Program & Partner Payouts | Enconvo'
           )}
         </title>
         {page === 'program' ? (
@@ -299,7 +316,8 @@ export function AffiliatePortal({
             <meta
               name="description"
               content={t(
-                `Earn ${program.commission_rate}% of every payment from customers you refer to Enconvo, renewals included. Paid monthly by PayPal or Wise.`
+                'Earn {p0}% recurring cash commission on Enconvo lifetime licenses and Cloud renewals, with a {p1}-day cookie and monthly PayPal or Wise payouts.',
+                { p0: program.commission_rate, p1: program.cookie_days }
               )}
             />
             <link
@@ -313,7 +331,7 @@ export function AffiliatePortal({
         )}
       </Head>
       <div className="min-h-screen bg-canvas text-content">
-        <SiteNav />
+        <SiteNav renderedAt={renderedAt} />
         <main className="mx-auto max-w-[1240px] px-6 pb-24 pt-36 lg:px-12">
           {session && !destination && (
             <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-5">

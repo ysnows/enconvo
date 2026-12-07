@@ -28,7 +28,7 @@ function Preview({ item }: { item: UseCase }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`}
-          alt=""
+          alt={t(item.title)}
           width={480}
           height={360}
           loading="lazy"
@@ -137,7 +137,7 @@ export function UseCaseGallery({
           : ''}
         {filtered.length}{' '}
         {filtered.length === 1 ? t('walkthrough') : t('walkthroughs')}
-        {category !== ALL_USE_CASES ? t(' in {p0}', { p0: category }) : ''}
+        {category !== ALL_USE_CASES ? t(' in {p0}', { p0: t(category) }) : ''}
         {query.trim() ? t(' matching “{p0}”', { p0: query.trim() }) : ''}
       </p>
 

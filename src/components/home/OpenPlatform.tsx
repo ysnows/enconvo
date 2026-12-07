@@ -8,22 +8,22 @@ const PILLARS = [
   {
     icon: Plug,
     title: 'MCP Servers',
-    body: 'Connect any Model Context Protocol server — HTTP, SSE, or stdio — and its tools are available everywhere.',
+    body: 'Connect any Model Context Protocol server over HTTP, SSE, or stdio to use its tools across every Enconvo chat and agent.',
   },
   {
     icon: Puzzle,
-    title: '80+ Plugins',
-    body: 'An open-source extension arsenal covering search, OCR, media, documents, and more. All on GitHub.',
+    title: 'Open-Source Plugins',
+    body: 'Install built-in and community extensions for web search, OCR, media, and documents. Every Enconvo extension is open source on GitHub.',
   },
   {
     icon: Sparkles,
     title: 'Skills',
-    body: 'Teach the agent repeatable procedures. Install skills from the community or write your own.',
+    body: 'Save repeatable instructions and domain procedures as Skills. Install community skills or author your own.',
   },
   {
     icon: Workflow,
     title: 'Workflows',
-    body: 'Chain tools, prompts, and conditions into one-hotkey automations with a visual editor.',
+    body: 'Chain AI prompts, tools, and conditions in a visual workflow editor and trigger them from a single hotkey or schedule.',
   },
 ]
 
@@ -33,7 +33,7 @@ export function OpenPlatform() {
   return (
     <section
       id="platform"
-      aria-label={t('Open and extensible')}
+      aria-label={t('MCP servers, plugins, skills, and workflows')}
       className={styles.section}
     >
       <Container className={styles.sectionContainer}>
@@ -42,16 +42,16 @@ export function OpenPlatform() {
           data-reveal
         >
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-content-ash">
-            {t('A platform, not a chatbox.')}
+            {t('Extensible AI platform')}
           </p>
           <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
             {t(
-              'Extend your AI agent with MCP servers, plugins, skills and workflows'
+              'Extend your AI agent with MCP servers, plugins, skills, and workflows'
             )}
           </h2>
           <p className="mt-4 text-lg text-content-muted">
             {t(
-              'Everything the agent can do is a building block you can extend.'
+              'Connect external tools, install open-source plugins, teach repeatable skills, and automate multi-step workflows from one keyboard shortcut.'
             )}
           </p>
         </div>

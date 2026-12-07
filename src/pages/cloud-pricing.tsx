@@ -14,6 +14,7 @@ import {
   type PricingOffering,
   type TokenUsageKey,
 } from '@/lib/cloud-pricing'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 const TOKEN_LABELS: Record<TokenUsageKey, string> = {
   textInputTokens: 'Text input',
@@ -725,11 +726,11 @@ export default function CloudPricingPage() {
   return (
     <div className="min-h-screen bg-canvas text-content">
       <Head>
-        <title>{t('Enconvo Cloud Pricing — Models & Services')}</title>
+        <title>{t('Cloud Pricing: Models & Point Rates | Enconvo')}</title>
         <meta
           name="description"
           content={t(
-            'Current Enconvo Cloud point prices for language models, image and video generation, speech, search, and document services.'
+            'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.'
           )}
         />
         <link
@@ -751,7 +752,10 @@ export default function CloudPricingPage() {
               {t('Enconvo')}
             </span>
           </Link>
-          <nav className="flex items-center gap-1 text-xs">
+          <nav
+            aria-label={t('Global')}
+            className="flex items-center gap-1 text-xs"
+          >
             <Link
               href="/#pricing"
               className="inline-flex h-11 items-center rounded-md px-3 text-content-muted transition hover:bg-white/[0.04] hover:text-content"
@@ -760,10 +764,12 @@ export default function CloudPricingPage() {
             </Link>
             <Link
               href="/cloud-points"
+              prefetch={false}
               className="inline-flex h-11 items-center rounded-md border border-hairline bg-surface-elevated px-3 text-content transition hover:border-hairline-strong"
             >
               {t('Top up points')}
             </Link>
+            <LanguageSwitcher />
           </nav>
         </div>
       </header>
@@ -777,16 +783,16 @@ export default function CloudPricingPage() {
                 {t('Enconvo Cloud')}
               </div>
               <h1 className="max-w-4xl text-4xl font-semibold leading-[1.05] text-content sm:text-6xl">
-                {t('Every model and service,')}
+                {t('Enconvo Cloud pricing')}
                 <br className="hidden sm:block" />
                 <span className="text-content-muted">
                   {' '}
-                  {t(' priced in one place.')}
+                  {t('for every model and service')}
                 </span>
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-content-muted sm:text-lg">
                 {t(
-                  'Use hosted AI without managing provider keys. Prices below come directly from the same catalog Enconvo uses to calculate Cloud point charges — including boost-model discounts for Pro and Max tiers.'
+                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, including Pro and Max boost-model discounts.'
                 )}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -798,6 +804,7 @@ export default function CloudPricingPage() {
                 </Link>
                 <Link
                   href="/cloud-points"
+                  prefetch={false}
                   className="inline-flex h-11 items-center rounded-md border border-hairline bg-surface-elevated px-4 text-sm font-medium text-content transition hover:border-hairline-strong"
                 >
                   {t('Top up points')}
@@ -876,11 +883,11 @@ export default function CloudPricingPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-semibold text-content sm:text-3xl">
-                {t('Cloud plans')}
+                {t('Enconvo Cloud subscription plans')}
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Every tier includes hosted AI with no API keys. Higher tiers add more monthly points and cheaper usage on boost models — DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
+                  'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and reduced rates on boost models: DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
                 )}
               </p>
             </div>
@@ -888,7 +895,7 @@ export default function CloudPricingPage() {
               href="/#pricing"
               className="hidden text-sm text-content-muted underline-offset-4 hover:text-content hover:underline sm:inline"
             >
-              {t('Compare full plan details →')}
+              {t('Compare all Enconvo plans →')}
             </Link>
           </div>
           <div className="mt-8 grid gap-4 lg:grid-cols-3">
@@ -988,11 +995,11 @@ export default function CloudPricingPage() {
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <h2 className="text-2xl font-semibold text-content sm:text-3xl">
-                {t('Cloud pricing catalog')}
+                {t('Live model and service point rates')}
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Active and preview services by default. Pick a tier above to preview boost discounts, then expand any row for the full billing formula.'
+                  'Browse active and preview models across chat, image, video, speech, and web search. Select Plus, Pro, or Max above to preview boost discounts, then expand any row for its billing formula.'
                 )}
               </p>
             </div>
@@ -1272,11 +1279,11 @@ export default function CloudPricingPage() {
                   {t('Cloud point policy')}
                 </div>
                 <h2 className="mt-3 text-2xl font-semibold text-content sm:text-3xl">
-                  {t('How Cloud points work')}
+                  {t('How Enconvo Cloud points work')}
                 </h2>
                 <p className="mt-3 text-sm leading-6 text-content-muted">
                   {t(
-                    'The allowance and spending rules below are part of the live billing catalog, alongside every model formula.'
+                    'Enconvo Cloud converts usage into points at 50,000 points per $1.00 USD usage equivalent. The allowance and expiration rules below come directly from the live billing catalog.'
                   )}
                 </p>
               </div>
@@ -1340,7 +1347,7 @@ export default function CloudPricingPage() {
                   {t('How billing works')}
                 </div>
                 <h2 className="mt-3 text-2xl font-semibold text-content sm:text-3xl">
-                  {t('Clear formulas. Exact settlement.')}
+                  {t('How point settlement is calculated')}
                 </h2>
                 <p className="mt-4 text-sm leading-6 text-content-muted">
                   {t(
@@ -1387,7 +1394,7 @@ export default function CloudPricingPage() {
                   {t('FAQ')}
                 </div>
                 <h2 className="mt-3 text-2xl font-semibold text-content sm:text-3xl">
-                  {t('Charges, failures, and corrections')}
+                  {t('Cloud billing, failures, and point expiration')}
                 </h2>
                 <div className="mt-8 divide-y divide-hairline border-y border-hairline">
                   {[
@@ -1457,7 +1464,7 @@ export default function CloudPricingPage() {
               </h2>
               <p className="mt-3 text-sm leading-6 text-content-muted">
                 {t(
-                  'Start with a recurring plan and add points whenever you need extra headroom. Cancel anytime — top-up points never expire.'
+                  'Pick a monthly or annual Cloud plan for included points and add top-up packs whenever you need extra capacity. Cancel anytime, and purchased top-up points never expire.'
                 )}
               </p>
             </div>
@@ -1470,6 +1477,7 @@ export default function CloudPricingPage() {
               </Link>
               <Link
                 href="/cloud-points"
+                prefetch={false}
                 className="inline-flex h-11 items-center rounded-md border border-hairline-strong bg-canvas px-5 text-sm font-medium text-content transition hover:border-signal-blue/40 hover:text-signal-blue"
               >
                 {t('Top up points')}

@@ -68,18 +68,18 @@ const CATEGORIES = [
 const CLAIMS = [
   {
     icon: KeyRound,
-    title: 'Bring your own key — free forever',
-    body: 'Plug in your own API keys and AI usage is never metered. No token caps, no run limits, on every tier.',
+    title: 'Bring your own API keys for free',
+    body: 'Connect your own API keys from OpenAI, Anthropic, Google, OpenRouter, and more. Enconvo never meters or caps own-key usage on any plan, including Free.',
   },
   {
     icon: Layers,
-    title: 'Use the subscriptions you already pay for',
-    body: 'Sign in with your existing ChatGPT, Claude, or Grok subscription and use it right inside Enconvo.',
+    title: 'Use existing AI subscriptions',
+    body: 'Sign in with your ChatGPT, Claude, or Grok subscription to run those models directly inside Enconvo without paying twice.',
   },
   {
     icon: Laptop,
-    title: 'Cloud when easy, local when private',
-    body: 'Skip the setup with Enconvo Cloud, or run Ollama and LM Studio models, or MLX on the Mac, fully offline on your computer.',
+    title: 'Switch between Cloud and offline local AI',
+    body: 'Use Enconvo Cloud when you want zero key setup, or run local models offline through Ollama, LM Studio, or MLX on Apple Silicon Macs.',
   },
 ]
 
@@ -89,7 +89,7 @@ export function ModelFreedom() {
   return (
     <section
       id="models"
-      aria-label={t('Model freedom')}
+      aria-label={t('AI models and local providers')}
       className={styles.section}
     >
       <Container className={styles.sectionContainer}>
@@ -99,14 +99,14 @@ export function ModelFreedom() {
             data-reveal
           >
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-content-ash">
-              {t('Any AI. Your terms.')}
+              {t('Cloud AI, API keys & local models')}
             </p>
             <h2 className="font-display mt-3 text-3xl tracking-tight text-content sm:text-4xl">
-              {t('Use OpenAI, Anthropic, Gemini or local models in one app')}
+              {t('Use OpenAI, Claude, Gemini, or local models in one app')}
             </h2>
             <p className="mt-4 text-lg text-content-muted">
               {t(
-                'One app for every provider — language, image, video, speech, and transcription — with nothing locked to a single vendor.'
+                'Enconvo connects language, image, video, speech, and transcription models across 20+ providers, your existing subscriptions, or local runners with no vendor lock-in.'
               )}
             </p>
           </div>

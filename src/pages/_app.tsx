@@ -28,37 +28,12 @@ import {
 import { useCookieConsent } from '@/lib/use-cookie-consent'
 import { appleReturnParams } from '@/lib/apple-sign-in'
 import { readLinkAddress } from '@/lib/unsubscribe'
-
-const privateRoutes = new Set([
-  '/account',
-  '/login',
-  '/login/apple',
-  '/register',
-  '/auth',
-  '/auth/callback',
-  '/auth/confirm',
-  '/confirm-age',
-  '/pay_success',
-  '/cloud-points',
-  '/reset_password',
-  '/reset_password_send',
-  '/affiliate/dashboard',
-])
-// Placeholder and deep-link pages that should not compete in search.
-const noindexRoutes = new Set([
-  '/mcp/install',
-  '/i/[code]',
-  '/redeem',
-  '/redeem/[code]',
-  '/device',
-  '/share/[id]',
-  '/unsubscribe',
-])
+import { PRIVATE_ROUTES, isUnlistedRoute } from '@/lib/page-privacy'
 
 // Pages the app opens for sign-in or a hand-off don't ask about cookies: nothing optional runs on
 // them without a choice made elsewhere, and the footer's Cookie settings still open the banner.
 const cookieBannerHiddenRoutes = new Set([
-  ...Array.from(privateRoutes),
+  ...Array.from(PRIVATE_ROUTES),
   '/device',
   '/share/[id]',
   '/unsubscribe',
@@ -68,7 +43,10 @@ const navigationRoutes = new Set([
   '/',
   '/use-cases',
   '/android',
+  '/download',
+  '/grokbot/connect',
   '/changelog',
+  '/changelog/[slug]',
   '/affiliate',
   '/affiliate/dashboard',
   '/affiliate/terms',
@@ -77,6 +55,9 @@ const navigationRoutes = new Set([
   '/i/[code]',
   '/redeem',
   '/redeem/[code]',
+  // /ltd and /cloud-pricing put the language picker in their own header.
+  '/ltd',
+  '/cloud-pricing',
   '/device',
   '/share/[id]',
   '/unsubscribe',
@@ -116,7 +97,14 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
     typeof window !== 'undefined' &&
     readLinkAddress(window.location).carried
   const marketingAllowed = consentReady && consent?.marketing === true
-  const adsGranted = marketingAllowed && !unsubscribePage && googleAdsEnabled()
+  // Ad tags stay off on the unsubscribe page and while a Sign in with Apple handoff code
+  // or unsubscribe token is still in the address bar.
+  const adTagsAllowed =
+    marketingAllowed &&
+    !unsubscribePage &&
+    !handoffInAddress &&
+    !linkTokenInAddress
+  const adsGranted = adTagsAllowed && googleAdsEnabled()
   // What a category stored before it was withdrawn, or before this site asked, goes.
   useEffect(() => {
     if (!consentReady) return
@@ -128,9 +116,9 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
   useAffiliateJourney(marketingAllowed)
   useCampaignJourney(marketingAllowed)
   useAnonymousCampaignVisit(consentReady && !marketingAllowed)
-  // Neither ad tag runs on the unsubscribe page.
-  useXPixelDownloads(marketingAllowed && !unsubscribePage)
-  useGoogleAdsDownloads(marketingAllowed && !unsubscribePage)
+  // Neither ad tag runs on the unsubscribe page or while a handoff/link token is in the URL.
+  useXPixelDownloads(adTagsAllowed)
+  useGoogleAdsDownloads(adTagsAllowed)
   useMarketingTracking(marketingAllowed)
   return (
     <>
@@ -145,11 +133,9 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
       </Head>
       <SocialMetadata pathname={router.pathname} />
       <LocaleMetadata />
-      {(privateRoutes.has(router.pathname) ||
-        noindexRoutes.has(router.pathname) ||
-        router.pathname.startsWith('/components/')) && (
+      {isUnlistedRoute(router.pathname) && (
         <Head>
-          <meta name="robots" content="noindex, follow" />
+          <meta name="robots" content="noindex, follow" key="robots" />
         </Head>
       )}
       {/* Google Analytics loads only once the visitor allows analytics (lib/cookie-consent).
@@ -181,8 +167,9 @@ const AppContent = ({ Component, pageProps, router }: AppProps) => {
         </>
       )}
 
-      {/* The X conversion pixel loads only once the visitor allows marketing (lib/x-pixel). */}
-      {marketingAllowed && !unsubscribePage && (
+      {/* The X conversion pixel loads only once the visitor allows marketing (lib/x-pixel),
+          and never while a Sign in with Apple handoff code is still in the address bar. */}
+      {adTagsAllowed && (
         <Script id="x-pixel" strategy="afterInteractive">
           {X_PIXEL_SNIPPET}
         </Script>

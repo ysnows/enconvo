@@ -12,8 +12,10 @@ import { openCookieSettings } from '@/lib/cookie-consent'
 type FooterLink = {
   name: string
   href: string
-  /** Off for pages whose data is too large to fetch on sight (hover still prefetches). */
+  /** Off for pages whose data or auth bundle is too large to fetch on sight (hover still prefetches). */
   prefetch?: boolean
+  /** Plain anchor for routes rewritten to another Worker (not a Next.js page). */
+  rewrite?: boolean
 }
 
 // The nav keeps the few links a visitor needs first; the rest of the site lives here. Plugins and
@@ -24,7 +26,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { name: 'Features', href: '/#features' },
       { name: 'Use Cases', href: '/use-cases' },
-      { name: 'Plugins', href: '/plugins' },
+      { name: 'Plugins', href: '/plugins', rewrite: true },
       { name: 'Testimonials', href: '/#testimonials' },
       { name: 'Pricing', href: '/#pricing' },
       // The release notes are 470 KB of page data that every homepage visit fetched on reaching the footer.
@@ -41,7 +43,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
   },
   {
     title: 'Partners',
-    links: [{ name: 'Affiliate program', href: '/affiliate' }],
+    // Avoid prefetching /affiliate's Supabase + portal bundle on every public page visit.
+    links: [{ name: 'Affiliate program', href: '/affiliate', prefetch: false }],
   },
   {
     title: 'Legal',
@@ -75,7 +78,9 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-content-muted">
-              {t('Free forever on your own API keys. Upgrade when you need more.')}
+              {t(
+                'Native AI assistant and agent for Mac, with Windows and Linux in open beta. Free forever on your own API keys.'
+              )}
             </p>
             <a
               href={localizePath('/download', locale)}
@@ -87,7 +92,7 @@ export function Footer() {
               }
               className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-white bg-gradient-to-b from-white to-[#edf2f5] px-[18px] text-sm font-semibold text-canvas shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgba(255,255,255,.12)] transition-shadow hover:shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgba(255,255,255,.24),0_4px_24px_rgba(180,217,239,.18)] [@media(forced-colors:active)]:border [@media(forced-colors:active)]:border-[ButtonText]"
             >
-              {t('Get started for free')}
+              {t('Download Enconvo free')}
               <svg
                 aria-hidden="true"
                 className="h-3.5 w-3.5 rtl:-scale-x-100"
@@ -117,6 +122,13 @@ export function Footer() {
                           href={link.href}
                           target="_blank"
                           rel="noreferrer"
+                          className={linkClass}
+                        >
+                          {t(link.name)}
+                        </a>
+                      ) : link.rewrite ? (
+                        <a
+                          href={localizePath(link.href, locale)}
                           className={linkClass}
                         >
                           {t(link.name)}

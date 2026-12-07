@@ -108,7 +108,11 @@ export default function Terms() {
               }
               values={{
                 p0: (
-                  <Link className="text-indigo-600" href="/account">
+                  <Link
+                    className="text-indigo-600"
+                    href="/account"
+                    prefetch={false}
+                  >
                     {t('Account')}
                   </Link>
                 ),

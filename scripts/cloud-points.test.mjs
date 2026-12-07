@@ -84,7 +84,7 @@ function* elements(node) {
   }
 }
 const packButtons = (tree) => [...elements(tree)].filter((el) => el.type === 'button' && 'disabled' in el.props)
-const packs = (html) => html.split('<h3').slice(1)
+const packs = (html) => html.split('<h2').slice(1)
 
 test('a pack\'s button starts that pack\'s checkout through the shared way, and waits for it', async () => {
   const { render, seen } = await page()

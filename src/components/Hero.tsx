@@ -17,6 +17,7 @@ import { HeroLayout } from '@/components/home/HeroLayout'
 import { trackEvent } from '@/lib/analytics'
 import { ANDROID_APP_SECTION_ID } from '@/data/androidApp'
 import { IPHONE_APP_SECTION_ID } from '@/data/iphoneApp'
+import { SITE_DESCRIPTION } from '@/data/siteMetadata'
 import {
   AppleLogoIcon,
   LinuxLogoIcon,
@@ -163,22 +164,18 @@ export function Hero({
               {sale ? <SalePill sale={sale} /> : <WindowsBetaPill />}
               <h1 className={styles.heroTitle}>
                 <I18nText
-                  source="The {assistant} you were promised."
+                  source="The {assistant} built for your Mac."
                   values={{
                     assistant: (
                       <span className={styles.heroTitleAccent}>
-                        {t('assistant')}
+                        {t('AI assistant')}
                       </span>
                     ),
                   }}
                 />
               </h1>
 
-              <p className={styles.heroDescription}>
-                {t(
-                  'Enconvo is an AI agent that lives across your computer and phone — it sees your screen, works inside your apps, and actually gets things done.'
-                )}
-              </p>
+              <p className={styles.heroDescription}>{t(SITE_DESCRIPTION)}</p>
 
               <div className={styles.heroActions}>
                 <HeroDownloadButton arch={macArch} />

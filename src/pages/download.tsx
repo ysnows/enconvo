@@ -1,7 +1,9 @@
+import { I18nText } from '@/i18n/I18nText'
 import { i18nStaticProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import { canonicalUrl } from '@/i18n/locale'
 import Head from 'next/head'
+import Link from 'next/link'
 import { BookOpen, Download } from 'lucide-react'
 import { Footer } from '@/components/Footer'
 import {
@@ -15,6 +17,7 @@ import {
   LinuxLogoIcon,
   WindowsLogoIcon,
 } from '@/components/PlatformIcons'
+import { getDownloadStructuredData, jsonLd } from '@/data/structuredData'
 import { trackEvent } from '@/lib/analytics'
 import {
   desktopDownloadUrl,
@@ -51,6 +54,10 @@ export default function DownloadPage() {
   const { t, locale } = useI18n()
   const windowsVersion = useBetaVersion('windows')
   const linuxVersion = useBetaVersion('linux')
+  const title = t('Download for Mac, Windows & Linux | Enconvo')
+  const description = t(
+    'Download Enconvo for macOS 14 or later (Apple Silicon and Intel), or install the open beta for 64-bit Windows and Linux. Start free with your own keys.'
+  )
 
   const track = (platform: string, channel: string) =>
     trackEvent('download_click', {
@@ -62,17 +69,20 @@ export default function DownloadPage() {
   return (
     <>
       <Head>
-        <title>{t('Download Enconvo for Mac, Windows and Linux')}</title>
-        <meta
-          name="description"
-          content={t(
-            'Download Enconvo for macOS, or try the Enconvo Beta for Windows and Linux.'
-          )}
-        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
         <link
           rel="canonical"
           href={canonicalUrl('/download', locale)}
           key="canonical"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(
+              getDownloadStructuredData(locale, t, title, description)
+            ),
+          }}
         />
       </Head>
       <div className="min-h-screen bg-canvas text-content">
@@ -81,12 +91,24 @@ export default function DownloadPage() {
           <section className="max-w-2xl">
             <p className={metaLabel}>{t('Download')}</p>
             <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl sm:leading-[1.1]">
-              {t('Download Enconvo')}
+              {t('Download Enconvo for Mac, Windows, and Linux')}
             </h1>
             <p className="mt-5 text-base leading-7 text-content-body sm:text-lg sm:leading-8">
-              {t(
-                'Enconvo runs on macOS, and Windows and Linux are now in open beta. Sign in with the same Enconvo account everywhere.'
-              )}
+              <I18nText
+                source={
+                  'Enconvo is a native AI assistant and agent for macOS 14 or later, with Windows and Linux in open beta. Start free with your own keys or local models, sign in with one account everywhere, or pair the {androidLink}.'
+                }
+                values={{
+                  androidLink: (
+                    <Link
+                      href="/android"
+                      className="font-medium text-content underline decoration-hairline-strong underline-offset-4 hover:decoration-content"
+                    >
+                      {t('Android companion app')}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
           </section>
 
@@ -97,7 +119,9 @@ export default function DownloadPage() {
                 <h2 className={cardTitle}>{t('macOS')}</h2>
               </div>
               <p className={requirement}>
-                {t('macOS 14 or later, on Apple Silicon or Intel.')}
+                {t(
+                  'Native macOS app for macOS 14 or later, on Apple Silicon or Intel Macs.'
+                )}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                 <a
@@ -106,7 +130,7 @@ export default function DownloadPage() {
                   className={`${primaryButton} w-full sm:w-auto`}
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {t('Apple Silicon (.dmg)')}
+                  {t('Download for Apple Silicon (.dmg)')}
                 </a>
                 <a
                   href={MAC_INTEL_URL}
@@ -114,7 +138,7 @@ export default function DownloadPage() {
                   className={`${secondaryButton} w-full sm:w-auto`}
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {t('Intel (.dmg)')}
+                  {t('Download for Intel (.dmg)')}
                 </a>
               </div>
             </section>
@@ -130,7 +154,7 @@ export default function DownloadPage() {
               </div>
               <p className={requirement}>
                 {t(
-                  'Windows 10 (2004) or later, or Windows 11, on 64-bit Intel or AMD.'
+                  'Open beta for 64-bit Windows 10 (version 2004 or later) and Windows 11 on Intel or AMD processors.'
                 )}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -140,7 +164,7 @@ export default function DownloadPage() {
                   className={`${primaryButton} w-full sm:w-auto`}
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {t('Installer (.exe)')}
+                  {t('Download Windows installer (.exe)')}
                 </a>
               </div>
               <p className={meta}>
@@ -175,7 +199,7 @@ export default function DownloadPage() {
               </div>
               <p className={requirement}>
                 {t(
-                  'Ubuntu 22.04, Debian 12, RHEL 9, Amazon Linux 2023 or newer, on 64-bit Intel or AMD. Runs on a desktop or on a server you use from your browser.'
+                  'Open beta for 64-bit Ubuntu 22.04, Debian 12, RHEL 9, Amazon Linux 2023, or newer on Intel or AMD. Runs as a desktop app or on a server from your browser.'
                 )}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">

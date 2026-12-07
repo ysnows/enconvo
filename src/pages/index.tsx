@@ -15,12 +15,11 @@ import { ModelFreedom } from '@/components/home/ModelFreedom'
 import { OpenPlatform } from '@/components/home/OpenPlatform'
 import { useSectionEffects } from '@/components/home/useSectionEffects'
 import { heroTabs } from '@/data/heroShowcase'
-import {
-  getHomepageStructuredData,
-  SITE_DESCRIPTION,
-} from '@/data/siteMetadata'
+import { faqPageStructuredData } from '@/data/faqs'
+import { SITE_DESCRIPTION } from '@/data/siteMetadata'
+import { getHomepageStructuredData, jsonLd } from '@/data/structuredData'
 
-const TITLE = 'Enconvo — AI Assistant & Agent for Your Computer and Phone'
+const TITLE = 'Native AI Assistant & Agent for Mac | Enconvo'
 const DESCRIPTION = SITE_DESCRIPTION
 
 export default function Home({ renderedAt }: { renderedAt: number }) {
@@ -37,10 +36,13 @@ export default function Home({ renderedAt }: { renderedAt: number }) {
           href={canonicalUrl('/', locale)}
           key="canonical"
         />
+        {/* The first video's poster is the largest paint on desktop. React 18 knows no
+            fetchPriority prop, so the lowercase attribute goes through as is. */}
         <link
           rel="preload"
           as="image"
           href={heroTabs[0].subScenes[0].media?.poster}
+          {...{ fetchpriority: 'high' }}
         />
         <link rel="preconnect" href="https://file.enconvo.com" />
         <meta
@@ -50,9 +52,14 @@ export default function Home({ renderedAt }: { renderedAt: number }) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
-              getHomepageStructuredData(locale, t)
-            ).replace(/</g, '\\u003c'),
+            __html: jsonLd(
+              getHomepageStructuredData(
+                locale,
+                t,
+                renderedAt,
+                faqPageStructuredData(canonicalUrl('/', locale), locale, t)
+              )
+            ),
           }}
         />
       </Head>
@@ -83,4 +90,3 @@ export const getStaticProps = withI18nProps(
   }),
   '/'
 )
-

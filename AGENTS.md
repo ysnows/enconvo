@@ -17,15 +17,17 @@ introducing one-off page palettes.
 
 ### Development
 ```bash
-npm install          # Install dependencies
-npm run dev          # Start development server (http://localhost:3000)
-npm run build        # Build for production
-npm start           # Start production server
-npm run lint        # Run ESLint
+pnpm install         # Install dependencies (pnpm only: pnpm-lock.yaml is the lockfile)
+pnpm run dev         # Start development server (http://localhost:3000)
+pnpm run build       # Build for production
+pnpm start           # Start production server
+pnpm run lint        # Run ESLint (flat config in eslint.config.mjs)
 ```
 
-### Alternative Package Manager
-This project supports both npm and pnpm (pnpm-lock.yaml present).
+### Package Manager
+The project uses pnpm, at the version `packageManager` in `package.json` pins (Corepack picks
+it up). Commit `pnpm-lock.yaml` with every dependency change and keep it in sync:
+`pnpm install --frozen-lockfile` must pass. Don't add a `package-lock.json`.
 
 ## Architecture
 
@@ -52,9 +54,10 @@ This project supports both npm and pnpm (pnpm-lock.yaml present).
 
 ### Authentication Architecture
 
-The app uses dual Supabase client setup:
-- `src/lib/supabase.js` - Legacy client using `@supabase/auth-helpers-nextjs`
-- `src/utils/supabase/client.ts` - New client using `@supabase/ssr`
+The browser's Supabase client is `src/lib/supabase.ts` (`@supabase/auth-helpers-nextjs`), loaded
+with a dynamic `import()` only where it is needed, so pages ship without it. Its cookie holds the
+session as a JSON array, which `withAuth` also reads; `@supabase/ssr` writes a different format and
+would sign every visitor out, so moving to it needs a migration of the cookie first.
 
 `withAuth` (`src/utils/auth.ts`) guards the signed-in payment routes. It answers 401 only when
 Supabase Auth refuses the session, and 503 with `reason: "auth_unavailable"` when Supabase Auth
@@ -118,8 +121,8 @@ Located in `src/pages/api/`:
 Required environment variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_SITE_URL` (`https://www.enconvo.com`)
+- `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` (optional: Cloudflare Web Analytics on public pages)
 - `STRIPE_SECRET_KEY` (server only)
 
 The `NEXT_PUBLIC_*` values are baked into the build: put them in `.env.production.local` (not
@@ -131,16 +134,99 @@ committed) before building. `STRIPE_SECRET_KEY` is a secret of the Worker
 Since 2026-12-06 the site runs on Cloudflare Workers (the `enconvo-website` Worker) instead of
 Vercel. `wrangler.jsonc` holds the Worker and its addresses: www.enconvo.com, enconvo.com,
 www.enconvo.ai and enconvo.ai through Worker routes, and test.enconvo.com, which search engines
-skip, as a custom domain. `worker.ts` is the entry: it sends http:// and the bare domains on to
-https://www, then hands the request to the Next.js server.
+skip, as a custom domain. `worker.ts` is the entry: it sends the .ai addresses on to
+https://www.enconvo.com (301, except what a flow begun there still needs), http:// and enconvo.com on
+to https://www, then hands the request to the Next.js server.
+
+### Deploying
+
+Each push to `main` deploys. GitHub Actions (`.github/workflows/deploy.yml`) checks out `main` as it
+is when the run's turn comes, installs with `pnpm install --frozen-lockfile` (the pnpm that `packageManager` in
+`package.json` names, on Node 24), then runs `npx opennextjs-cloudflare build` (next build, then
+the Worker in `.open-next/`) and `npx opennextjs-cloudflare deploy` (upload it, fill the R2 page
+cache, update the routes).
+
+- Deploys run one at a time, and a running one is never cancelled. GitHub keeps only one run
+  waiting and drops the others, so each run builds `main`'s tip when it starts rather than the
+  commit that triggered it: the newest commit always gets deployed, whichever run was kept. A run
+  whose build is no longer the tip of `main` before its upload stops without deploying: the run
+  waiting behind it builds the newer tip, so an older build can't roll the site back.
+- Actions > Deploy > Run workflow deploys `main` again without a push. It runs only with `main`
+  chosen as the branch; any other branch fails at once, before a job reads a secret.
+- The deploy job runs in the `production` environment. In Settings > Environments > production,
+  limit deployment branches to `main` and keep the Cloudflare secrets there, not in the
+  repository's secrets, so only a run on `main` can read them.
+- A pull request is installed, type-checked and built, never deployed.
+- Until the production environment has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is
+  skipped with a notice instead of failing.
+- Vercel may still build each push, but it serves no address any more.
+
+`pnpm run deploy` is the only way to deploy by hand, for when CI can't (not `pnpm deploy`, which
+is pnpm's own command). It runs `scripts/deploy-guard.mjs`, the build, the guard again
+(`--after-build`), then the upload. The guard fetches `main` from GitHub and refuses unless the
+clone's origin is github.com/ysnows/enconvo itself over HTTPS or SSH (not a mirror), the working
+tree has no edited, staged or untracked files, and `HEAD` is `origin/main` itself. After the build
+it checks the same again, and that `HEAD` is still the commit the first check saw and no tracked
+file was written since (the first check notes both in `.git/enconvo-deploy-guard.json`), so a file
+edited while the build ran stops the upload even if it was put back; only
+`src/i18n/message-map.json`, which the build regenerates from committed files, may differ. The
+build reads only files in this repository (the release notes come from `src/data/`). A local
+clone that is behind, ahead or edited would otherwise put that on
+the live site. Never run `opennextjs-cloudflare deploy` or `wrangler deploy` yourself: they skip
+the guard. `DEPLOY_GUARD_OVERRIDE="<reason>" pnpm run deploy` deploys anyway, with a loud
+warning; it is for emergencies, and `main` has to be deployed again once it is over. A manual
+build reads the public values from `.env.production.local` (see Environment Variables) and
+deploys with your `npx wrangler login`.
+
+### Secrets and variables
+
+In GitHub, the secrets go in Settings > Environments > production, and the variables in
+Settings > Secrets and variables > Actions:
+
+| Name | Kind | Value |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Secret | The API token below |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | The id of the account that holds `enconvo-website` (dashboard: Workers & Pages, Account details; or `npx wrangler whoami`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Variable | The Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Variable | The Supabase anon key (public; the browser gets it) |
+| `NEXT_PUBLIC_SITE_URL` | Variable, optional | `https://www.enconvo.com`, the default when unset |
+| `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` | Variable, optional | The site's Cloudflare Web Analytics token (dashboard: Analytics & Logs, Web Analytics, the site's JS snippet). With it, public pages load the beacon; without it, none do |
+
+These are the values the build inlines. Two more need nothing: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is
+in `.env.production` (a variable of the same name would win over it, even empty, so set none),
+and `NEXT_PUBLIC_WORKER_API_ORIGIN` and `NEXT_PUBLIC_CLOUD_PRICING_API_ORIGIN` default to
+`https://api.enconvo.com`. `SITE_BUILT_AT` is set by `next.config.js`.
+
+Runtime secrets are not build inputs. `STRIPE_SECRET_KEY` is a secret of the Worker in Cloudflare
+(`npx wrangler secret put STRIPE_SECRET_KEY`); deploys keep it, and OpenNext hands the Worker's
+secrets to the server as `process.env`. Never put it in GitHub or in an env file the build reads.
+
+The API token (My Profile > API Tokens > Create Token, from the "Edit Cloudflare Workers"
+template), limited to the Enconvo account and the enconvo.com and enconvo.ai zones:
+
+- Account: Workers Scripts Edit (the upload, including Durable Object classes and their
+  migrations and the self service binding), Workers R2 Storage Edit (deploy fills the page cache
+  bucket `enconvo-website-cache`), Account Settings Read.
+- Zone, enconvo.com and enconvo.ai: Workers Routes Edit (the four routes and the
+  test.enconvo.com custom domain).
+- The template's Workers KV Storage, Workers Tail, User Details and Memberships permissions do no
+  harm; drop KV if you want the token narrower.
+
+### Rolling back
 
 ```bash
-npx opennextjs-cloudflare build    # next build, then the Worker in .open-next/
-npx opennextjs-cloudflare deploy   # upload it, fill the R2 page cache, update the routes
+npx wrangler deployments list           # recent deployments, newest first, with their version ids
+npx wrangler versions list              # recent versions
+npx wrangler rollback <version-id>      # serve that version to all traffic (no id: the one before)
 ```
 
-- A push doesn't deploy: run both commands. Vercel may still build each push, but it serves no
-  address any more.
+- Rollback needs `npx wrangler login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in
+  the environment. It changes which version serves, not the data: the R2 page cache and the
+  routes stay as they are, and Cloudflare refuses it across a Durable Object migration.
+- The next push to `main` deploys again, so revert the bad commit on `main` right after.
+
+### Running on Workers
+
 - The site's DNS records in Cloudflare stay proxied (orange cloud). They still name Vercel, but
   the routes hand every request to the Worker first. To hand an address back to Vercel, set its
   record to DNS only (grey cloud): in the dashboard, or with Cloudflare's `cf` CLI
@@ -152,3 +238,7 @@ npx opennextjs-cloudflare deploy   # upload it, fill the R2 page cache, update t
   A `getServerSideProps` `notFound` renders a bare page, so pages return `notFoundPage()`
   (`src/i18n/server.ts`) and render `NotFoundView` instead.
 - Images are served as they are (`images.unoptimized`): Workers has no resizing service built in.
+- Caching: `public/` and `/_next/static/` are served before the Worker runs, so their
+  `Cache-Control` comes from `public/_headers`, not `next.config.js`. Rendered pages live in R2
+  with a copy in each data center's cache, and a page's background render after its hour runs in
+  the `DOQueueHandler` Durable Object (`open-next.config.ts`, `wrangler.jsonc`).

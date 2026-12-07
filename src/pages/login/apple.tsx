@@ -197,9 +197,9 @@ export default function AppleSignIn() {
             <div className="flex flex-col items-center space-y-8">
               <Logo className="h-16 w-auto" />
               <div className="space-y-4 text-center">
-                <h2 className="text-3xl font-medium tracking-tight text-white">
+                <h1 className="text-3xl font-medium tracking-tight text-white">
                   {t('This is a new account')}
-                </h2>
+                </h1>
                 <p className="text-base text-[#888888]">
                   {t(
                     'You signed in with Apple and chose Hide My Email, so Enconvo made a new account with a private address.'
@@ -262,9 +262,9 @@ export default function AppleSignIn() {
               <Link href="/" aria-label={t('Home')}>
                 <Logo className="h-16 w-auto" />
               </Link>
-              <h2 className="text-center text-3xl font-medium tracking-tight text-white">
+              <h1 className="text-center text-3xl font-medium tracking-tight text-white">
                 {t('Sign in with Apple')}
-              </h2>
+              </h1>
             </div>
 
             {step.name === 'problem' ? (

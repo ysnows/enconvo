@@ -570,7 +570,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                     )}
                     <div className="flex items-baseline justify-between gap-4 py-4">
                       <dt className="text-content-muted">{t('Computers')}</dt>
-                      <dd className="text-content">{license.devices}</dd>
+                      <dd className="text-content">{t(license.devices)}</dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-4 py-4">
                       <dt className="text-content-muted">{t('Updates')}</dt>

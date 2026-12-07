@@ -11,7 +11,7 @@ export function LocaleMetadata() {
   const path = router.pathname
   if (
     !Object.hasOwn(socialPages, path) &&
-    !['/affiliate', '/affiliate/terms'].includes(path)
+    !['/affiliate', '/affiliate/terms', '/cookies'].includes(path)
   )
     return null
   return (

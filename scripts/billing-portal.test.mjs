@@ -345,6 +345,27 @@ test('the return link leads to the Account page in the visitor language, and to 
   assert.equal(app.seen.create[0].return_url, 'https://enconvo.com/account')
 })
 
+test("the return link stays on the site's own hosts, the .ai ones included, and nowhere else", async () => {
+  const returnFor = async (origin) => {
+    const { handler, seen } = await billingRoute(TWO_PURCHASES)
+    await handler(billingRequest({ locale: 'de' }, { origin }), response())
+    return seen.create[0].return_url
+  }
+  // A buyer signed in on the old domain comes back where their session is.
+  assert.equal(await returnFor('https://www.enconvo.ai'), 'https://www.enconvo.ai/de/account')
+  assert.equal(await returnFor('https://enconvo.ai'), 'https://enconvo.ai/de/account')
+  assert.equal(await returnFor('https://test.enconvo.com'), 'https://test.enconvo.com/de/account')
+  for (const evil of [
+    'https://evil.example',
+    'https://www.enconvo.com.evil.example',
+    'http://www.enconvo.com',
+    'null',
+    'javascript:alert(1)',
+  ]) {
+    assert.equal(await returnFor(evil), 'https://enconvo.com/de/account', evil)
+  }
+})
+
 test('an account that never paid gets no_customer, and Stripe is asked for no page', async () => {
   const { handler, seen } = await billingRoute([])
   const res = response()

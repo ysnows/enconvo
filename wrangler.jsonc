@@ -1,6 +1,9 @@
 // enconvo.com on Cloudflare Workers, built by opennextjs-cloudflare (open-next.config.ts). worker.ts is
-// the entry: it sends http and the bare domains on to https://www, then hands over to the Next.js server.
-// Build and deploy: npx opennextjs-cloudflare build && npx opennextjs-cloudflare deploy
+// the entry: it sends enconvo.ai on to www.enconvo.com, and http and enconvo.com on to https://www, then
+// hands over to the Next.js server.
+// Deploys run in CI on each push to main (.github/workflows/deploy.yml); by hand only with
+// `pnpm run deploy`, which checks the clone first (AGENTS.md, Deployment). Never run
+// `opennextjs-cloudflare deploy` or `wrangler deploy` directly.
 // The build reads the public NEXT_PUBLIC_* values from .env.production and .env.production.local;
 // the server's one secret, STRIPE_SECRET_KEY, is a Worker secret. The website's checkout routes read it
 // (src/pages/api/subscription/checkout.ts, checkout_sessions.ts, ltd_checkout.ts, billing_portal.ts) and
@@ -19,6 +22,17 @@
     // The Worker calls itself to render a page again in the background when its hour is up.
     { "binding": "WORKER_SELF_REFERENCE", "service": "enconvo-website" }
   ],
+  "durable_objects": {
+    "bindings": [
+      // Renders a page that refreshes every hour again in the background, once per page however many
+      // visitors ask (open-next.config.ts). worker.ts exports the class.
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }
+    ]
+  },
+  "migrations": [
+    // SQLite keeps the renders that failed, to retry them, and when each page was last rendered.
+    { "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }
+  ],
   "r2_buckets": [
     // Rendered copies of the pages that refresh every hour (the homepage and /affiliate).
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "enconvo-website-cache" }
@@ -29,11 +43,13 @@
     // Vercel gets none. Setting a record back to DNS only (grey cloud) gives that address back to Vercel.
     { "pattern": "www.enconvo.com/*", "zone_name": "enconvo.com" },
     { "pattern": "enconvo.com/*", "zone_name": "enconvo.com" },
+    // enconvo.ai is an old address: worker.ts sends its pages on to www.enconvo.com.
     { "pattern": "www.enconvo.ai/*", "zone_name": "enconvo.ai" },
     { "pattern": "enconvo.ai/*", "zone_name": "enconvo.ai" },
     // The same site where search engines don't index it (next.config.js), for checks.
     { "pattern": "test.enconvo.com", "custom_domain": true }
   ],
   "workers_dev": false,
-  "observability": { "enabled": true }
+  // Workers Issues groups the Worker's errors; a deploy without this line turns it off.
+  "observability": { "enabled": true, "issues": { "enabled": true } }
 }
