@@ -10,7 +10,8 @@
 // Two more redirects, both as Vercel did them, keep the path and query and answer 308 (permanent,
 // keeps the method and body):
 // - http:// goes to https://. The zones don't upgrade it themselves (Always Use HTTPS is off).
-// - enconvo.com goes to www.enconvo.com.
+// - enconvo.com goes to www.enconvo.com, and what stays on .ai goes from enconvo.ai to www.enconvo.ai
+//   (the bare .ai always went there, so no sign-in began on it).
 // test.enconvo.com is served as it is (next.config.js keeps it out of search results).
 //
 // To try it locally: `npx opennextjs-cloudflare preview --local-protocol https` (over http every page

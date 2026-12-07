@@ -38,14 +38,29 @@ async function assertServed(url, method) {
   assert.equal(await response.text(), 'next')
 }
 
-test('Stripe returns to pay_success and account, in any locale, stay on .ai', async () => {
-  for (const host of ['https://www.enconvo.ai', 'https://enconvo.ai']) {
-    await assertServed(`${host}/pay_success?success=true&session_id=cs_test`)
-    await assertServed(`${host}/de/pay_success?success=true&session_id=cs_test`)
-    await assertServed(`${host}/zh-CN/pay_success?canceled=true`)
-    await assertServed(`${host}/account`)
-    await assertServed(`${host}/de/account`)
-    await assertServed(`${host}/pt/account/`)
+const RETURNS = [
+  '/pay_success?success=true&session_id=cs_test',
+  '/de/pay_success?success=true&session_id=cs_test',
+  '/zh-CN/pay_success?canceled=true',
+  '/account',
+  '/de/account',
+  '/pt/account/',
+]
+
+test('Stripe returns to pay_success and account, in any locale, stay on www.enconvo.ai', async () => {
+  for (const path of RETURNS) await assertServed(`https://www.enconvo.ai${path}`)
+})
+
+// The bare enconvo.ai has always answered 308 to www.enconvo.ai, so no checkout began there and no
+// sign-in cookie was set on it: a return to it goes on to the same page on www.enconvo.ai.
+test('a Stripe return to the bare enconvo.ai goes on to www.enconvo.ai, not .com', async () => {
+  for (const path of RETURNS) {
+    const response = await get(`https://enconvo.ai${path}`)
+    assert.equal(response.status, 308, path)
+    assert.equal(
+      response.headers.get('Location'),
+      `https://www.enconvo.ai${path}`
+    )
   }
 })
 
