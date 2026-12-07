@@ -23,6 +23,7 @@ import {
   VideoIcon,
 } from '@radix-ui/react-icons'
 import { HeroShowcase } from '@/components/HeroShowcase'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { HeroLayout } from '@/components/home/HeroLayout'
 import { trackEvent } from '@/lib/analytics'
 import { burstConfetti } from '@/lib/ltd-confetti'
@@ -347,6 +348,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
           <a href="#unlocks">{t('What you get')}</a>
           <a href="#faq">{t('FAQ')}</a>
           <Link href="/account">{t('My account')}</Link>
+          <LanguageSwitcher />
         </nav>
       </header>
 

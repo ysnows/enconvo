@@ -53,6 +53,8 @@ const navigationRoutes = new Set([
   '/i/[code]',
   '/redeem',
   '/redeem/[code]',
+  // The offer page puts the language picker in its own header.
+  '/ltd',
   '/device',
   '/share/[id]',
   '/unsubscribe',

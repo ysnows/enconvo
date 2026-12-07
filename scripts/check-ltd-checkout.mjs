@@ -868,6 +868,7 @@ function pageFor({
         ].map((name) => [name, () => null])
       ),
       '@/components/HeroShowcase': { HeroShowcase: () => null },
+      '@/components/LanguageSwitcher': { LanguageSwitcher: () => null },
       '@/components/home/HeroLayout': { HeroLayout: () => null },
       '@/lib/analytics': { trackEvent() {} },
       '@/lib/ltd-confetti': {
