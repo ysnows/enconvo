@@ -25,9 +25,10 @@ import nextServer from './.open-next/worker.js'
 export { DOQueueHandler } from './.open-next/worker.js'
 
 const SITE = 'https://www.enconvo.com'
-// Sent on the redirects answered over https, as next.config.js headers() sends it on the pages
-// (browsers ignore it over http). Keep the two values the same.
-const HSTS = 'max-age=63072000'
+// Sent on the redirects answered over https, as next.config.js headers() and public/_headers send it
+// on the pages and files (browsers ignore it over http). scripts/security-headers.test.mjs keeps the
+// three alike.
+const HSTS = 'max-age=63072000; includeSubDomains'
 const ENCONVO_AI = new Set(['www.enconvo.ai', 'enconvo.ai'])
 const BARE_DOMAINS = new Set(['enconvo.com', 'enconvo.ai'])
 
