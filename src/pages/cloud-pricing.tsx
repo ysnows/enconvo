@@ -20,6 +20,7 @@ import {
   formatCompactPointsPerMonth,
   formatCompactPointsWithUnit,
   formatTierDiscount,
+  tightenCjkSpacing,
 } from '@/lib/cloud-pricing-format'
 import { translateCatalogCopy } from '@/lib/cloud-pricing-copy'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -1225,15 +1226,18 @@ export default function CloudPricingPage({
                           />
                         </span>
                         <span className="block text-[11px] leading-4 text-signal-green/80">
-                          {t(
-                            'Included points cover up to {p0} at standard rates; applies to top-ups too.',
-                            {
-                              p0: formatCompactPointsWithUnit(
-                                tier.boost.equivalentPoints,
-                                locale,
-                                t
-                              ),
-                            }
+                          {tightenCjkSpacing(
+                            t(
+                              'Included points cover up to {p0} at standard rates; applies to top-ups too.',
+                              {
+                                p0: formatCompactPointsWithUnit(
+                                  tier.boost.equivalentPoints,
+                                  locale,
+                                  t
+                                ),
+                              }
+                            ),
+                            locale
                           )}
                         </span>
                       </span>

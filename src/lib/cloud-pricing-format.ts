@@ -65,9 +65,24 @@ export function formatCompactPointsWithUnit(
   const amount = formatCompactPoints(points, locale)
   if (points >= 1_000_000) {
     const translated = t('{p0} points (compact million)', { p0: amount })
-    if (translated !== `${amount} points (compact million)`) return translated
+    if (translated !== `${amount} points (compact million)`)
+      return tightenCjkSpacing(translated, locale)
   }
-  return t('{p0} points', { p0: amount })
+  return tightenCjkSpacing(t('{p0} points', { p0: amount }), locale)
+}
+
+// Han, kana, CJK punctuation and fullwidth forms.
+const CJK = '\\u3000-\\u303f\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uff00-\\uffef'
+const CJK_GAP = new RegExp(`([${CJK}])[ \\u00a0]+(?=[${CJK}])`, 'g')
+
+/**
+ * Drops the space between two CJK characters in Chinese and Japanese text, which the catalog's
+ * `{p0} 积分` / `{p0} ポイント` patterns leave after a compact unit (`250 万 积分` → `250 万积分`,
+ * `500万 ポイント 分` → `500万ポイント分`). Spaces next to digits and Latin words stay.
+ */
+export function tightenCjkSpacing(text: string, locale: string): string {
+  if (locale !== 'zh-CN' && locale !== 'zh-TW' && locale !== 'ja') return text
+  return text.replace(CJK_GAP, '$1')
 }
 
 /** Compact monthly allowance phrase (`500K points / month`, `2,5 Mio. Punkte / Monat`, `每月 250 万积分`). */

@@ -296,6 +296,32 @@ test('point quantities format consistently for each locale', async () => {
   assert.equal(format.formatCompactPointsWithUnit(5_000_000, 'it', itT), '5\u00a0Mln di punti')
 })
 
+test('Chinese and Japanese point quantities keep no space between CJK words', async () => {
+  const zhT = makeTranslator(await catalogMessages('zh-CN'))
+  assert.equal(format.formatCompactPointsWithUnit(2_500_000, 'zh-CN', zhT), '250 万积分')
+  assert.equal(format.formatCompactPointsWithUnit(500_000, 'zh-CN', zhT), '50 万积分')
+  assert.equal(format.formatCompactPointsPerMonth(2_500_000, 'zh-CN', zhT), '每月 250 万积分')
+  const cover = 'Included points cover up to {p0} at standard rates; applies to top-ups too.'
+  assert.equal(
+    format.tightenCjkSpacing(zhT(cover, { p0: format.formatCompactPointsWithUnit(5_000_000, 'zh-CN', zhT) }), 'zh-CN'),
+    '每月包含积分按标准费率最高可抵 500 万积分用量；充值积分同样享受折扣。'
+  )
+  const twT = makeTranslator(await catalogMessages('zh-TW'))
+  assert.equal(format.formatCompactPointsWithUnit(20_000_000, 'zh-TW', twT), '2000 萬點數')
+  const jaT = makeTranslator(await catalogMessages('ja'))
+  assert.equal(format.formatCompactPointsWithUnit(5_000_000, 'ja', jaT), '500万ポイント')
+  assert.equal(format.formatCompactPointsPerMonth(2_500_000, 'ja', jaT), '月 250万ポイント')
+  assert.equal(
+    format.tightenCjkSpacing(jaT(cover, { p0: format.formatCompactPointsWithUnit(5_000_000, 'ja', jaT) }), 'ja'),
+    '付属ポイントで標準レート換算最大 500万ポイント分をカバー。追加チャージにも割引が適用されます。'
+  )
+  // Exact counts keep their space after the digits; Korean spacing and other languages are untouched.
+  assert.equal(format.formatCompactPointsWithUnit(500_000, 'ko', makeTranslator(await catalogMessages('ko'))), '50만 포인트')
+  assert.equal(format.tightenCjkSpacing('2,500,000 积分 / 月', 'zh-CN'), '2,500,000 积分 / 月')
+  assert.equal(format.tightenCjkSpacing('Boost 模型 5 折', 'zh-CN'), 'Boost 模型 5 折')
+  assert.equal(format.tightenCjkSpacing('万 积分', 'en'), '万 积分')
+})
+
 test('selecting Plus, Pro, or Max updates the allowance in the summary, policy card, and FAQ', async () => {
   for (const [tier, name, expected] of [
     ['plus', 'Plus', '500,000'],

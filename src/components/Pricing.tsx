@@ -25,6 +25,7 @@ import {
   formatCompactPointsWithUnit,
   formatExactPoints,
   formatTierDiscount,
+  tightenCjkSpacing,
 } from '@/lib/cloud-pricing-format'
 
 interface CheckIconProps {
@@ -692,9 +693,12 @@ function DiffValue({ cell }: { cell: DiffCell }) {
           {formatTierDiscount(cell.multiplier, locale, t)}
         </span>
         <span className={compare.valueUnit}>
-          {t('included points cover {p0}', {
-            p0: formatCompactPointsWithUnit(cell.equivalentPoints, locale, t),
-          })}
+          {tightenCjkSpacing(
+            t('included points cover {p0}', {
+              p0: formatCompactPointsWithUnit(cell.equivalentPoints, locale, t),
+            }),
+            locale
+          )}
         </span>
       </>
     )
@@ -1439,7 +1443,7 @@ function OtherCodeButton({
 }
 
 function CardRows({ rows }: { rows: CardRow[] }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   return (
     <ul className={cards.list}>
       {rows.map((row) => (
@@ -1462,7 +1466,9 @@ function CardRows({ rows }: { rows: CardRow[] }) {
             )}
             {row.desc && (
               <span className={cards.desc}>
-                {t(row.desc, row.descValues)}
+                {row.descValues
+                  ? tightenCjkSpacing(t(row.desc, row.descValues), locale)
+                  : t(row.desc)}
               </span>
             )}
             {row.rates && (
