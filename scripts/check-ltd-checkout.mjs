@@ -1231,94 +1231,33 @@ test('Sign-in and registration return to the offer with its plan and public code
   }
 })
 
-test('Email registration confirmation retains the LTD plan and affiliate, and preserves existing native signup', async () => {
+test('Email registration confirmation retains the LTD plan and affiliate, and preserves existing native signup', () => {
+  // RegisterForm and the resend button both take the confirmation link from signupEmailRedirect
+  // (welcome-offer.test.mjs drives the form itself).
+  const { signupEmailRedirect } = load('src/lib/email-signup.ts', {
+    '@/lib/auth-flow': authFlow,
+    '@/lib/welcome-offer': { offerReturnPath: () => null },
+  })
   for (const returnUrl of [
     '/ltd?plan=premium&via=kenmoo&referral=visit_kenmoo_123',
     ['/ltd?plan=teams&referral=visit_from_homepage'],
-    undefined,
   ]) {
-    const calls = []
-    const jsx = (type, props) => ({ type, props })
-    const noop = () => null
-    const react = { useState: (value) => [value, noop], useEffect: noop }
-    const register = load(
-      'src/pages/components/RegisterForm.tsx',
-      {
-        '@/lib/auth-flow': authFlow,
-        'react/jsx-runtime': { jsx, jsxs: jsx },
-        '@/i18n/locale': localeTools,
-        '@/i18n/I18nProvider': i18n,
-        '@/i18n/server': i18nServer,
-        react,
-        'next/head': noop,
-        'next/link': noop,
-        '@radix-ui/react-icons': {
-          ReloadIcon: noop,
-          ArrowTopRightIcon: noop,
-          ExclamationTriangleIcon: noop,
-        },
-        '@/components/ui/button': { Button: noop },
-        '@/components/ui/input': { Input: noop },
-        '@/components/Logo': { Logo: noop },
-        '@/components/ui/alert': {
-          Alert: noop,
-          AlertDescription: noop,
-          AlertTitle: noop,
-        },
-        '@/lib/email-preferences-client': {
-          saveRegistrationEmailPreference: noop,
-          syncCurrentEmailPreference: noop,
-        },
-        'next/router': { useRouter: () => ({ query: { returnUrl } }) },
-        '@supabase/auth-helpers-nextjs': {
-          createClientComponentClient: () => ({
-            auth: {
-              async signUp(params) {
-                calls.push(params)
-                return { data: {} }
-              },
-            },
-          }),
-        },
-      },
-      {
-        globals: {
-          window: { location: { origin: 'https://www.enconvo.com' } },
-        },
-      }
-    ).default
-    let signup
-    function visit(node) {
-      if (Array.isArray(node)) {
-        node.forEach(visit)
-        return
-      }
-      if (!node || typeof node !== 'object') return
-      if (node.props?.onClick?.name === 'signUp') signup = node.props.onClick
-      visit(node.props?.children)
-    }
-    visit(
-      register({
-        email: 'buyer@example.com',
-        setEmail: noop,
-        setLoginState: noop,
-      })
+    const destination = new URL(
+      signupEmailRedirect('https://www.enconvo.com', { returnUrl }, 'en')
     )
-    assert(signup, 'The registration button must use the verified signup flow')
-    await signup()
-    const destination = new URL(calls[0].options.emailRedirectTo)
-    if (returnUrl) {
-      assert.equal(destination.pathname, '/auth/callback')
-      assert.equal(
-        destination.searchParams.get('returnUrl'),
-        Array.isArray(returnUrl) ? returnUrl[0] : returnUrl
-      )
-      assert.equal(destination.searchParams.has('from'), false)
-    } else {
-      assert.equal(destination.pathname, '/login')
-      assert.equal(destination.searchParams.get('from'), 'app')
-    }
+    assert.equal(destination.pathname, '/auth/callback')
+    assert.equal(
+      destination.searchParams.get('returnUrl'),
+      Array.isArray(returnUrl) ? returnUrl[0] : returnUrl
+    )
+    assert.equal(destination.searchParams.has('from'), false)
   }
+  // A sign-up the app opened still lands on /login and hands the account to the app.
+  const native = new URL(
+    signupEmailRedirect('https://www.enconvo.com', { from: 'app' }, 'en')
+  )
+  assert.equal(native.pathname, '/login')
+  assert.equal(native.searchParams.get('from'), 'app')
 })
 
 test('Buyers returning with a selected plan can continue straight to checkout for that plan', async () => {
@@ -1361,10 +1300,10 @@ test('Multi-Mac plans show the per-Mac price of the amount the buyer will actual
         .join(' ')
       if (perMac[plan.key])
         assert(
-          text.includes(`${perMac[plan.key]} per Mac`),
+          text.includes(`${perMac[plan.key]} per computer`),
           `${via} ${plan.key}: ${text}`
         )
-      else assert(!text.includes('per Mac'))
+      else assert(!text.includes('per computer'))
     }
   }
 })
@@ -1415,8 +1354,8 @@ test('Only the KenMoo offer shows the claimable ticket, and claiming it never ga
 test('The Mac-count finder matches each answer to the right plan at the price the buyer will pay', () => {
   const fits = {
     standard: ['$29.40 once.', 'You save $19.60.'],
-    premium: ['$59.40 once ($19.80 per Mac).', 'You save $39.60.'],
-    teams: ['$83.40 once ($16.68 per Mac).', 'You save $55.60.'],
+    premium: ['$59.40 once ($19.80 per computer).', 'You save $39.60.'],
+    teams: ['$83.40 once ($16.68 per computer).', 'You save $55.60.'],
   }
   for (const [plan, phrases] of Object.entries(fits)) {
     const { tree } = pageFor({ state: { fit: plan } })
@@ -1441,7 +1380,7 @@ test('The Mac-count finder matches each answer to the right plan at the price th
   const fullPrice = textOf(
     pageFor({ query: {}, state: { fit: 'premium' } }).tree
   )
-  assert(fullPrice.includes('$99.00 once ($33.00 per Mac).'))
+  assert(fullPrice.includes('$99.00 once ($33.00 per computer).'))
   assert(!fullPrice.includes('You save'))
 })
 
