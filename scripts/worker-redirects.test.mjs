@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import test from 'node:test'
+import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 
 // worker.ts, the Worker's entry: which requests to the old enconvo.ai addresses answer 301 to
-// www.enconvo.com and which are still served there. The Next server is a stub, so nothing is built
-// and no request leaves this process.
+// www.enconvo.com and which are still served there, and the Accept-Language header it hands on. The
+// Next server is a stub, so nothing is built and no request leaves this process.
 
 const source = await readFile(new URL('../worker.ts', import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(source, {
@@ -16,7 +19,14 @@ const { outputText } = ts.transpileModule(source, {
   },
 })
 const served = new Response('next', { status: 200 })
-const nextServer = { fetch: async () => served.clone() }
+// The request the Worker last handed to the Next server.
+let handed = null
+const nextServer = {
+  fetch: async (request) => {
+    handed = request
+    return served.clone()
+  },
+}
 const module = { exports: {} }
 new Function('require', 'module', 'exports', outputText)(
   (name) => {
@@ -124,4 +134,93 @@ test("the stay list's locales are the site's locales", async () => {
     listed.sort(),
     locales.filter((l) => l !== defaultLocale).sort()
   )
+})
+
+// OpenNext's own Accept-Language parser, the one that picks a page's language: the @opennextjs/aws
+// that the installed @opennextjs/cloudflare uses.
+const fromOpenNext = createRequire(
+  realpathSync(
+    new URL(
+      '../node_modules/@opennextjs/cloudflare/package.json',
+      import.meta.url
+    )
+  )
+)
+const { acceptLanguage } = await import(
+  pathToFileURL(
+    fromOpenNext.resolve('@opennextjs/aws/core/routing/i18n/accept-header.js')
+  ).href
+)
+const { locales: LOCALES } = JSON.parse(
+  await readFile(new URL('../src/i18n/config.json', import.meta.url), 'utf8')
+)
+
+async function hand(header, init = {}) {
+  const headers = header === undefined ? {} : { 'Accept-Language': header }
+  const request = new Request('https://www.enconvo.com/ja/plugins', {
+    ...init,
+    headers,
+  })
+  handed = null
+  const response = await worker.fetch(request, {}, {})
+  assert.equal(response.status, 200, header)
+  return {
+    language: handed.headers.get('accept-language'),
+    same: handed === request,
+  }
+}
+
+// Headers OpenNext's parser throws on (every page answered them 500), and what goes on instead.
+const UNREADABLE = [
+  ['en-US,en;q=0.9;q=0.9', 'en-US,en;q=0.9'], // a visitor's Edge, 2026-12-07
+  ['en;q', 'en'],
+  ['en;q=', 'en'],
+  ['en-US;level=1,de;q=0.5', 'en-US,de;q=0.5'],
+  ['de;level=1;q=0.7, ja', 'de;q=0.7,ja'],
+  [';q=0.5,ja;q=0.8', 'ja;q=0.8'],
+  [';q=0.5', null],
+]
+
+test('an Accept-Language header OpenNext throws on goes on as one it reads', async () => {
+  for (const [header, expected] of UNREADABLE) {
+    assert.throws(
+      () => acceptLanguage(header, LOCALES),
+      /Invalid accept-language header/,
+      header
+    )
+    const { language } = await hand(header)
+    assert.equal(language, expected, header)
+    if (language !== null)
+      assert.doesNotThrow(() => acceptLanguage(language, LOCALES), header)
+  }
+  // The visitor's languages still choose the page's language.
+  const first = async (header) =>
+    acceptLanguage((await hand(header)).language, LOCALES)
+  assert.equal(await first('en-US,en;q=0.9;q=0.9'), 'en')
+  assert.equal(await first('ja;level=1,en;q=0.5'), 'ja')
+})
+
+test('a header OpenNext reads, or none, goes on untouched in the same request', async () => {
+  for (const header of [
+    'en-US,en;q=0.9',
+    'zh-CN, zh;q=0.8, *;q=0.5',
+    'de-DE',
+    '*',
+    'fr;Q=0.4,it',
+  ]) {
+    assert.doesNotThrow(() => acceptLanguage(header, LOCALES), header)
+    assert.deepEqual(
+      await hand(header),
+      { language: header, same: true },
+      header
+    )
+  }
+  assert.deepEqual(await hand(undefined), { language: null, same: true })
+})
+
+test('a post with an unreadable header keeps its method and body', async () => {
+  const { language } = await hand('en;q', { method: 'POST', body: 'x=1' })
+  assert.equal(language, 'en')
+  assert.equal(handed.method, 'POST')
+  assert.equal(await handed.text(), 'x=1')
 })

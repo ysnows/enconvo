@@ -13,6 +13,8 @@
 // - enconvo.com goes to www.enconvo.com, and what stays on .ai goes from enconvo.ai to www.enconvo.ai
 //   (the bare .ai always went there, so no sign-in began on it).
 // test.enconvo.com is served as it is (next.config.js keeps it out of search results).
+// What goes on to the Next.js server carries an Accept-Language header OpenNext can read
+// (readableAcceptLanguage).
 //
 // To try it locally: `npx opennextjs-cloudflare preview --local-protocol https` (over http every page
 // would redirect to itself), with `--local-upstream www.enconvo.ai` to see the .ai redirect.
@@ -65,6 +67,33 @@ function redirect(status: number, location: string, overHttps: boolean) {
   return new Response(null, { status, headers })
 }
 
+const isWeight = (param: string) => {
+  const [key, value] = param.split('=')
+  return (key === 'q' || key === 'Q') && Boolean(value)
+}
+
+/**
+ * The Accept-Language header as OpenNext can read it, or null when it reads the header as it is.
+ * OpenNext picks a page's language from this header and throws on one it can't read, so every page
+ * answered 500 to it (Next.js itself ignores such a header). Its parser takes, in each
+ * comma-separated part, a language tag and at most one parameter, a q weight with a value. Here each
+ * part keeps its tag and its first q weight, and a part without a tag is left out. Seen from a
+ * visitor's Edge on 2026-12-07: `en-US,en;q=0.9;q=0.9`. scripts/worker-redirects.test.mjs checks
+ * the result with OpenNext's own parser.
+ */
+function readableAcceptLanguage(header: string): string | null {
+  const parts = header.replace(/[ \t]/g, '').split(',').filter(Boolean)
+  const kept = parts.flatMap((part) => {
+    const [tag, ...params] = part.split(';')
+    if (!tag) return []
+    const weight = params.find(isWeight)
+    return [weight ? `${tag};${weight}` : tag]
+  })
+  const readable =
+    kept.length === parts.length && kept.every((part, i) => part === parts[i])
+  return readable ? null : kept.join(',')
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> {
     const url = new URL(request.url)
@@ -77,6 +106,15 @@ export default {
       url.protocol = 'https:'
       if (bare) url.hostname = `www.${url.hostname}`
       return redirect(308, url.toString(), overHttps)
+    }
+    const acceptLanguage = request.headers.get('accept-language')
+    const readable =
+      acceptLanguage === null ? null : readableAcceptLanguage(acceptLanguage)
+    if (readable !== null) {
+      const headers = new Headers(request.headers)
+      if (readable) headers.set('accept-language', readable)
+      else headers.delete('accept-language')
+      request = new Request(request, { headers })
     }
     return nextServer.fetch(request, env, ctx)
   },
