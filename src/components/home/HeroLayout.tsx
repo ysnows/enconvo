@@ -1,4 +1,5 @@
 import Head from 'next/head'
+import sale from '@/styles/Sale.module.css'
 import styles from '@/styles/Home.module.css'
 
 // Next's development CSS chunks can arrive separately. Ship the small layout
@@ -20,6 +21,12 @@ const layout = `
 .${styles.hero} header nav a:not([role='menuitem']) { font-weight: 500; }
 .${styles.heroContent} { position: relative; z-index: 1; padding: 108px 24px 64px; }
 .${styles.heroInner} { width: 100%; max-width: 1168px; margin: 0 auto; }
+/* During a lifetime sale the sale bar sits in the fixed header, and the hero opens with the sale pill (Sale.module.css). */
+.${styles.hero}[data-sale='true'] .${styles.heroContent} { padding-top: 148px; }
+.${sale.pillRow} { display: flex; justify-content: center; margin: 0 0 26px; }
+.${sale.pill} { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 12px 0 4px; border: 1px solid rgba(255,197,51,.32); border-radius: 999px; color: #f4f4f6; font-size: 14px; font-weight: 500; line-height: 20px; }
+.${sale.pill} b { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: #ffc533; color: #1a1403; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.${sale.pill} svg { width: 14px; height: 14px; flex: none; }
 .${styles.heroCopy} { max-width: 820px; margin: 0 auto; text-align: center; }
 .${styles.heroTitle} { font-size: 56px; font-weight: 600; line-height: 1.1; text-wrap: balance; }
 :where(.${styles.heroTitleAccent}) { color: #d1e4ee; }
@@ -80,8 +87,13 @@ html[data-os='ios'] .${styles.platformChip}[data-os-chip='ios'], html[data-os='a
   .${styles.scenes} button:first-child { margin-left: auto; }
   .${styles.scenes} button:last-child { margin-right: auto; }
 }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .${styles.hero}[data-sale='true'] .${styles.heroContent} { padding-top: 156px; }
+}
 @media (max-width: 639px) {
   .${styles.heroContent} { padding: 100px 20px 48px; }
+  .${sale.pillRow} { margin-bottom: 18px; }
+  .${sale.pill} { gap: 8px; font-size: 13px; }
   .${styles.heroTitle} { font-size: 34px; line-height: 1.15; }
   .${styles.heroDescription} { font-size: 16px; line-height: 1.65; margin-top: 16px; }
   .${styles.heroActions} { margin-top: 20px; }
