@@ -761,6 +761,7 @@ export default function CloudPricingPage() {
             </Link>
             <Link
               href="/cloud-points"
+              prefetch={false}
               className="inline-flex h-11 items-center rounded-md border border-hairline bg-surface-elevated px-3 text-content transition hover:border-hairline-strong"
             >
               {t('Top up points')}
@@ -800,6 +801,7 @@ export default function CloudPricingPage() {
                 </Link>
                 <Link
                   href="/cloud-points"
+                  prefetch={false}
                   className="inline-flex h-11 items-center rounded-md border border-hairline bg-surface-elevated px-4 text-sm font-medium text-content transition hover:border-hairline-strong"
                 >
                   {t('Top up points')}
@@ -1472,6 +1474,7 @@ export default function CloudPricingPage() {
               </Link>
               <Link
                 href="/cloud-points"
+                prefetch={false}
                 className="inline-flex h-11 items-center rounded-md border border-hairline-strong bg-canvas px-5 text-sm font-medium text-content transition hover:border-signal-blue/40 hover:text-signal-blue"
               >
                 {t('Top up points')}

@@ -350,7 +350,9 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         <nav aria-label={t('Offer navigation')}>
           <a href="#unlocks">{t('What you get')}</a>
           <a href="#faq">{t('FAQ')}</a>
-          <Link href="/account">{t('My account')}</Link>
+          <Link href="/account" prefetch={false}>
+            {t('My account')}
+          </Link>
           <LanguageSwitcher />
         </nav>
       </header>

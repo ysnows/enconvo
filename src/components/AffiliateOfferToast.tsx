@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { BadgePercent, X } from 'lucide-react'
-import { useAffiliateOffer } from '@/components/AffiliateOffer'
+import { useAffiliateOffer } from '@/lib/use-affiliate-offer'
 import { offerTerms } from '@/lib/affiliate-offer'
 
 // The public pages a referred visitor browses before choosing a plan.

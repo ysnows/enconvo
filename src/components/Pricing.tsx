@@ -1864,6 +1864,8 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
       <img
         className={clsx(cards.aurora, sale && cards.auroraGold)}
         src={auroraBloom.src}
+        width={auroraBloom.width}
+        height={auroraBloom.height}
         alt=""
         aria-hidden="true"
         loading="lazy"

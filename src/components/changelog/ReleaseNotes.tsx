@@ -162,8 +162,11 @@ export function ReleaseVideoPlayer({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`https://i.ytimg.com/vi/${video.id}/${poster}.jpg`}
+              width={1280}
+              height={720}
               alt=""
               loading="lazy"
+              decoding="async"
               onError={() => setPoster('hqdefault')}
               className="absolute inset-0 h-full w-full object-cover opacity-40 blur-[1.5px] transition duration-700 ease-out group-hover:scale-[1.02] group-hover:opacity-55 group-hover:blur-0"
             />

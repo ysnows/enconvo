@@ -170,6 +170,7 @@ export default function AffiliateTermsPage() {
           <div className="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-hairline pt-6 text-sm text-content-muted">
             <Link
               href="/affiliate"
+              prefetch={false}
               className="text-signal-blue hover:underline"
             >
               {t('Back to the Affiliate program')}
