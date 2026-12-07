@@ -48,7 +48,8 @@ const RETURNS = [
 ]
 
 test('Stripe returns to pay_success and account, in any locale, stay on www.enconvo.ai', async () => {
-  for (const path of RETURNS) await assertServed(`https://www.enconvo.ai${path}`)
+  for (const path of RETURNS)
+    await assertServed(`https://www.enconvo.ai${path}`)
 })
 
 // The bare enconvo.ai has always answered 308 to www.enconvo.ai, so no checkout began there and no
