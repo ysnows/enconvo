@@ -2,27 +2,72 @@
 // Refuses a deploy of anything but the newest commit on GitHub's main. A deploy uploads whatever this
 // folder builds, so a clone that is behind, ahead or edited would put that on www.enconvo.com.
 //
-//   node scripts/deploy-guard.mjs             before the build: a clean tree at origin/main
-//   node scripts/deploy-guard.mjs --tip-only  right before the upload: still origin/main (the build
-//                                             can rewrite generated files, so the tree isn't checked)
+//   node scripts/deploy-guard.mjs                before the build: a clean tree at origin/main
+//   node scripts/deploy-guard.mjs --after-build  right before the upload: still a clean tree at
+//                                                origin/main, so the upload is what was checked (a
+//                                                file edited during the build stops it). Only the
+//                                                files the build regenerates from committed ones may
+//                                                differ.
 //
-// It fetches main from origin first. Exit codes: 0 deploy, 1 refused, 2 superseded (HEAD is an older
-// commit of main: in CI the newer push's run deploys instead).
+// origin must be github.com/ysnows/enconvo itself (HTTPS or SSH): a mirror or another server with a
+// repository of that name doesn't count, since its main need not be GitHub's. It fetches main from
+// origin first. Exit codes: 0 deploy, 1 refused, 2 superseded (HEAD is an older commit of main: in
+// CI a later run deploys the tip instead).
 // DEPLOY_GUARD_OVERRIDE="<reason>" deploys anyway, with a loud warning. It is for emergencies only.
 
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const REPO = /[/:]ysnows\/enconvo(\.git)?\/?$/i
 const BRANCH = 'main'
 const TRACKING = `refs/remotes/origin/${BRANCH}`
+// What the build writes over a committed file, from committed files only (the prebuild script).
+const REGENERATED = new Set(['src/i18n/message-map.json'])
 const OK = 0
 const REFUSED = 1
 const SUPERSEDED = 2
 
+/**
+ * Whether a remote URL is GitHub's ysnows/enconvo: https://github.com/ysnows/enconvo(.git),
+ * ssh://git@github.com/ysnows/enconvo(.git) or git@github.com:ysnows/enconvo(.git). GitHub's names
+ * are case-insensitive. Credentials in an HTTPS URL are allowed but never printed.
+ */
+export function isProductionRemote(remote) {
+  const repoPath = /^\/?ysnows\/enconvo(?:\.git)?\/?$/i
+  const scp = /^git@github\.com:(.+)$/i.exec(remote)
+  if (scp) return repoPath.test(scp[1])
+  let url
+  try {
+    url = new URL(remote)
+  } catch {
+    return false
+  }
+  if (url.hostname.toLowerCase() !== 'github.com' || url.search || url.hash)
+    return false
+  if (url.protocol === 'https:') return url.port === '' && repoPath.test(url.pathname)
+  if (url.protocol === 'ssh:')
+    return (
+      url.username === 'git' &&
+      !url.password &&
+      (url.port === '' || url.port === '22') &&
+      repoPath.test(url.pathname)
+    )
+  return false
+}
+
+/** Where a remote points, without its credentials, path or anything else in it. */
+function remoteHost(remote) {
+  const scp = /^[^@/:]+@([^:/]+):/.exec(remote)
+  if (scp) return scp[1]
+  try {
+    return new URL(remote).hostname || 'a local path'
+  } catch {
+    return 'a local path'
+  }
+}
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const tipOnly = process.argv.includes('--tip-only')
+const afterBuild = process.argv.includes('--after-build')
 const override = process.env.DEPLOY_GUARD_OVERRIDE?.trim()
 const inActions = process.env.GITHUB_ACTIONS === 'true'
 
@@ -52,20 +97,30 @@ function check() {
       why: `${root} is not a git checkout. Deploy from a clone of ysnows/enconvo.`,
     }
   }
+  // get-url applies any url.<base>.insteadOf rewrite, so this is the address git fetches from.
   const remote = tryGit('remote', 'get-url', 'origin')
   if (!remote.ok)
     return { code: REFUSED, why: 'This clone has no remote named origin.' }
-  if (!REPO.test(remote.out)) {
+  if (!isProductionRemote(remote.out)) {
     return {
       code: REFUSED,
-      why: `origin is ${remote.out}, not GitHub's ysnows/enconvo. Deploy from a clone of that repository.`,
+      why:
+        `origin (on ${remoteHost(remote.out)}) isn't github.com/ysnows/enconvo. ` +
+        'Deploy from a clone of that repository, with origin set to its HTTPS or SSH address.',
     }
   }
 
-  if (!tipOnly) {
-    const status = git('status', '--porcelain=v1', '--untracked-files=all')
-    if (status) {
-      const lines = status.split('\n')
+  {
+    // Not trimmed: each line starts with two status columns, the first often a space.
+    const lines = execFileSync(
+      'git',
+      ['status', '--porcelain=v1', '--untracked-files=all'],
+      { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+    )
+      .split('\n')
+      .filter(Boolean)
+      .filter((line) => !(afterBuild && REGENERATED.has(line.slice(3))))
+    if (lines.length) {
       const shown = lines.slice(0, 20).map((line) => `    ${line}`)
       if (lines.length > shown.length)
         shown.push(`    … and ${lines.length - shown.length} more`)
@@ -76,7 +131,9 @@ function check() {
             lines.length,
             'change'
           )} that main on GitHub doesn't have ` +
-          `(edited, staged or untracked files):\n${shown.join('\n')}\n` +
+          `(edited, staged or untracked files)${
+            afterBuild ? ', made after the first check, so the build may hold them' : ''
+          }:\n${shown.join('\n')}\n` +
           'Commit and push them, or remove them, and run again.',
       }
     }
@@ -109,7 +166,7 @@ function check() {
         ? `This run is for ${short(head)}, but main has moved on to ${short(
             tip
           )} (${plural(behind, 'commit')} newer). ` +
-          "The newer push's run deploys; this one stops so it can't roll the site back."
+          'A later run deploys the tip; this one stops so it can\'t roll the site back.'
         : `HEAD (${short(head)}) is ${plural(
             behind,
             'commit'
@@ -139,9 +196,12 @@ function check() {
   }
 }
 
-const what = tipOnly
-  ? 'HEAD is the tip of origin/main'
+const what = afterBuild
+  ? 'after the build, still a clean tree at the tip of origin/main'
   : 'clean tree at the tip of origin/main'
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+
+function main() {
 let result
 try {
   result = check()
@@ -190,3 +250,4 @@ if (inActions) {
   console.log(`::${level} title=${title}::${message}`)
 }
 process.exit(result.code)
+}

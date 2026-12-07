@@ -14,21 +14,18 @@ import {
   type Entry,
 } from './entries'
 
+// The release notes committed with the site, and nothing outside it: a checkout of the docs next to
+// this one (the parent repository's mintlify-docs) may hold notes not yet published, and would make a
+// local build differ from CI's at the same commit.
 async function readChangelogSource() {
-  const candidates = [
-    path.join(process.cwd(), '..', 'mintlify-docs', 'changelog.mdx'),
-    path.join(process.cwd(), 'src', 'data', 'changelog.mdx'),
-  ]
-
-  for (const candidate of candidates) {
-    try {
-      return await fs.readFile(candidate, 'utf8')
-    } catch {
-      continue
-    }
+  try {
+    return await fs.readFile(
+      path.join(process.cwd(), 'src', 'data', 'changelog.mdx'),
+      'utf8'
+    )
+  } catch {
+    return ''
   }
-
-  return ''
 }
 
 async function readBetaReleases(): Promise<BetaRelease[]> {
