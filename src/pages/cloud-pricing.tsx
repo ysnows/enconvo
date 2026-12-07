@@ -108,6 +108,34 @@ function isFreeFormula(formula: BillingFormula): boolean {
 
 type Tier = 'plus' | 'pro' | 'max'
 
+/**
+ * The catalog's categories by id, in the English the catalog sends. They are written out here so
+ * the page's share of the translations carries them, which holds only strings found in the code.
+ * A category the page doesn't know shows the catalog's own label.
+ */
+const CATEGORY_LABELS: Record<string, string> = {
+  'language-models': 'Language models',
+  image: 'Image',
+  video: 'Video',
+  'speech-audio': 'Speech & audio',
+  'search-web': 'Search & web',
+  'data-documents': 'Data & documents',
+}
+
+/**
+ * A settlement multiplier as the discount people read: 0.5 is "50% off" (5 折 in Chinese).
+ * Discounts are never written as fractions or multipliers.
+ */
+function percentOff(
+  multiplier: number,
+  t: (source: string, values?: Record<string, string | number>) => string
+) {
+  const off = Math.round((1 - multiplier) * 100)
+  if (off === 50) return t('50% off')
+  if (off === 75) return t('75% off')
+  return t('{p0}% off', { p0: off })
+}
+
 function effectivePoints(
   usdPerMillion: number,
   usdPerPoint: number,
@@ -203,7 +231,7 @@ function FormulaSummary({
           </span>
           {discount != null && discount < 1 && (
             <span className="bg-signal-blue/12 rounded px-1.5 py-px text-[10px] font-medium text-signal-blue">
-              ×{discount}
+              {percentOff(discount, t)}
             </span>
           )}
         </div>
@@ -469,7 +497,10 @@ function PricingRow({
             {offering.tierDiscounts && (
               <span
                 className="rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-signal-blue"
-                title={t('Pro ½ · Max ¼ on boost models')}
+                title={t('Boost model: Pro {p0}, Max {p1}', {
+                  p0: percentOff(offering.tierDiscounts.pro, t),
+                  p1: percentOff(offering.tierDiscounts.max, t),
+                })}
               >
                 {t('Boost')}
               </span>
@@ -486,7 +517,7 @@ function PricingRow({
             )}
           </div>
           <div className="mt-1 truncate text-[11px] text-content-ash">
-            {t(category?.label)}
+            {category && t(CATEGORY_LABELS[category.id] ?? category.label)}
             <span className="sm:hidden"> · {offering.provider}</span>
           </div>
         </div>
@@ -631,7 +662,7 @@ const TIERS: Array<{
     id: 'plus',
     name: 'Plus',
     monthly: '$10',
-    annual: '$96/yr',
+    annual: '$96',
     points: '500K points / month',
     boost: null,
   },
@@ -639,7 +670,7 @@ const TIERS: Array<{
     id: 'pro',
     name: 'Pro',
     monthly: '$50',
-    annual: '$480/yr',
+    annual: '$480',
     points: '2.5M points / month',
     boost: { multiplier: 0.5, cap: 'up to 5M points' },
     highlight: true,
@@ -648,7 +679,7 @@ const TIERS: Array<{
     id: 'max',
     name: 'Max',
     monthly: '$100',
-    annual: '$960/yr',
+    annual: '$960',
     points: '5M points / month',
     boost: { multiplier: 0.25, cap: 'up to 20M points' },
   },
@@ -990,20 +1021,20 @@ export default function CloudPricingPage() {
                       />
                     </span>
                   </div>
-                  <div className="mt-3 text-sm text-content">{tier.points}</div>
+                  <div className="mt-3 text-sm text-content">{t(tier.points)}</div>
                   {tier.boost ? (
                     <div className="mt-3 inline-flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
                       <span aria-hidden="true">⚡</span>
                       <span>
                         <I18nText
-                          source={'Boost models at {p0} price · {p1}'}
+                          source={'{p0} boost models · {p1}'}
                           values={{
                             p0: (
                               <strong className="font-semibold">
-                                1/{Math.round(1 / tier.boost.multiplier)}
+                                {percentOff(tier.boost.multiplier, t)}
                               </strong>
                             ),
-                            p1: tier.boost.cap,
+                            p1: t(tier.boost.cap),
                           }}
                         />
                       </span>
@@ -1172,7 +1203,7 @@ export default function CloudPricingPage() {
                       : 'text-content-muted hover:bg-white/[0.04] hover:text-content'
                   }`}
                 >
-                  {t(item.label)}
+                  {t(CATEGORY_LABELS[item.id] ?? item.label)}
                 </button>
               ))}
             </div>
