@@ -74,6 +74,9 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
       Button: ({ children, variant: _variant, color: _color, ...props }) => React.createElement('button', props, children),
     },
     '@/components/AffiliateOffer': { AffiliateOffer: () => null },
+    // The Free card's button and note for each system; the server renders all three.
+    '@/components/ByVisitorOs': await load('../src/components/ByVisitorOs.tsx', {}),
+    '@/components/PlatformIcons': await load('../src/components/PlatformIcons.tsx', {}),
     // No sale runs at the date these render at.
     '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
     '@/lib/plan-checkout': { startCheckout: async () => true },
@@ -156,7 +159,7 @@ test('the feature list marks only what Free limits or leaves out', async () => {
 test('every Free limit the app enforces is on the Free card', async () => {
   const html = await renderPricing('annual')
   for (const [label, value] of [
-    ['Mac device', '1'],
+    ['Devices', '1'],
     ['Meetings / mo', '60 min'],
     ['Captions / mo', '60 min'],
     ['Live Talk / mo', '5 min'],
@@ -180,13 +183,14 @@ test('once 2.5.12 ships, Free pairs one other computer and paid plans pair more'
   const html = await renderPricing('annual', { released: true })
   const start = html.indexOf('aria-label="Free"')
   const free = html.slice(start, html.indexOf('</article>', start))
-  // Last, so the other nine keep their columns in the grid.
-  assert.ok(free.includes('<dt>Points, once</dt><dd>5,000</dd></div><div><dt>Other computer</dt><dd>1</dd></div></dl>'))
-  assert.equal(free.split('<dt>').length - 1, 10)
+  // After the nine it joined; the Cloud Fast dictation times (2026-11-29) come after it.
+  assert.ok(free.includes('<dt>Points, once</dt><dd>5,000</dd></div><div><dt>Other computer</dt><dd>1</dd></div><div><dt>Cloud Fast / day</dt>'))
+  assert.equal(free.split('<dt>').length - 1, 12)
   const chips = free.slice(free.indexOf('Paid plans only'))
   assert.deepEqual(
     [...chips.matchAll(/<li>([^<]+)<\/li>/g)].map((match) => match[1]),
-    ['Remote', 'Avatar', 'Sync', 'Host conferences']
+    // Remote and Avatar come with every plan since 2026-11-12.
+    ['Sync', 'Host conferences']
   )
   assert.ok(
     html.includes(
@@ -239,10 +243,10 @@ test('a checkout that did not open says so at the head of the note under its but
 test('the license card follows its tier, and Teams shows its seat price', async () => {
   const premium = await renderPricing('annual', { license: 'Premium' })
   assert.ok(premium.includes('Buy Premium'))
-  assert.ok(premium.includes('<strong>3</strong> Mac devices'))
+  assert.ok(premium.includes('<strong>3</strong> devices'))
   const teams = await renderPricing('annual', { license: 'Teams' })
   assert.ok(teams.includes('Buy Teams License'))
-  assert.ok(teams.includes('<strong>1</strong> Mac per seat'))
+  assert.ok(teams.includes('<strong>1</strong> computer per seat'))
   assert.ok(teams.includes('<strong>250,000</strong> Cloud points to share'))
 })
 

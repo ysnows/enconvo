@@ -733,6 +733,8 @@ test('every popup step renders its copy and actions', async () => {
     '@/i18n/I18nText': await loadTs('../src/i18n/I18nText.tsx', { './I18nProvider': i18n }),
     '@/components/landing-styles': await loadTs('../src/components/landing-styles.ts'),
     '@/lib/analytics': { trackEvent() {} },
+    '@/lib/desktop-downloads': await loadTs('../src/lib/desktop-downloads.ts'),
+    '@/lib/visitor-os': await loadTs('../src/lib/visitor-os.ts'),
     '@/lib/invite': invite,
     '@/lib/ltd-confetti': { burstConfetti() {} },
     '@/lib/welcome-offer': offer,
