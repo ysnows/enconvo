@@ -151,6 +151,15 @@ test('a visitor who is not signed in goes to sign in and comes back to this page
   assert.ok(signedIn.seen.set.some(([state, value]) => state === 'loading' && value === false))
 })
 
+test('the page has its title and description while the sign-in check runs, as the server renders it', async () => {
+  for (const loading of [true, false]) {
+    const all = [...elements((await page({ state: { loading } })).render())]
+    const title = all.find((el) => el.type === 'title')
+    assert.equal(title?.props.children, 'Buy Cloud Points Top-Up Packs | Enconvo', `loading: ${loading}`)
+    assert.ok(all.some((el) => el.type === 'meta' && el.props.name === 'description'), `loading: ${loading}`)
+  }
+})
+
 test('the page opens no browser dialog and carries its failure line in every language', async () => {
   const source = await readFile(PAGE, 'utf8')
   assert.doesNotMatch(source, /\balert\(|\bconfirm\(|\bprompt\(/)

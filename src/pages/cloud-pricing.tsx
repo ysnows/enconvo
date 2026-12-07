@@ -3,6 +3,7 @@ import { i18nStaticProps } from '@/i18n/server'
 import { localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import { canonicalUrl } from '@/i18n/locale'
+import { getCloudPricingStructuredData, jsonLd } from '@/data/structuredData'
 import Head from 'next/head'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -653,8 +654,34 @@ const TIERS: Array<{
   },
 ]
 
+// The FAQ's answers that hold whatever the live catalog says, as [question, answer]. The page's
+// structured data carries them too (getCloudPricingStructuredData); the question about top-up
+// points follows them on the page only, since its answer comes from the catalog.
+const BILLING_FAQ = [
+  [
+    'When are points charged?',
+    'Successful synchronous requests settle from their measured usage. Asynchronous jobs settle when a billable result is completed. Duplicate delivery is deduplicated before changing the balance.',
+  ],
+  [
+    'What happens when a request fails?',
+    'A request that fails before producing a billable provider outcome is not charged. If a provider confirms partial usage from an interrupted stream, that measured partial usage may be charged.',
+  ],
+  [
+    'Why can the final charge vary between requests?',
+    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. The final one-time point rounding is applied only after every component is known.',
+  ],
+  [
+    'How are refunds or billing corrections handled?',
+    'Corrections are recorded as linked reversal entries so the original charge and its pricing snapshot remain auditable. Contact support if a settled charge does not match the service result.',
+  ],
+] as const
+
 export default function CloudPricingPage() {
   const { t, locale } = useI18n()
+  const title = t('Cloud Pricing: Models & Point Rates | Enconvo')
+  const description = t(
+    'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.'
+  )
   const { NUMBER, POINTS, USD, DATE_SHORT } = useMemo(
     () => pricingFormats(locale),
     [locale]
@@ -726,17 +753,26 @@ export default function CloudPricingPage() {
   return (
     <div className="min-h-screen bg-canvas text-content">
       <Head>
-        <title>{t('Cloud Pricing: Models & Point Rates | Enconvo')}</title>
-        <meta
-          name="description"
-          content={t(
-            'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.'
-          )}
-        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
         <link
           rel="canonical"
           href={canonicalUrl('/cloud-pricing', locale)}
           key="canonical"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(
+              getCloudPricingStructuredData(
+                locale,
+                t,
+                title,
+                description,
+                BILLING_FAQ
+              )
+            ),
+          }}
         />
       </Head>
 
@@ -1398,22 +1434,7 @@ export default function CloudPricingPage() {
                 </h2>
                 <div className="mt-8 divide-y divide-hairline border-y border-hairline">
                   {[
-                    [
-                      'When are points charged?',
-                      'Successful synchronous requests settle from their measured usage. Asynchronous jobs settle when a billable result is completed. Duplicate delivery is deduplicated before changing the balance.',
-                    ],
-                    [
-                      'What happens when a request fails?',
-                      'A request that fails before producing a billable provider outcome is not charged. If a provider confirms partial usage from an interrupted stream, that measured partial usage may be charged.',
-                    ],
-                    [
-                      'Why can the final charge vary between requests?',
-                      'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. The final one-time point rounding is applied only after every component is known.',
-                    ],
-                    [
-                      'How are refunds or billing corrections handled?',
-                      'Corrections are recorded as linked reversal entries so the original charge and its pricing snapshot remain auditable. Contact support if a settled charge does not match the service result.',
-                    ],
+                    ...BILLING_FAQ,
                     [
                       'Do top-up points expire?',
                       catalog

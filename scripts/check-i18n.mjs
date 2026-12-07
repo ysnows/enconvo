@@ -95,8 +95,36 @@ assert.equal(
   'John Smith'
 )
 assert.equal(translate({ Save: '保存' }, ' Save '), ' 保存 ')
+const changeForms = {
+  one: '{p0} change',
+  few: '{p0} changes (2–4)',
+  other: '{p0} changes',
+}
+for (const [locale, count, key] of [
+  ['pl', 1, 'one'],
+  ['pl', 2, 'few'],
+  ['pl', 4, 'few'],
+  ['pl', 5, 'other'],
+  ['pl', 12, 'other'],
+  ['pl', 22, 'few'],
+  ['pl', 25, 'other'],
+  ['en', 3, 'other'],
+  ['de', 3, 'other'],
+  ['zh-CN', 1, 'one'],
+  ['zh-CN', 3, 'other'],
+])
+  assert.equal(
+    localeTools.countKey(locale, count, changeForms),
+    changeForms[key],
+    `${locale} ${count}`
+  )
+assert.equal(
+  localeTools.countKey('pl', 3, { one: 'a', other: 'b' }),
+  'b',
+  'no few form: other'
+)
 console.log(
-  'PASS: locale URLs, protected URLs, fallback, interpolation and registered templates'
+  'PASS: locale URLs, protected URLs, fallback, interpolation, registered templates and count forms'
 )
 
 const React = require('react')

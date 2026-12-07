@@ -1,5 +1,5 @@
 import { I18nText } from '@/i18n/I18nText'
-import { canonicalUrl, localizePath } from '@/i18n/locale'
+import { canonicalUrl, countKey, localizePath } from '@/i18n/locale'
 import { withI18nProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import {
@@ -278,12 +278,22 @@ function ReleaseEntry({
               </button>
               <span className="tabular-nums text-content-ash">
                 {entry.count
-                  ? entry.count === 1
-                    ? t('{p0} change', { p0: entry.count })
-                    : t('{p0} changes', { p0: entry.count })
-                  : entry.highlightCount === 1
-                  ? t('{p0} highlight', { p0: entry.highlightCount })
-                  : t('{p0} highlights', { p0: entry.highlightCount })}
+                  ? t(
+                      countKey(locale, entry.count, {
+                        one: '{p0} change',
+                        few: '{p0} changes (2–4)',
+                        other: '{p0} changes',
+                      }),
+                      { p0: entry.count }
+                    )
+                  : t(
+                      countKey(locale, entry.highlightCount, {
+                        one: '{p0} highlight',
+                        few: '{p0} highlights (2–4)',
+                        other: '{p0} highlights',
+                      }),
+                      { p0: entry.highlightCount }
+                    )}
               </span>
               {entry.groupId && (
                 <button
@@ -1266,9 +1276,14 @@ export default function ChangelogPage({
               (shown.length ? (
                 <p className="mt-9 text-[14px] text-content-muted">
                   <b className="font-semibold text-content">
-                    {matchCount === 1
-                      ? t('{p0} match', { p0: matchCount })
-                      : t('{p0} matches', { p0: matchCount })}
+                    {t(
+                      countKey(locale, matchCount, {
+                        one: '{p0} match',
+                        few: '{p0} matches (2–4)',
+                        other: '{p0} matches',
+                      }),
+                      { p0: matchCount }
+                    )}
                   </b>{' '}
                   {t('in ')}
                   {shown.length === 1
