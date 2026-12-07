@@ -14,7 +14,13 @@
 // changed the page's file or a module only that page imports. Without git history (no git, or a
 // shallow clone) it is left out rather than guessed.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -38,10 +44,9 @@ function tags(html, name) {
   return [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'gi'))].map(
     ([, attributes]) =>
       Object.fromEntries(
-        [...attributes.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [
-          key.toLowerCase(),
-          decode(value),
-        ])
+        [...attributes.matchAll(/([\w:-]+)="([^"]*)"/g)].map(
+          ([, key, value]) => [key.toLowerCase(), decode(value)]
+        )
       )
   )
 }
@@ -50,7 +55,9 @@ function tags(html, name) {
 export function readPage(html) {
   const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
   const noindex = tags(head, 'meta').some(
-    (meta) => /^(robots|googlebot)$/i.test(meta.name ?? '') && /noindex/i.test(meta.content ?? '')
+    (meta) =>
+      /^(robots|googlebot)$/i.test(meta.name ?? '') &&
+      /noindex/i.test(meta.content ?? '')
   )
   const canonical = tags(head, 'link').filter((link) =>
     (link.rel ?? '').split(/\s+/).includes('canonical')
@@ -63,7 +70,10 @@ export function readPage(html) {
       if (Array.isArray(value)) return value.forEach(visit)
       if (!value || typeof value !== 'object') return
       const date = Date.parse(value.dateModified)
-      if (!Number.isNaN(date) && (modified === undefined || date > Date.parse(modified)))
+      if (
+        !Number.isNaN(date) &&
+        (modified === undefined || date > Date.parse(modified))
+      )
         modified = value.dateModified
       Object.values(value).forEach(visit)
     }
@@ -93,10 +103,17 @@ export function renderedPages(root, locales) {
     if (!locales.includes(first)) return
     const pagePath = `/${rest.join('/')}`
     const file = path.join(server, 'pages', `${address}.html`)
-    if (existsSync(file)) pages.set(address, { locale: first, pagePath, route: route ?? pagePath, file })
+    if (existsSync(file))
+      pages.set(address, {
+        locale: first,
+        pagePath,
+        route: route ?? pagePath,
+        file,
+      })
   }
   // getStaticProps pages and the paths each getStaticPaths returned; srcRoute names the page file.
-  for (const [address, entry] of Object.entries(prerender.routes ?? {})) add(address, entry.srcRoute)
+  for (const [address, entry] of Object.entries(prerender.routes ?? {}))
+    add(address, entry.srcRoute)
   // Pages without data functions are prerendered too, and only the pages manifest lists them.
   for (const [address, file] of Object.entries(pagesManifest))
     if (file.endsWith('.html') && !pages.has(address)) add(address)
@@ -115,7 +132,16 @@ export function renderedPages(root, locales) {
 
 // ---- lastmod from git
 
-const SOURCE_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '.mdx', '.md']
+const SOURCE_EXTENSIONS = [
+  '.tsx',
+  '.ts',
+  '.jsx',
+  '.js',
+  '.mjs',
+  '.json',
+  '.mdx',
+  '.md',
+]
 
 function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -133,15 +159,27 @@ function resolveImport(root, from, target) {
     ? path.join(root, 'src', target.slice(2))
     : path.resolve(path.dirname(from), target)
   return (
-    ['', ...SOURCE_EXTENSIONS, ...SOURCE_EXTENSIONS.map((ext) => `/index${ext}`)]
+    [
+      '',
+      ...SOURCE_EXTENSIONS,
+      ...SOURCE_EXTENSIONS.map((ext) => `/index${ext}`),
+    ]
       .map((suffix) => base + suffix)
-      .find((file) => SOURCE_EXTENSIONS.includes(path.extname(file)) && existsSync(file)) ?? null
+      .find(
+        (file) =>
+          SOURCE_EXTENSIONS.includes(path.extname(file)) && existsSync(file)
+      ) ?? null
   )
 }
 
 /** The local modules `file` reaches through imports, itself included. Translations don't count. */
 function reach(root, file, imports, seen = new Set()) {
-  if (!file || seen.has(file) || file.includes(`${path.sep}src${path.sep}i18n${path.sep}`)) return seen
+  if (
+    !file ||
+    seen.has(file) ||
+    file.includes(`${path.sep}src${path.sep}i18n${path.sep}`)
+  )
+    return seen
   seen.add(file)
   if (!imports.has(file)) {
     const source = readFileSync(file, 'utf8')
@@ -177,7 +215,8 @@ export function routeSources(root, routes) {
   const reached = new Map()
   for (const file of sourceFiles(pagesDir)) {
     const relative = path.relative(pagesDir, file)
-    if (relative.startsWith(`api${path.sep}`) || /^_document\./.test(relative)) continue
+    if (relative.startsWith(`api${path.sep}`) || /^_document\./.test(relative))
+      continue
     reached.set(file, reach(root, file, imports))
   }
   const users = new Map()
@@ -186,9 +225,15 @@ export function routeSources(root, routes) {
   return new Map(
     routes.map((route) => {
       const file = pageFile(route)
-      const own = file ? [...(reached.get(file) ?? [file])].filter((f) => f === file || users.get(f) === 1) : []
+      const own = file
+        ? [...(reached.get(file) ?? [file])].filter(
+            (f) => f === file || users.get(f) === 1
+          )
+        : []
       const readsFiles = own.some((f) =>
-        /from\s*['"](?:node:)?fs(?:\/promises)?['"]|require\(\s*['"](?:node:)?fs/.test(readFileSync(f, 'utf8'))
+        /from\s*['"](?:node:)?fs(?:\/promises)?['"]|require\(\s*['"](?:node:)?fs/.test(
+          readFileSync(f, 'utf8')
+        )
       )
       return [route, readsFiles ? null : own]
     })
@@ -205,13 +250,20 @@ function git(root, args) {
 /** A function from files to their newest commit date, or null without full git history. */
 export function gitDates(root) {
   try {
-    if (git(root, ['rev-parse', '--is-shallow-repository']) !== 'false') return null
+    if (git(root, ['rev-parse', '--is-shallow-repository']) !== 'false')
+      return null
   } catch {
     return null
   }
   return (files) => {
     if (!files.length) return undefined
-    const date = git(root, ['log', '-1', '--format=%cI', '--', ...files.map((f) => path.relative(root, f))])
+    const date = git(root, [
+      'log',
+      '-1',
+      '--format=%cI',
+      '--',
+      ...files.map((f) => path.relative(root, f)),
+    ])
     return date || undefined
   }
 }
@@ -219,17 +271,33 @@ export function gitDates(root) {
 // ---- the file
 
 function escapeXml(value) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
 }
 
 /** The sitemap's entries: one per page and language, with its alternates and lastmod. */
-export function sitemapEntries({ root, locales, defaultLocale, dates = gitDates(root) }) {
+export function sitemapEntries({
+  root,
+  locales,
+  defaultLocale,
+  dates = gitDates(root),
+}) {
   const { pages, serverRendered } = renderedPages(root, locales)
   const listed = []
   const skipped = []
   for (const page of pages) {
-    if (ERROR_ROUTES.has(page.route) || page.route.startsWith('/_') || page.route.startsWith('/api/')) continue
-    const { noindex, canonical, modified } = readPage(readFileSync(page.file, 'utf8'))
+    if (
+      ERROR_ROUTES.has(page.route) ||
+      page.route.startsWith('/_') ||
+      page.route.startsWith('/api/')
+    )
+      continue
+    const { noindex, canonical, modified } = readPage(
+      readFileSync(page.file, 'utf8')
+    )
     if (noindex) continue
     const expected = localizedPath(page.pagePath, page.locale, defaultLocale)
     if (canonical.length !== 1 || new URL(canonical[0]).pathname !== expected) {
@@ -241,32 +309,56 @@ export function sitemapEntries({ root, locales, defaultLocale, dates = gitDates(
   if (skipped.length)
     throw new Error(
       `These pages are indexable but their canonical link doesn't name the page itself. Give each one ` +
-        `canonicalUrl() for its own path, or a robots noindex:\n  ${skipped.join('\n  ')}`
+        `canonicalUrl() for its own path, or a robots noindex:\n  ${skipped.join(
+          '\n  '
+        )}`
     )
   const origins = new Set(listed.map((page) => new URL(page.url).origin))
-  if (origins.size > 1) throw new Error(`Canonical links name more than one site: ${[...origins].join(', ')}`)
+  if (origins.size > 1)
+    throw new Error(
+      `Canonical links name more than one site: ${[...origins].join(', ')}`
+    )
 
   const byPath = Map.groupBy
     ? Map.groupBy(listed, (page) => page.pagePath)
-    : listed.reduce((map, page) => map.set(page.pagePath, [...(map.get(page.pagePath) ?? []), page]), new Map())
-  const sources = dates ? routeSources(root, [...new Set(listed.map((page) => page.route))]) : new Map()
+    : listed.reduce(
+        (map, page) =>
+          map.set(page.pagePath, [...(map.get(page.pagePath) ?? []), page]),
+        new Map()
+      )
+  const sources = dates
+    ? routeSources(root, [...new Set(listed.map((page) => page.route))])
+    : new Map()
   const routeDates = new Map()
   const entries = []
-  const pagePaths = [...byPath.keys()].sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)))
+  const pagePaths = [...byPath.keys()].sort((a, b) =>
+    a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)
+  )
   for (const pagePath of pagePaths) {
     const variants = byPath
       .get(pagePath)
       .sort((a, b) => locales.indexOf(a.locale) - locales.indexOf(b.locale))
-    const alternates = variants.map((page) => ({ hreflang: page.locale, href: page.url }))
+    const alternates = variants.map((page) => ({
+      hreflang: page.locale,
+      href: page.url,
+    }))
     const fallback = variants.find((page) => page.locale === defaultLocale)
     if (fallback) alternates.push({ hreflang: 'x-default', href: fallback.url })
     for (const page of variants) {
       let lastmod = page.modified
       if (!lastmod && dates) {
-        if (!routeDates.has(page.route)) routeDates.set(page.route, (sources.get(page.route) ? dates(sources.get(page.route)) : undefined))
+        if (!routeDates.has(page.route))
+          routeDates.set(
+            page.route,
+            sources.get(page.route) ? dates(sources.get(page.route)) : undefined
+          )
         lastmod = routeDates.get(page.route)
       }
-      entries.push({ loc: page.url, lastmod, alternates: variants.length > 1 ? alternates : [] })
+      entries.push({
+        loc: page.url,
+        lastmod,
+        alternates: variants.length > 1 ? alternates : [],
+      })
     }
   }
   return { entries, serverRendered, withDates: Boolean(dates) }
@@ -280,7 +372,9 @@ export function sitemapXml(entries) {
       ...(lastmod ? [`    <lastmod>${escapeXml(lastmod)}</lastmod>`] : []),
       ...alternates.map(
         ({ hreflang, href }) =>
-          `    <xhtml:link rel="alternate" hreflang="${escapeXml(hreflang)}" href="${escapeXml(href)}" />`
+          `    <xhtml:link rel="alternate" hreflang="${escapeXml(
+            hreflang
+          )}" href="${escapeXml(href)}" />`
       ),
       '  </url>',
     ].join('\n')
@@ -295,24 +389,39 @@ ${urls.join('\n')}
 export function writeSitemap(root) {
   const output = path.join(root, 'public/sitemap.xml')
   rmSync(output, { force: true })
-  const { locales, defaultLocale } = readJson(path.join(root, 'src/i18n/config.json'))
-  const { entries, serverRendered, withDates } = sitemapEntries({ root, locales, defaultLocale })
+  const { locales, defaultLocale } = readJson(
+    path.join(root, 'src/i18n/config.json')
+  )
+  const { entries, serverRendered, withDates } = sitemapEntries({
+    root,
+    locales,
+    defaultLocale,
+  })
   const home = entries.find((entry) => new URL(entry.loc).pathname === '/')
-  if (!home) throw new Error('The homepage is missing from the sitemap: did `next build` run?')
+  if (!home)
+    throw new Error(
+      'The homepage is missing from the sitemap: did `next build` run?'
+    )
   writeFileSync(output, sitemapXml(entries))
-  const pages = new Set(entries.map((entry) => entry.alternates.at(-1)?.href ?? entry.loc))
+  const pages = new Set(
+    entries.map((entry) => entry.alternates.at(-1)?.href ?? entry.loc)
+  )
   console.log(
     `Sitemap: ${entries.length} addresses for ${pages.size} pages, ` +
       (withDates
         ? `${entries.filter((entry) => entry.lastmod).length} with lastmod`
         : 'no lastmod (no full git history)') +
-      (serverRendered.length ? `; server-rendered, not listed: ${serverRendered.join(', ')}` : '')
+      (serverRendered.length
+        ? `; server-rendered, not listed: ${serverRendered.join(', ')}`
+        : '')
   )
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
-    writeSitemap(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
+    writeSitemap(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+    )
   } catch (error) {
     console.error(`Sitemap generation failed: ${error.message}`)
     process.exit(1)

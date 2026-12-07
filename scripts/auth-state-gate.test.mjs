@@ -13,10 +13,17 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://project.supabase.co'
 async function loadTs(path) {
   const url = new URL(path, import.meta.url)
   const { outputText } = ts.transpileModule(await readFile(url, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+    },
   })
   const module = { exports: {} }
-  new Function('require', 'module', 'exports', outputText)(createRequire(url), module, module.exports)
+  new Function('require', 'module', 'exports', outputText)(
+    createRequire(url),
+    module,
+    module.exports
+  )
   return module.exports
 }
 
@@ -46,9 +53,21 @@ test('a sign-in cookie in any of its forms loads the client', () => {
 })
 
 test('a sign-in answer in the address loads the client', () => {
-  assert.equal(withBrowser({ hash: '#access_token=a&refresh_token=b' }, mayHaveAuthState), true)
-  assert.equal(withBrowser({ search: '?access_token=a' }, mayHaveAuthState), true)
-  assert.equal(withBrowser({ hash: '#error=access_denied&error_description=x' }, mayHaveAuthState), true)
+  assert.equal(
+    withBrowser({ hash: '#access_token=a&refresh_token=b' }, mayHaveAuthState),
+    true
+  )
+  assert.equal(
+    withBrowser({ search: '?access_token=a' }, mayHaveAuthState),
+    true
+  )
+  assert.equal(
+    withBrowser(
+      { hash: '#error=access_denied&error_description=x' },
+      mayHaveAuthState
+    ),
+    true
+  )
 })
 
 test('a visitor who never signed in loads nothing, whatever link they came from', () => {
@@ -61,7 +80,11 @@ test('a visitor who never signed in loads nothing, whatever link they came from'
     { search: '?offer=welcome&via=friend&utm_source=x' },
     { hash: '#features' },
   ]) {
-    assert.equal(withBrowser(state, mayHaveAuthState), false, JSON.stringify(state))
+    assert.equal(
+      withBrowser(state, mayHaveAuthState),
+      false,
+      JSON.stringify(state)
+    )
   }
 })
 
@@ -70,7 +93,10 @@ test('the server never loads it', () => {
 })
 
 test('the site header asks before it imports the Supabase client', async () => {
-  const source = await readFile(new URL('../src/components/SiteNav.tsx', import.meta.url), 'utf8')
+  const source = await readFile(
+    new URL('../src/components/SiteNav.tsx', import.meta.url),
+    'utf8'
+  )
   const gate = source.indexOf('if (!mayHaveAuthState()) return')
   const load = source.indexOf("import('@/lib/supabase')")
   assert.ok(gate > 0 && load > gate)

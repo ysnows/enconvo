@@ -184,7 +184,9 @@ export function AffiliatePortal({
   if (account.state === 'loading' || destination) {
     content = (
       <OpeningAccount
-        heading={page === 'program' ? t('Enconvo Affiliate program') : undefined}
+        heading={
+          page === 'program' ? t('Enconvo Affiliate program') : undefined
+        }
       />
     )
   } else if (account.state === 'error') {

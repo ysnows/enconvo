@@ -3,7 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { readPage, sitemapEntries, sitemapXml } from './generate-i18n-sitemap.mjs'
+import {
+  readPage,
+  sitemapEntries,
+  sitemapXml,
+} from './generate-i18n-sitemap.mjs'
 
 // The sitemap is read from what `next build` wrote: a fake .next tree stands in for it here.
 
@@ -36,8 +40,14 @@ function build(pages, { ssr = [] } = {}) {
   manifest['/_app'] = 'pages/_app.js'
   manifest['/api/hello'] = 'pages/api/hello.js'
   mkdirSync(server, { recursive: true })
-  writeFileSync(path.join(server, 'pages-manifest.json'), JSON.stringify(manifest))
-  writeFileSync(path.join(root, '.next/prerender-manifest.json'), JSON.stringify({ routes }))
+  writeFileSync(
+    path.join(server, 'pages-manifest.json'),
+    JSON.stringify(manifest)
+  )
+  writeFileSync(
+    path.join(root, '.next/prerender-manifest.json'),
+    JSON.stringify({ routes })
+  )
   return root
 }
 
@@ -59,7 +69,12 @@ test('lists indexable pages in every language, with alternates and x-default', (
     ...both('/changelog/2-5-20', {}, '/changelog/[slug]'),
   ])
   try {
-    const { entries } = sitemapEntries({ root, locales, defaultLocale: 'en', dates: null })
+    const { entries } = sitemapEntries({
+      root,
+      locales,
+      defaultLocale: 'en',
+      dates: null,
+    })
     assert.deepEqual(
       entries.map((entry) => entry.loc),
       [
@@ -95,7 +110,12 @@ test('leaves out noindex, error, API and server-rendered pages', () => {
     { ssr: ['/share/[id]'] }
   )
   try {
-    const { entries, serverRendered } = sitemapEntries({ root, locales, defaultLocale: 'en', dates: null })
+    const { entries, serverRendered } = sitemapEntries({
+      root,
+      locales,
+      defaultLocale: 'en',
+      dates: null,
+    })
     assert.deepEqual(
       entries.map((entry) => new URL(entry.loc).pathname),
       ['/', '/zh-CN']
@@ -107,7 +127,10 @@ test('leaves out noindex, error, API and server-rendered pages', () => {
 })
 
 test('stops the build when an indexable page names another canonical', () => {
-  const root = build([...both('/'), ['/en/cookies', page({ canonical: `${ORIGIN}/privacy` }), '/cookies']])
+  const root = build([
+    ...both('/'),
+    ['/en/cookies', page({ canonical: `${ORIGIN}/privacy` }), '/cookies'],
+  ])
   try {
     assert.throws(
       () => sitemapEntries({ root, locales, defaultLocale: 'en', dates: null }),
@@ -127,14 +150,28 @@ test('lastmod comes from JSON-LD dateModified first, then the page sources', () 
   mkdirSync(path.join(root, 'src/pages'), { recursive: true })
   writeFileSync(path.join(root, 'src/pages/index.tsx'), 'export default 1')
   writeFileSync(path.join(root, 'src/pages/changelog.tsx'), 'export default 1')
-  writeFileSync(path.join(root, 'src/pages/releases.tsx'), "import fs from 'node:fs/promises'\nexport default 1")
+  writeFileSync(
+    path.join(root, 'src/pages/releases.tsx'),
+    "import fs from 'node:fs/promises'\nexport default 1"
+  )
   try {
     const dates = () => '2026-11-30T10:00:00+08:00'
-    const { entries } = sitemapEntries({ root, locales, defaultLocale: 'en', dates })
-    const lastmod = Object.fromEntries(entries.map((entry) => [new URL(entry.loc).pathname, entry.lastmod]))
+    const { entries } = sitemapEntries({
+      root,
+      locales,
+      defaultLocale: 'en',
+      dates,
+    })
+    const lastmod = Object.fromEntries(
+      entries.map((entry) => [new URL(entry.loc).pathname, entry.lastmod])
+    )
     assert.equal(lastmod['/'], '2026-11-30T10:00:00+08:00')
     assert.equal(lastmod['/changelog'], '2026-12-05')
-    assert.equal(lastmod['/releases'], undefined, 'a page that reads files has no git date')
+    assert.equal(
+      lastmod['/releases'],
+      undefined,
+      'a page that reads files has no git date'
+    )
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

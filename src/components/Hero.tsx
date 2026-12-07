@@ -175,9 +175,7 @@ export function Hero({
                 />
               </h1>
 
-              <p className={styles.heroDescription}>
-                {t(SITE_DESCRIPTION)}
-              </p>
+              <p className={styles.heroDescription}>{t(SITE_DESCRIPTION)}</p>
 
               <div className={styles.heroActions}>
                 <HeroDownloadButton arch={macArch} />

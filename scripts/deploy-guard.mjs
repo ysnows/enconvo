@@ -27,7 +27,11 @@ const override = process.env.DEPLOY_GUARD_OVERRIDE?.trim()
 const inActions = process.env.GITHUB_ACTIONS === 'true'
 
 const git = (...args) =>
-  execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
 
 const tryGit = (...args) => {
   try {
@@ -43,10 +47,14 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 /** The first reason not to deploy, or null. */
 function check() {
   if (!tryGit('rev-parse', '--is-inside-work-tree').ok) {
-    return { code: REFUSED, why: `${root} is not a git checkout. Deploy from a clone of ysnows/enconvo.` }
+    return {
+      code: REFUSED,
+      why: `${root} is not a git checkout. Deploy from a clone of ysnows/enconvo.`,
+    }
   }
   const remote = tryGit('remote', 'get-url', 'origin')
-  if (!remote.ok) return { code: REFUSED, why: 'This clone has no remote named origin.' }
+  if (!remote.ok)
+    return { code: REFUSED, why: 'This clone has no remote named origin.' }
   if (!REPO.test(remote.out)) {
     return {
       code: REFUSED,
@@ -59,18 +67,28 @@ function check() {
     if (status) {
       const lines = status.split('\n')
       const shown = lines.slice(0, 20).map((line) => `    ${line}`)
-      if (lines.length > shown.length) shown.push(`    … and ${lines.length - shown.length} more`)
+      if (lines.length > shown.length)
+        shown.push(`    … and ${lines.length - shown.length} more`)
       return {
         code: REFUSED,
         why:
-          `The working tree has ${plural(lines.length, 'change')} that main on GitHub doesn't have ` +
+          `The working tree has ${plural(
+            lines.length,
+            'change'
+          )} that main on GitHub doesn't have ` +
           `(edited, staged or untracked files):\n${shown.join('\n')}\n` +
           'Commit and push them, or remove them, and run again.',
       }
     }
   }
 
-  const fetched = tryGit('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${BRANCH}:${TRACKING}`)
+  const fetched = tryGit(
+    'fetch',
+    '--quiet',
+    '--no-tags',
+    'origin',
+    `+refs/heads/${BRANCH}:${TRACKING}`
+  )
   if (!fetched.ok) {
     return {
       code: REFUSED,
@@ -88,9 +106,14 @@ function check() {
     return {
       code: SUPERSEDED,
       why: inActions
-        ? `This run is for ${short(head)}, but main has moved on to ${short(tip)} (${plural(behind, 'commit')} newer). ` +
+        ? `This run is for ${short(head)}, but main has moved on to ${short(
+            tip
+          )} (${plural(behind, 'commit')} newer). ` +
           "The newer push's run deploys; this one stops so it can't roll the site back."
-        : `HEAD (${short(head)}) is ${plural(behind, 'commit')} behind origin/${BRANCH} (${short(tip)}). ` +
+        : `HEAD (${short(head)}) is ${plural(
+            behind,
+            'commit'
+          )} behind origin/${BRANCH} (${short(tip)}). ` +
           `Deploying it would roll the site back. Update the clone (git pull --ff-only) and run again.`,
     }
   }
@@ -99,24 +122,34 @@ function check() {
     return {
       code: REFUSED,
       why:
-        `HEAD (${short(head)}) has ${plural(ahead, 'commit')} that origin/${BRANCH} (${short(tip)}) doesn't. ` +
+        `HEAD (${short(head)}) has ${plural(
+          ahead,
+          'commit'
+        )} that origin/${BRANCH} (${short(tip)}) doesn't. ` +
         'Push them to main first, so the site runs what GitHub has, and run again.',
     }
   }
   return {
     code: REFUSED,
     why:
-      `HEAD (${short(head)}) and origin/${BRANCH} (${short(tip)}) have diverged. ` +
+      `HEAD (${short(head)}) and origin/${BRANCH} (${short(
+        tip
+      )}) have diverged. ` +
       `Deploy only a checkout of origin/${BRANCH} itself.`,
   }
 }
 
-const what = tipOnly ? 'HEAD is the tip of origin/main' : 'clean tree at the tip of origin/main'
+const what = tipOnly
+  ? 'HEAD is the tip of origin/main'
+  : 'clean tree at the tip of origin/main'
 let result
 try {
   result = check()
 } catch (error) {
-  result = { code: REFUSED, why: `The guard couldn't read the clone: ${error.message}` }
+  result = {
+    code: REFUSED,
+    why: `The guard couldn't read the clone: ${error.message}`,
+  }
 }
 
 if (!result) {
@@ -137,17 +170,23 @@ if (override) {
       bar,
     ].join('\n')
   )
-  if (inActions) console.log(`::warning title=Deploy guard overridden::${override}`)
+  if (inActions)
+    console.log(`::warning title=Deploy guard overridden::${override}`)
   process.exit(OK)
 }
 
 const skipped = inActions && result.code === SUPERSEDED
-console.error(`deploy-guard: ${skipped ? 'skipped' : 'refused'}.\n${result.why}`)
+console.error(
+  `deploy-guard: ${skipped ? 'skipped' : 'refused'}.\n${result.why}`
+)
 if (inActions) {
   const level = skipped ? 'notice' : 'error'
   const title = skipped ? 'Deploy skipped' : 'Deploy refused'
   // A workflow command's message keeps its line breaks escaped.
-  const message = result.why.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+  const message = result.why
+    .replace(/%/g, '%25')
+    .replace(/\r/g, '%0D')
+    .replace(/\n/g, '%0A')
   console.log(`::${level} title=${title}::${message}`)
 }
 process.exit(result.code)

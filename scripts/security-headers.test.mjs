@@ -127,9 +127,15 @@ test('public/_headers sends the same security headers for static files', async (
 })
 
 test('worker.ts sends the same HSTS on its redirects as the pages and files get', async () => {
-  const worker = await readFile(new URL('../worker.ts', import.meta.url), 'utf8')
+  const worker = await readFile(
+    new URL('../worker.ts', import.meta.url),
+    'utf8'
+  )
   const hsts = worker.match(/^const HSTS = '([^']+)'$/m)?.[1]
-  assert.equal(hsts, asObject(rule('/:path*').headers)['Strict-Transport-Security'])
+  assert.equal(
+    hsts,
+    asObject(rule('/:path*').headers)['Strict-Transport-Security']
+  )
 })
 
 test('the Report-Only policy reports to /api/csp-report and enforces nothing', () => {
