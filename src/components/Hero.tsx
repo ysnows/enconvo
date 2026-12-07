@@ -82,8 +82,8 @@ const heroPlatforms = [
   },
 ]
 
-/** Above the headline when no sale runs: the Windows Beta, linked to its download. */
-function WindowsBetaPill() {
+/** Above the headline when no sale runs: Enconvo on Windows, linked to its download. */
+function WindowsNewsPill() {
   const { t, locale } = useI18n()
   return (
     <div className={styles.newsPillRow}>
@@ -99,7 +99,7 @@ function WindowsBetaPill() {
       >
         <b>
           <WindowsLogoIcon className="h-3 w-3" />
-          {t('Beta')}
+          {t('New')}
         </b>
         <span>{t('Enconvo now runs on Windows')}</span>
         <svg
@@ -156,7 +156,7 @@ export function Hero({
         <div className={styles.heroInner}>
           <div className="w-full">
             <div className={styles.heroCopy}>
-              {sale ? <SalePill sale={sale} /> : <WindowsBetaPill />}
+              {sale ? <SalePill sale={sale} /> : <WindowsNewsPill />}
               <h1 className={styles.heroTitle}>
                 <I18nText
                   source="The {assistant} built for your Mac."

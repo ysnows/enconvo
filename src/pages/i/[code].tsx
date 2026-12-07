@@ -168,7 +168,7 @@ function DownloadNote() {
   const allDownloads = (
     <p className="mt-3 text-xs leading-5 text-content-ash">
       <I18nText
-        source={'Free to start · Beta · {p0}'}
+        source={'Free to start · {p0}'}
         values={{
           p0: (
             <Link href="/download" className={noteLink}>

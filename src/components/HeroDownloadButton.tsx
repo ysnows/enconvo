@@ -136,12 +136,10 @@ export function HeroDownloadButton({ arch }: { arch: MacArch }) {
       <span className={styles.downloadLabel} data-for="windows">
         <WindowsLogoIcon className="h-4 w-4" />
         <span>{t('Download for Windows')}</span>
-        <span className={styles.downloadBeta}>{t('Beta')}</span>
       </span>
       <span className={styles.downloadLabel} data-for="linux">
         <LinuxLogoIcon className="h-[18px] w-[18px]" />
         <span>{t('Download for Linux')}</span>
-        <span className={styles.downloadBeta}>{t('Beta')}</span>
       </span>
     </a>
   )

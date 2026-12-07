@@ -56,9 +56,9 @@ function snippets(link: string) {
     {
       name: 'Description',
       text: [
-        "Enconvo is an AI assistant and agent for your Mac, with Windows and Linux in open beta. It works beside the apps you already use, with what's on your screen and the text you select as context, so you can ask it to organize files, write, research or run a task across apps.",
+        "Enconvo is an AI assistant and agent for Mac, Windows, and Linux. It works beside the apps you already use, with what's on your screen and the text you select as context, so you can ask it to organize files, write, research or run a task across apps.",
         'It comes with an App Sidebar, PopBar for selected text, system-wide dictation, live captions and meeting notes, and a knowledge base for your documents. Use cloud AI, your own API keys, or local models through Ollama or LM Studio, or MLX on the Mac.',
-        'Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and in open beta on Windows 10 or later and 64-bit Linux. It has a free tier.',
+        'Enconvo runs on macOS 14 or later, on Apple Silicon and Intel Macs, and on Windows 10 or later and 64-bit Linux. It has a free tier.',
         link,
       ].join('\n\n'),
     },

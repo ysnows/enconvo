@@ -179,7 +179,6 @@
 :global(html[data-os='mac']) .downloadLabel[data-for='mac'],
 :global(html[data-os='windows']) .downloadLabel[data-for='windows'],
 :global(html[data-os='linux']) .downloadLabel[data-for='linux'] { display: inline-flex; }
-.downloadBeta { height: 18px; padding: 0 6px; border: 1px solid rgba(7, 8, 10, 0.22); border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: #3d4046; }
 
 .platforms { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 16px; color: #9c9c9d; }
 /* The requirement of the desktop the button downloads: the Mac's unless the visitor is on Windows
@@ -674,7 +673,6 @@
   .player::after { display: none; }
   .heroTitleAccent { background: none; color: CanvasText; -webkit-text-fill-color: currentColor; animation: none; }
   .downloadButton { background-image: none; box-shadow: none; border: 1px solid ButtonText; }
-  .downloadBeta { border-color: ButtonText; color: ButtonText; }
   .platformsDivider { background: CanvasText; }
   .newsPill b { border: 1px solid CanvasText; }
 }

@@ -79,7 +79,7 @@ export function Footer() {
             </Link>
             <p className="text-sm leading-relaxed text-content-muted">
               {t(
-                'Native AI assistant and agent for Mac, with Windows and Linux in open beta. Free forever on your own API keys.'
+                'Native AI assistant and agent for Mac, Windows, and Linux. Free forever on your own API keys.'
               )}
             </p>
             <a
