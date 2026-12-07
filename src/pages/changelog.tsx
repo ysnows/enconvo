@@ -604,8 +604,10 @@ export default function ChangelogPage({
   const [query, setQuery] = useState('')
   const [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set())
 
-  const needsStable = Boolean(query)
-  const needsBetas = Boolean(query) || channel === 'beta'
+  // A search needs only the archive of the channel it searches; all channels need both.
+  const needsStable = Boolean(query) && channel !== 'beta'
+  const needsBetas =
+    (Boolean(query) && channel !== 'stable') || channel === 'beta'
   const archiveStatus: ArchiveState =
     (needsStable && stableArchive.status === 'error') ||
     (needsBetas && betaArchive.status === 'error')
