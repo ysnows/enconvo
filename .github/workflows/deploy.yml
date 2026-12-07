@@ -59,8 +59,10 @@ jobs:
 
   deploy:
     name: Build and deploy
-    # A push to main, or a manual run started from main. The production environment holds the
+    # A push to main, or a manual run started from main. The Production environment holds the
     # Cloudflare secrets and, restricted to main in Settings > Environments, refuses any other ref.
+    # The name matches the one in Settings exactly: spelled "production", the job got the deployment
+    # but not the environment's secrets.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -71,7 +73,7 @@ jobs:
       group: deploy-enconvo-website
       cancel-in-progress: false
     environment:
-      name: production
+      name: Production
       url: https://www.enconvo.com
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
@@ -88,7 +90,7 @@ jobs:
           if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice title=Deploy skipped::The production environment has no CLOUDFLARE_API_TOKEN secret, so nothing was deployed. AGENTS.md (Deployment) lists the secrets and variables to set."
+            echo "::notice title=Deploy skipped::The Production environment has no CLOUDFLARE_API_TOKEN secret, so nothing was deployed. AGENTS.md (Deployment) lists the secrets and variables to set."
           fi
       # main's tip when this run gets the slot, not the commit that started the run.
       - if: steps.token.outputs.present == 'true'

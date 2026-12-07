@@ -153,11 +153,12 @@ cache, update the routes).
   waiting behind it builds the newer tip, so an older build can't roll the site back.
 - Actions > Deploy > Run workflow deploys `main` again without a push. It runs only with `main`
   chosen as the branch; any other branch fails at once, before a job reads a secret.
-- The deploy job runs in the `production` environment. In Settings > Environments > production,
+- The deploy job runs in the `Production` environment. In Settings > Environments > Production,
   limit deployment branches to `main` and keep the Cloudflare secrets there, not in the
-  repository's secrets, so only a run on `main` can read them.
+  repository's secrets, so only a run on `main` can read them. Spell the name in the workflow
+  exactly as Settings shows it: as `production`, the job ran without the environment's secrets.
 - A pull request is installed, type-checked and built, never deployed.
-- Until the production environment has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is
+- Until the Production environment has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is
   skipped with a notice instead of failing.
 - Vercel may still build each push, but it serves no address any more.
 
