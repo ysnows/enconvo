@@ -299,7 +299,8 @@ export function AffiliatePortal({
             <meta
               name="description"
               content={t(
-                `Earn ${program.commission_rate}% recurring cash commission on Enconvo lifetime licenses and Cloud renewals, with a ${program.cookie_days}-day cookie and monthly PayPal or Wise payouts.`
+                'Earn {p0}% recurring cash commission on Enconvo lifetime licenses and Cloud renewals, with a {p1}-day cookie and monthly PayPal or Wise payouts.',
+                { p0: program.commission_rate, p1: program.cookie_days }
               )}
             />
             <link

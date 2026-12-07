@@ -2820,7 +2820,7 @@
   "If Enconvo did not open automatically, copy the JSON configuration below and add the MCP server manually in Enconvo Settings.": "Se Enconvo non si è aperto automaticamente, copia la configurazione JSON qui sotto e aggiungi il server MCP manualmente nelle impostazioni di Enconvo.",
   "Enconvo Releases & Changelog": "Rilasci e changelog di Enconvo",
   "Track every Enconvo release, beta build, new Mac and desktop feature, and bug fix{p0}.": "Segui ogni rilascio di Enconvo, build beta, nuove funzioni Mac e desktop e correzioni{p0}.",
-  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "Acquista una licenza a vita Enconvo con pagamento unico per Mac (beta Windows e Linux) a {p0}, {p1} e {p2}. IA locale o con le tue chiavi API senza limiti, con garanzia di rimborso di 30 giorni.",
+  "Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for {p0}, {p1}, and {p2}. Unlimited own-key or local AI, with a 30-day refund guarantee.": "Licenza a vita Enconvo per Mac (beta Windows e Linux) con pagamento unico: {p0}, {p1} o {p2}. IA locale o le tue chiavi API senza limiti, rimborso entro 30 giorni.",
   "What's new": "Novità",
   "Play video": "Riproduci video",
   "Your Mac": "Il tuo Mac",
