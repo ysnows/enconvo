@@ -9,6 +9,11 @@
 //                                                files the build regenerates from committed ones may
 //                                                differ.
 //
+// The first run notes HEAD and the time in .git/enconvo-deploy-guard.json; the run after the build
+// refuses unless HEAD is still that commit and no tracked file was written since, so an edit that
+// was undone again before the build ended, or a pull during the build, stops the upload too. The
+// note is used once and lasts 3 hours.
+//
 // origin must be github.com/ysnows/enconvo itself (HTTPS or SSH): a mirror or another server with a
 // repository of that name doesn't count, since its main need not be GitHub's. It fetches main from
 // origin first. Exit codes: 0 deploy, 1 refused, 2 superseded (HEAD is an older commit of main: in
@@ -16,6 +21,7 @@
 // DEPLOY_GUARD_OVERRIDE="<reason>" deploys anyway, with a loud warning. It is for emergencies only.
 
 import { execFileSync } from 'node:child_process'
+import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,6 +29,8 @@ const BRANCH = 'main'
 const TRACKING = `refs/remotes/origin/${BRANCH}`
 // What the build writes over a committed file, from committed files only (the prebuild script).
 const REGENERATED = new Set(['src/i18n/message-map.json'])
+const NOTE = 'enconvo-deploy-guard.json'
+const NOTE_LIFETIME = 3 * 60 * 60 * 1000
 const OK = 0
 const REFUSED = 1
 const SUPERSEDED = 2
@@ -144,6 +152,11 @@ function check() {
     }
   }
 
+  if (afterBuild) {
+    const changed = sinceFirstCheck()
+    if (changed) return { code: REFUSED, why: changed }
+  }
+
   const fetched = tryGit(
     'fetch',
     '--quiet',
@@ -201,6 +214,69 @@ function check() {
   }
 }
 
+const notePath = () => path.resolve(root, git('rev-parse', '--git-path', NOTE))
+
+/** Before the build: note the commit being checked and when, for the run after the build. */
+function noteFirstCheck() {
+  const head = tryGit('rev-parse', 'HEAD')
+  if (!head.ok) return
+  writeFileSync(
+    notePath(),
+    JSON.stringify({ head: head.out, startedAt: Date.now() }) + '\n'
+  )
+}
+
+/** After the build: why the build may not be the commit the first run checked, or null. */
+function sinceFirstCheck() {
+  let note
+  try {
+    note = JSON.parse(readFileSync(notePath(), 'utf8'))
+  } catch {
+    note = null
+  }
+  if (
+    !note ||
+    typeof note.head !== 'string' ||
+    !(Date.now() - note.startedAt < NOTE_LIFETIME)
+  ) {
+    return (
+      "There is no check from before this build (or it is over 3 hours old), so there's no " +
+      'telling what the build read. Run the whole deploy again: the guard, the build, then this check.'
+    )
+  }
+  const head = git('rev-parse', 'HEAD')
+  if (head !== note.head) {
+    return (
+      `HEAD moved during the build, from ${short(note.head)} to ${short(
+        head
+      )}, ` + 'so the build may hold files of both. Run the whole deploy again.'
+    )
+  }
+  const written = git('ls-files', '-z')
+    .split('\0')
+    .filter((file) => file && !REGENERATED.has(file))
+    .filter((file) => {
+      try {
+        return statSync(path.join(root, file)).mtimeMs > note.startedAt
+      } catch {
+        return false
+      }
+    })
+  if (!written.length) return null
+  const shown = written.slice(0, 20).map((file) => `    ${file}`)
+  if (written.length > shown.length)
+    shown.push(`    … and ${written.length - shown.length} more`)
+  return (
+    `${plural(written.length, 'tracked file')} ${
+      written.length === 1 ? 'was' : 'were'
+    } written during the build, ` +
+    `so the build may have read other content than the commit holds:\n${shown.join(
+      '\n'
+    )}\n` +
+    'Run the whole deploy again once nothing else is editing this clone.'
+  )
+}
+
 const what = afterBuild
   ? 'after the build, still a clean tree at the tip of origin/main'
   : 'clean tree at the tip of origin/main'
@@ -213,6 +289,7 @@ if (
 function main() {
   let result
   try {
+    if (!afterBuild) noteFirstCheck()
     result = check()
   } catch (error) {
     result = {
@@ -220,6 +297,7 @@ function main() {
       why: `The guard couldn't read the clone: ${error.message}`,
     }
   }
+  if (afterBuild) rmSync(notePath(), { force: true })
 
   if (!result) {
     console.log(

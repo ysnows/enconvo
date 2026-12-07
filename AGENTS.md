@@ -166,7 +166,9 @@ is pnpm's own command). It runs `scripts/deploy-guard.mjs`, the build, the guard
 (`--after-build`), then the upload. The guard fetches `main` from GitHub and refuses unless the
 clone's origin is github.com/ysnows/enconvo itself over HTTPS or SSH (not a mirror), the working
 tree has no edited, staged or untracked files, and `HEAD` is `origin/main` itself. After the build
-it checks the same again, so a file edited while the build ran stops the upload; only
+it checks the same again, and that `HEAD` is still the commit the first check saw and no tracked
+file was written since (the first check notes both in `.git/enconvo-deploy-guard.json`), so a file
+edited while the build ran stops the upload even if it was put back; only
 `src/i18n/message-map.json`, which the build regenerates from committed files, may differ. The
 build reads only files in this repository (the release notes come from `src/data/`). A local
 clone that is behind, ahead or edited would otherwise put that on

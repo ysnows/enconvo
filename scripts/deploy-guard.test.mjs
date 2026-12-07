@@ -127,6 +127,8 @@ test('after the build, an edited or new file still refuses; a regenerated messag
     assert.match(result.stderr, /new-page\.tsx/)
 
     rmSync(path.join(dir, 'new-page.tsx'))
+    // The check before the build notes the commit and the time (it then stops at the fetch).
+    assert.match(run().stderr, /Couldn't fetch main from origin/)
     writeFileSync(
       path.join(dir, 'src', 'i18n', 'message-map.json'),
       '{"a":1}\n'
@@ -140,6 +142,41 @@ test('after the build, an edited or new file still refuses; a regenerated messag
     result = run()
     assert.equal(result.status, 1)
     assert.match(result.stderr, /message-map\.json/)
+  } finally {
+    cleanup()
+  }
+})
+
+test('after the build, an edit undone again, a pull or a missing first check refuses', () => {
+  const { dir, run, cleanup } = repo('https://github.com/ysnows/enconvo.git')
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] })
+  try {
+    let result = run('--after-build')
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /no check from before this build/)
+
+    // Edited and put back during the build: the tree is clean, but the file was written.
+    run()
+    writeFileSync(path.join(dir, 'page.tsx'), 'export default 2\n')
+    writeFileSync(path.join(dir, 'page.tsx'), 'export default 1\n')
+    result = run('--after-build')
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /1 tracked file was written during the build/)
+    assert.match(result.stderr, /page\.tsx/)
+
+    // The note is used once: the same check again has nothing to compare with.
+    result = run('--after-build')
+    assert.match(result.stderr, /no check from before this build/)
+
+    // A new commit during the build (a pull), clean again afterwards.
+    run()
+    writeFileSync(path.join(dir, 'other.tsx'), 'export default 4\n')
+    git('add', '.')
+    git('commit', '-qm', 'pulled')
+    result = run('--after-build')
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /HEAD moved during the build/)
   } finally {
     cleanup()
   }
