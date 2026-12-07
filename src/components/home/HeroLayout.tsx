@@ -37,7 +37,6 @@ const layout = `
 .${styles.downloadLabel}[data-for='any'] { display: inline-flex; }
 html[data-os='mac'] .${styles.downloadLabel}[data-for='any'], html[data-os='windows'] .${styles.downloadLabel}[data-for='any'], html[data-os='linux'] .${styles.downloadLabel}[data-for='any'] { display: none; }
 html[data-os='mac'] .${styles.downloadLabel}[data-for='mac'], html[data-os='windows'] .${styles.downloadLabel}[data-for='windows'], html[data-os='linux'] .${styles.downloadLabel}[data-for='linux'] { display: inline-flex; }
-.${styles.downloadBeta} { height: 18px; padding: 0 6px; border: 1px solid rgba(7,8,10,.22); border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 16px; text-transform: uppercase; }
 .${styles.platforms} { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 16px; color: #9c9c9d; }
 .${styles.platformsReq} { display: none; }
 .${styles.platformsReq}[data-for='mac'] { display: inline; }

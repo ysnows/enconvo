@@ -5,7 +5,7 @@ export const faqs = [
     {
       question: 'What is Enconvo?',
       answer:
-        'Enconvo is a native AI assistant and agent for Mac (Windows and Linux in open beta) that works inside your apps with cloud AI, your API keys, or local models. Using surfaces like App Sidebar, SmartBar, PopBar, and Dynamic Island, it reads active screen or selected-text context to write, dictate, summarize meetings, search your knowledge base, and automate multi-step tasks.',
+        'Enconvo is a native AI assistant and agent for Mac, Windows, and Linux that works inside your apps with cloud AI, your API keys, or local models. Using surfaces like App Sidebar, SmartBar, PopBar, and Dynamic Island, it reads active screen or selected-text context to write, dictate, summarize meetings, search your knowledge base, and automate multi-step tasks.',
     },
     {
       question: 'How is Enconvo different from a chatbot in a browser?',
@@ -15,12 +15,12 @@ export const faqs = [
     {
       question: 'Which platforms and devices does Enconvo support?',
       answer:
-        'Enconvo runs natively on Mac (macOS 14 or later, Apple Silicon and Intel), with 64-bit Windows (Windows 10 2004 or later and Windows 11) and 64-bit Linux (Ubuntu 22.04, Debian 12, RHEL 9, or newer) in open beta. Companion apps for iPhone (TestFlight beta) and Android (Google Play and APK) pair with your computer so you can continue chats remotely.',
+        'Enconvo runs natively on Mac (macOS 14 or later, Apple Silicon and Intel), with 64-bit Windows (Windows 10 2004 or later and Windows 11) and 64-bit Linux (Ubuntu 22.04, Debian 12, RHEL 9, or newer). Companion apps for iPhone (TestFlight beta) and Android (Google Play and APK) pair with your computer so you can continue chats remotely.',
     },
     {
       question: 'How do I install Enconvo?',
       answer:
-        'Download the installer for your system from the Enconvo download page and sign in with a free account. On Mac, open the Apple Silicon or Intel DMG and drag Enconvo into Applications. On Windows, run the 64-bit beta installer; on Linux, install the DEB, RPM, or portable tar.gz package. To pair a phone, scan the QR code in Settings → Connections.',
+        'Download the installer for your system from the Enconvo download page and sign in with a free account. On Mac, open the Apple Silicon or Intel DMG and drag Enconvo into Applications. On Windows, run the 64-bit installer; on Linux, install the DEB, RPM, or portable tar.gz package. To pair a phone, scan the QR code in Settings → Connections.',
     },
   ],
   [
@@ -54,7 +54,7 @@ export const faqs = [
     {
       question: 'Is Enconvo an Electron app?',
       answer:
-        'No, Enconvo is not built on Electron. On Mac, it is a native macOS app written with Swift, SwiftUI, and AppKit for low memory overhead and tight integration with macOS accessibility, audio, and window controls. On Windows and Linux open beta, native shells (WinUI 3 on Windows and GTK on Linux) host the same extension runtime without bundling Electron.',
+        'No, Enconvo is not built on Electron. On Mac, it is a native macOS app written with Swift, SwiftUI, and AppKit for low memory overhead and tight integration with macOS accessibility, audio, and window controls. On Windows and Linux, native shells (WinUI 3 on Windows and GTK on Linux) host the same extension runtime without bundling Electron.',
     },
     {
       question: 'Is Enconvo open source, and can I build extensions?',

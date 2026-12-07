@@ -1586,9 +1586,9 @@ function FreeCard() {
         <ByVisitorOs
           mac={t('Requires macOS 14 or later and a free account.')}
           windows={t(
-            'Open beta. Requires Windows 10 or later and a free account.'
+            'Requires Windows 10 or later and a free account.'
           )}
-          linux={t('Open beta. Requires 64-bit Linux and a free account.')}
+          linux={t('Requires 64-bit Linux and a free account.')}
         />
       </p>
       <div className={cards.body}>

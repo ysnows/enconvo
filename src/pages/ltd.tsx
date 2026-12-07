@@ -191,7 +191,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
     : 'Lifetime Licenses (Pay Once) | Enconvo'
   const description = discounted
     ? `KenMoo offer: ${percent}% off Enconvo Mac lifetime licenses (${offerPrices[0]}, ${offerPrices[1]}, and ${offerPrices[2]}). One-time payment for Mac and desktop with a 30-day money-back guarantee.`
-    : `Buy a one-time Enconvo Mac lifetime license (Windows and Linux beta) for ${usd(
+    : `Buy a one-time Enconvo lifetime license for Mac, Windows, and Linux at ${usd(
         plans[0].originalCents
       )}, ${usd(plans[1].originalCents)}, and ${usd(
         plans[2].originalCents
@@ -412,7 +412,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
               </h1>
               <p className={styles.subtitle}>
                 {t(
-                  'Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on your Mac (Windows and Linux in open beta), with unlimited own-key or local AI.'
+                  'Pay once to unlock unlimited knowledge bases, workflows, and meeting recording on Mac, Windows, and Linux, with unlimited own-key or local AI.'
                 )}
               </p>
               {discounted && (
@@ -835,7 +835,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
             </li>
             <li>
               <LaptopIcon aria-hidden="true" />
-              {t('macOS 14+ · Windows and Linux in beta')}
+              {t('macOS 14+ · Windows 10+ · Linux')}
             </li>
           </ul>
         </section>

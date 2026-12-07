@@ -24,7 +24,7 @@ export const socialPages: Record<string, SocialPage> = {
   '/download': {
     title: 'Download for Mac, Windows & Linux | Enconvo',
     description:
-      'Download Enconvo for macOS 14 or later (Apple Silicon and Intel), or install the open beta for 64-bit Windows and Linux. Start free with your own keys.',
+      'Download Enconvo for macOS 14 or later (Apple Silicon and Intel), or for 64-bit Windows and Linux. Start free with your own keys.',
     ...brandImage,
   },
   '/use-cases': {

@@ -45,8 +45,6 @@ const cardTitle = 'text-xl font-semibold leading-7'
 const cardIcon = 'h-6 w-6 flex-none text-content-muted'
 const requirement = 'mt-2 text-[15px] leading-6 text-content-body'
 const meta = 'mt-3 text-[13px] leading-5 text-content-muted'
-const betaTag =
-  'rounded-full border border-hairline-strong px-2 py-0.5 text-xs font-medium leading-4 text-content-muted'
 const guideLink =
   'mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-content underline-offset-4 hover:underline'
 
@@ -56,7 +54,7 @@ export default function DownloadPage() {
   const linuxVersion = useBetaVersion('linux')
   const title = t('Download for Mac, Windows & Linux | Enconvo')
   const description = t(
-    'Download Enconvo for macOS 14 or later (Apple Silicon and Intel), or install the open beta for 64-bit Windows and Linux. Start free with your own keys.'
+    'Download Enconvo for macOS 14 or later (Apple Silicon and Intel), or for 64-bit Windows and Linux. Start free with your own keys.'
   )
 
   const track = (platform: string, channel: string) =>
@@ -96,7 +94,7 @@ export default function DownloadPage() {
             <p className="mt-5 text-base leading-7 text-content-body sm:text-lg sm:leading-8">
               <I18nText
                 source={
-                  'Enconvo is a native AI assistant and agent for macOS 14 or later, with Windows and Linux in open beta. Start free with your own keys or local models, sign in with one account everywhere, or pair the {androidLink}.'
+                  'Enconvo is a native AI assistant and agent for macOS 14 or later, Windows, and Linux. Start free with your own keys or local models, sign in with one account everywhere, or pair the {androidLink}.'
                 }
                 values={{
                   androidLink: (
@@ -150,11 +148,10 @@ export default function DownloadPage() {
               <div className="flex items-center gap-3">
                 <WindowsLogoIcon className={cardIcon} />
                 <h2 className={cardTitle}>{t('Windows')}</h2>
-                <span className={betaTag}>{t('Beta')}</span>
               </div>
               <p className={requirement}>
                 {t(
-                  'Open beta for 64-bit Windows 10 (version 2004 or later) and Windows 11 on Intel or AMD processors.'
+                  'For 64-bit Windows 10 (version 2004 or later) and Windows 11 on Intel or AMD processors.'
                 )}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -195,11 +192,10 @@ export default function DownloadPage() {
               <div className="flex items-center gap-3">
                 <LinuxLogoIcon className={cardIcon} />
                 <h2 className={cardTitle}>{t('Linux')}</h2>
-                <span className={betaTag}>{t('Beta')}</span>
               </div>
               <p className={requirement}>
                 {t(
-                  'Open beta for 64-bit Ubuntu 22.04, Debian 12, RHEL 9, Amazon Linux 2023, or newer on Intel or AMD. Runs as a desktop app or on a server from your browser.'
+                  'For 64-bit Ubuntu 22.04, Debian 12, RHEL 9, Amazon Linux 2023, or newer on Intel or AMD. Runs as a desktop app or on a server from your browser.'
                 )}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">

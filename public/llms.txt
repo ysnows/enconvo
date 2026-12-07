@@ -1,15 +1,15 @@
 # Enconvo
 
-> Enconvo is a native AI assistant and agent for Mac (Windows and Linux in open beta) that works inside your apps with cloud AI, your API keys, or local models.
+> Enconvo is a native AI assistant and agent for Mac, Windows, and Linux that works inside your apps with cloud AI, your API keys, or local models.
 
-Enconvo is built by THE GREAT LIONHEART PTE. LTD. On Mac it is a native Swift/SwiftUI/AppKit application (not Electron); on Windows and Linux open beta, native shells (WinUI 3 on Windows, GTK on Linux) host the same extension runtime.
+Enconvo is built by THE GREAT LIONHEART PTE. LTD. On Mac it is a native Swift/SwiftUI/AppKit application (not Electron); on Windows and Linux, native shells (WinUI 3 on Windows, GTK on Linux) host the same extension runtime.
 
 For a complete plain-text product, platform, pricing, privacy, and FAQ reference, see [llms-full.txt](https://www.enconvo.com/llms-full.txt).
 
 ## Product pages
 
 - [Overview and plans](https://www.enconvo.com/): Core capabilities, interactive video showcase, pricing plans, and FAQ.
-- [Download](https://www.enconvo.com/download): Native Mac installers (Apple Silicon and Intel, macOS 14 or later) and 64-bit Windows and Linux open beta builds.
+- [Download](https://www.enconvo.com/download): Native Mac installers (Apple Silicon and Intel, macOS 14 or later) and 64-bit Windows and Linux installers.
 - [Android companion app](https://www.enconvo.com/android): Google Play and APK downloads for Android 9 or later, pairing with Mac, Windows, or Linux over end-to-end encryption.
 - [Use cases and walkthroughs](https://www.enconvo.com/use-cases): Searchable video walkthroughs for Mac app automation, Excel, writing, research, dictation, email triage, and workflows.
 - [Cloud pricing](https://www.enconvo.com/cloud-pricing): Live Enconvo Cloud point rates across language, image, video, speech, search, and document services, plus Plus, Pro, and Max plans.
