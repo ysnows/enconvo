@@ -37,16 +37,24 @@ const BARE_DOMAINS = new Set(['enconvo.com', 'enconvo.ai'])
 // verifier is in a cookie of that host.
 const AUTH_RETURN_KEYS = ['code', 'token_hash', 'error', 'error_description']
 const STAY_PATHS = ['/api/', '/auth/', '/_next/']
+// The pages Stripe sends a buyer back to, on the address the checkout or billing portal was opened
+// from (api/subscription/checkout_sessions.ts and billing_portal.ts build them from the request's
+// origin): /pay_success and /account, in any locale. The buyer's sign-in cookie belongs to that host,
+// so a 301 to .com would show them signed out. Both pages are noindex (src/lib/page-privacy.ts).
+const LOCALES = 'zh-CN|zh-TW|ja|ko|es|de|fr|it|pt|nl|pl'
+const RETURN_PAGES = new RegExp(`^(?:/(?:${LOCALES}))?/(?:pay_success|account)/?$`)
 
 /**
  * What an open .ai page or a link minted on .ai still needs from .ai: requests that send data (a
  * redirect would drop the body, and the API routes refuse another site's origin), the API routes
  * its scripts call, the auth pages and Supabase's returns to any page (sign-in links, Google
- * sign-in and password resets carry the address they began on), and Next's page data.
+ * sign-in and password resets carry the address they began on), Stripe's returns from a checkout
+ * or the billing portal, and Next's page data.
  */
 function staysOnEnconvoAi(request: Request, url: URL): boolean {
   if (request.method !== 'GET' && request.method !== 'HEAD') return true
   if (STAY_PATHS.some((path) => url.pathname.startsWith(path))) return true
+  if (RETURN_PAGES.test(url.pathname)) return true
   return AUTH_RETURN_KEYS.some((key) => url.searchParams.has(key))
 }
 
