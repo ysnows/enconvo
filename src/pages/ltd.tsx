@@ -270,6 +270,9 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         }),
       })
       if (response.status === 401) {
+        try {
+          await supabase.auth.signOut?.({ scope: 'local' })
+        } catch {}
         await router.push(ltdLoginUrl(plan, affiliateCode))
         return
       }

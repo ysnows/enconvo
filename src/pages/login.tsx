@@ -124,11 +124,28 @@ export default function Login() {
           // also honor the portal link without waiting for another login.
           void router.replace(affiliateReturnPath(router.query))
         } else {
-          accountChosen.current = true
-          showSignedIn()
-          // Only a session the auth service still has goes to the app.
-          if (fromApp) {
-            handleOpenApp()
+          const returnUrl = safeReturnPath(
+            Array.isArray(router.query.returnUrl)
+              ? router.query.returnUrl[0]
+              : router.query.returnUrl
+          )
+          // INITIAL_SESSION does not fire SIGNED_IN: an existing valid session
+          // must also return to safe pages like /ltd, /redeem or /grokbot/connect.
+          if (
+            !fromApp &&
+            returnUrl !== '/' &&
+            !/^\/login(?:[/?#]|$)/.test(returnUrl) &&
+            !purchaseReturn(router.query)
+          ) {
+            accountChosen.current = true
+            void router.replace(returnUrl)
+          } else {
+            accountChosen.current = true
+            showSignedIn()
+            // Only a session the auth service still has goes to the app.
+            if (fromApp) {
+              handleOpenApp()
+            }
           }
         }
       } else {
@@ -156,7 +173,11 @@ export default function Login() {
               : router.query.returnUrl
           )
           // A purchase goes on to checkout from the signed-in state (useResumeCheckout).
-          if (returnUrl === '/' || purchaseReturn(router.query)) {
+          if (
+            returnUrl === '/' ||
+            /^\/login(?:[/?#]|$)/.test(returnUrl) ||
+            purchaseReturn(router.query)
+          ) {
             setLoginState('success')
             setNavigation([
               { name: 'Logout', href: '/' },
