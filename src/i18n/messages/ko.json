@@ -61,6 +61,8 @@
   "/mo ·": "/월 ·",
   "/mo · billed yearly": "/월 · 연간 결제",
   "/mo · {p0} annual": "/월 · 연간 결제 {p0}",
+  "/mo · {p0} first year": "/월 · 첫해 {p0}",
+  "First payment · then {p0}/mo or {p1}/yr": "첫 결제 할인 · 이후 {p0}/월 또는 {p1}/년",
   "/month": "/월",
   "/podcast": "/podcast",
   "/seat": "/시트",

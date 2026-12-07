@@ -61,6 +61,8 @@
   "/mo ·": "/mois ·",
   "/mo · billed yearly": "/mois · facturé à l’année",
   "/mo · {p0} annual": "/mois · {p0} par an",
+  "/mo · {p0} first year": "/mois · {p0} la première année",
+  "First payment · then {p0}/mo or {p1}/yr": "Premier paiement · puis {p0}/mois ou {p1}/an",
   "/month": "/mois",
   "/podcast": "/podcast",
   "/seat": "/poste",

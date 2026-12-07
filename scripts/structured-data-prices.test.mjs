@@ -74,8 +74,7 @@ async function structuredData() {
   const structuredData = await load('../src/data/structuredData.ts', {
     '@/i18n/locale': {
       locales: ['en'],
-      canonicalUrl: (path) =>
-        `https://www.enconvo.com${path === '/' ? '' : path}`,
+      canonicalUrl: (path) => `https://www.enconvo.com${path}`,
     },
     '@/lib/lifetime-pricing': lifetimePricing,
     '@/lib/stripe-prices': stripePrices,
@@ -217,51 +216,54 @@ test('Lifetime offers carry priceValidUntil only while a sale runs', async () =>
   }
 })
 
-test("the Cloud pricing page names each plan at its card's list price, and its catalog-free FAQ", async () => {
+test("the Cloud pricing page agrees with the homepage offers during and after a sale, and carries its catalog-free FAQ", async () => {
   const tiers = await literal('../src/pages/cloud-pricing.tsx', 'TIERS')
   const faq = await literal('../src/pages/cloud-pricing.tsx', 'BILLING_FAQ')
-  const { structuredData: data } = await structuredData()
+  const { lifetimePricing, structuredData: data } = await structuredData()
   const url = 'https://www.enconvo.com/cloud-pricing'
-  const graph = data.getCloudPricingStructuredData(
-    'en',
-    (s) => s,
-    'Title',
-    'Description',
-    faq
-  )['@graph']
-  assert.deepEqual(
-    graph.map((node) => node['@type']),
-    ['WebPage', 'SoftwareApplication', 'FAQPage']
-  )
-  assert.equal(graph[0]['@id'], `${url}#webpage`)
-  assert.equal(graph[0].name, 'Title')
-  assert.equal(graph[0].mainEntity['@id'], `${graph[1]['@id']}`)
-  const offers = graph[1].offers
-  assert.equal(offers.length, tiers.length * 2, 'a monthly and a yearly offer for every tier')
-  for (const tier of tiers) {
-    for (const [duration, card] of [
-      ['P1M', tier.monthly],
-      ['P1Y', tier.annual],
-    ]) {
-      const label = `${tier.name} ${duration}`
-      const offer = offers.find(
-        (item) =>
-          item.name === `${tier.name} (Cloud Plan)` &&
-          item.priceSpecification.billingDuration === duration
-      )
-      assert.ok(offer, `${label} has an offer`)
-      const listed = cents(card.replace(/\/yr$/, ''))
-      assert.equal(amount(offer.price), listed, label)
-      assert.equal(amount(offer.priceSpecification.price), listed, label)
-      assert.equal(offer.url, url, label)
-      assert.equal('priceValidUntil' in offer, false, label)
-    }
+  const pricingUrl = 'https://www.enconvo.com/#pricing'
+  const checkAt = async (now) => {
+    const graph = data.getCloudPricingStructuredData(
+      'en',
+      (s) => s,
+      now,
+      'Title',
+      'Description',
+      faq
+    )['@graph']
+    assert.deepEqual(
+      graph.map((node) => node['@type']),
+      ['WebPage', 'SoftwareApplication', 'FAQPage']
+    )
+    assert.equal(graph[0]['@id'], `${url}#webpage`)
+    assert.equal(graph[0].name, 'Title')
+    assert.equal(graph[0].mainEntity['@id'], `${graph[1]['@id']}`)
+    const homeCloud = (await homepageOffers(now)).offers.filter(
+      (offer) => offer.priceSpecification
+    )
+    assert.deepEqual(
+      graph[1].offers,
+      homeCloud,
+      `Cloud pricing offers match homepage offers at ${new Date(now).toISOString()}`
+    )
+    assert.equal(
+      graph[1].offers.length,
+      tiers.length * 2,
+      'a monthly and a yearly offer for every tier'
+    )
+    for (const offer of graph[1].offers) assert.equal(offer.url, pricingUrl)
+    assert.equal(faq.length, 4)
+    assert.deepEqual(
+      graph[2].mainEntity.map((item) => [item.name, item.acceptedAnswer.text]),
+      faq.map(([question, answer]) => [question, answer])
+    )
   }
-  assert.equal(faq.length, 4)
-  assert.deepEqual(
-    graph[2].mainEntity.map((item) => [item.name, item.acceptedAnswer.text]),
-    faq.map(([question, answer]) => [question, answer])
-  )
+  for (const sale of lifetimePricing.LIFETIME_SALES) {
+    await checkAt(Date.parse(sale.until) - 3_600_000)
+    await checkAt(Date.parse(sale.until) + 60_000)
+    await checkAt(Date.parse(sale.from) - 60_000)
+  }
+  await checkAt(Date.now())
   const page = await readFile(
     new URL('../src/pages/cloud-pricing.tsx', import.meta.url),
     'utf8'

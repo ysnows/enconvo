@@ -61,6 +61,8 @@
   "/mo ·": "/月 ·",
   "/mo · billed yearly": "/月 · 按年計費",
   "/mo · {p0} annual": "/月 · 年繳 {p0}",
+  "/mo · {p0} first year": "/月 · 首年 {p0}",
+  "First payment · then {p0}/mo or {p1}/yr": "首期優惠 · 之後 {p0}/月或 {p1}/年",
   "/month": "/月",
   "/podcast": "/podcast",
   "/seat": "/席位",

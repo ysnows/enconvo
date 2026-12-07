@@ -31,6 +31,19 @@ const CLOUD_PLANS: { key: string; name: string; period: 'month' | 'year' }[] = [
 // Lifetime prices and sales change at midnight in Los Angeles (lib/lifetime-pricing.ts).
 const SALE_TIME_ZONE = 'America/Los_Angeles'
 
+function saleWindow(
+  now: number
+): { now: number; lastDay: string } | undefined {
+  const sale = lifetimeSale(now)
+  if (!sale) return undefined
+  return {
+    now,
+    lastDay: new Intl.DateTimeFormat('en-CA', {
+      timeZone: SALE_TIME_ZONE,
+    }).format(Date.parse(sale.until) - 60_000),
+  }
+}
+
 const price = (cents: number) =>
   cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100)
 
@@ -105,12 +118,7 @@ function cloudPlanOffers(
  */
 function pricingOffers(pricingUrl: string, t: Translate, now: number) {
   const prices = lifetimePrices(now)
-  const sale = lifetimeSale(now)
-  const saleLastDay = sale
-    ? new Intl.DateTimeFormat('en-CA', { timeZone: SALE_TIME_ZONE }).format(
-        Date.parse(sale.until) - 60_000
-      )
-    : undefined
+  const sale = saleWindow(now)
   return [
     offer(t('Free tier'), 0, pricingUrl),
     ...(
@@ -125,13 +133,9 @@ function pricingOffers(pricingUrl: string, t: Translate, now: number) {
         saleCents(cents, now),
         pricingUrl
       ),
-      ...(saleLastDay ? { priceValidUntil: saleLastDay } : {}),
+      ...(sale ? { priceValidUntil: sale.lastDay } : {}),
     })),
-    ...cloudPlanOffers(
-      pricingUrl,
-      t,
-      saleLastDay ? { now, lastDay: saleLastDay } : undefined
-    ),
+    ...cloudPlanOffers(pricingUrl, t, sale),
   ]
 }
 
@@ -235,18 +239,20 @@ export function getDownloadStructuredData(
 }
 
 /**
- * The Cloud pricing page: the page, the app with the Cloud plans at the prices its plan cards
- * show (the page shows no sale), and the billing questions its FAQ answers whatever the live
- * catalog says, as `[question, answer]` in English.
+ * The Cloud pricing page: the page, the app with the Cloud plans at what a buyer pays at `now`
+ * (matching the homepage offers and checkout during and after a sale), and the billing questions
+ * its FAQ answers whatever the live catalog says, as `[question, answer]` in English.
  */
 export function getCloudPricingStructuredData(
   locale: Locale,
   t: Translate,
+  now: number,
   title: string,
   description: string,
   faq: readonly (readonly [string, string])[]
 ) {
   const url = canonicalUrl('/cloud-pricing', locale)
+  const pricingUrl = `${canonicalUrl('/', locale)}#pricing`
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -260,7 +266,11 @@ export function getCloudPricingStructuredData(
         mainEntity: { '@id': `${canonicalUrl('/', locale)}#application` },
         inLanguage: locale,
       },
-      softwareApplication(locale, t, cloudPlanOffers(url, t)),
+      softwareApplication(
+        locale,
+        t,
+        cloudPlanOffers(pricingUrl, t, saleWindow(now))
+      ),
       {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,

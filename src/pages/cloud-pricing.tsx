@@ -1,9 +1,11 @@
 import { I18nText } from '@/i18n/I18nText'
-import { i18nStaticProps } from '@/i18n/server'
+import { withI18nProps } from '@/i18n/server'
 import { localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import { canonicalUrl } from '@/i18n/locale'
 import { getCloudPricingStructuredData, jsonLd } from '@/data/structuredData'
+import { SITE_BUILT_AT, saleLastDay } from '@/components/Sale'
+import { lifetimeSale, saleCents, usd } from '@/lib/lifetime-pricing'
 import Head from 'next/head'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -653,6 +655,8 @@ const TIERS: Array<{
   name: string
   monthly: string
   annual: string
+  monthlyCents: number
+  annualCents: number
   points: string
   boost: { multiplier: number; cap: string } | null
   soon?: boolean
@@ -663,6 +667,8 @@ const TIERS: Array<{
     name: 'Plus',
     monthly: '$10',
     annual: '$96',
+    monthlyCents: 1000,
+    annualCents: 9600,
     points: '500K points / month',
     boost: null,
   },
@@ -671,6 +677,8 @@ const TIERS: Array<{
     name: 'Pro',
     monthly: '$50',
     annual: '$480',
+    monthlyCents: 5000,
+    annualCents: 48000,
     points: '2.5M points / month',
     boost: { multiplier: 0.5, cap: 'up to 5M points' },
     highlight: true,
@@ -680,6 +688,8 @@ const TIERS: Array<{
     name: 'Max',
     monthly: '$100',
     annual: '$960',
+    monthlyCents: 10000,
+    annualCents: 96000,
     points: '5M points / month',
     boost: { multiplier: 0.25, cap: 'up to 20M points' },
   },
@@ -707,8 +717,17 @@ const BILLING_FAQ = [
   ],
 ] as const
 
-export default function CloudPricingPage() {
+export default function CloudPricingPage({
+  renderedAt = SITE_BUILT_AT,
+}: {
+  renderedAt?: number
+}) {
   const { t, locale } = useI18n()
+  const [saleNow, setSaleNow] = useState(renderedAt)
+  useEffect(() => {
+    setSaleNow(Date.now())
+  }, [])
+  const sale = lifetimeSale(saleNow)
   const title = t('Cloud Pricing: Models & Point Rates | Enconvo')
   const description = t(
     'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.'
@@ -798,6 +817,7 @@ export default function CloudPricingPage() {
               getCloudPricingStructuredData(
                 locale,
                 t,
+                renderedAt,
                 title,
                 description,
                 BILLING_FAQ
@@ -949,9 +969,17 @@ export default function CloudPricingPage() {
         <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-2xl font-semibold text-content sm:text-3xl">
-                {t('Enconvo Cloud subscription plans')}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-2xl font-semibold text-content sm:text-3xl">
+                  {t('Enconvo Cloud subscription plans')}
+                </h2>
+                {sale && (
+                  <span className="rounded border border-signal-yellow/35 bg-signal-yellow/10 px-2 py-0.5 text-[11px] font-semibold text-signal-yellow">
+                    {t(sale.badge, { p0: sale.percentOff })} ·{' '}
+                    {t('Ends {p0}', { p0: saleLastDay(sale, locale) })}
+                  </span>
+                )}
+              </div>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
                   'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and reduced rates on boost models: DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
@@ -1010,17 +1038,45 @@ export default function CloudPricingPage() {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold tabular-nums text-content">
-                      {tier.monthly}
-                    </span>
-                    <span className="text-xs text-content-ash">
-                      <I18nText
-                        source={'/mo · {p0} annual'}
-                        values={{ p0: tier.annual }}
-                      />
-                    </span>
-                  </div>
+                  {sale ? (
+                    <>
+                      <div className="mt-3 flex flex-wrap items-baseline gap-2">
+                        <s className="text-sm tabular-nums text-content-ash">
+                          <span className="sr-only">{t('Original price ')}</span>
+                          {tier.monthly}
+                        </s>
+                        <span className="text-3xl font-semibold tabular-nums text-content">
+                          {usd(saleCents(tier.monthlyCents, saleNow))}
+                        </span>
+                        <span className="text-xs text-content-ash">
+                          <I18nText
+                            source={'/mo · {p0} first year'}
+                            values={{
+                              p0: usd(saleCents(tier.annualCents, saleNow)),
+                            }}
+                          />
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-signal-yellow">
+                        {t('First payment · then {p0}/mo or {p1}/yr', {
+                          p0: tier.monthly,
+                          p1: tier.annual,
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="mt-3 flex items-baseline gap-2">
+                      <span className="text-3xl font-semibold tabular-nums text-content">
+                        {tier.monthly}
+                      </span>
+                      <span className="text-xs text-content-ash">
+                        <I18nText
+                          source={'/mo · {p0} annual'}
+                          values={{ p0: tier.annual }}
+                        />
+                      </span>
+                    </div>
+                  )}
                   <div className="mt-3 text-sm text-content">{t(tier.points)}</div>
                   {tier.boost ? (
                     <div className="mt-3 inline-flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
@@ -1542,4 +1598,11 @@ export default function CloudPricingPage() {
   )
 }
 
-export const getStaticProps = i18nStaticProps('/cloud-pricing')
+// Regenerated hourly so any running sale in the cards and JSON-LD ends on schedule.
+export const getStaticProps = withI18nProps(
+  async () => ({
+    props: { renderedAt: Date.now() },
+    revalidate: 3600,
+  }),
+  '/cloud-pricing'
+)

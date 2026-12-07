@@ -61,6 +61,8 @@
   "/mo ·": "/mies. ·",
   "/mo · billed yearly": "/mies. · rozliczane rocznie",
   "/mo · {p0} annual": "/mies. · {p0} rocznie",
+  "/mo · {p0} first year": "/mies. · {p0} w pierwszym roku",
+  "First payment · then {p0}/mo or {p1}/yr": "Pierwsza płatność · potem {p0}/mies. lub {p1}/rok",
   "/month": "/mies.",
   "/podcast": "/podcast",
   "/seat": "/stanowisko",

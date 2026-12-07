@@ -61,6 +61,8 @@
   "/mo ·": "/mnd ·",
   "/mo · billed yearly": "/maand · jaarlijks gefactureerd",
   "/mo · {p0} annual": "/mnd · {p0} per jaar",
+  "/mo · {p0} first year": "/mnd · {p0} eerste jaar",
+  "First payment · then {p0}/mo or {p1}/yr": "Eerste betaling · daarna {p0}/mnd of {p1}/jaar",
   "/month": "/maand",
   "/podcast": "/podcast",
   "/seat": "/gebruiker",
