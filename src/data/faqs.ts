@@ -49,7 +49,7 @@ export const faqs = [
     {
       question: 'How does Enconvo handle privacy and where does my data go?',
       answer:
-        'Your chats, knowledge bases, settings, and API keys stay stored locally on your device unless you enable Sync or call an online service. Enconvo does not sell your data or train AI models on it. Own-key requests go directly from your device to your chosen provider. Enconvo Cloud does not store prompts or responses in its databases; full details are in the Privacy Policy.',
+        'Desktop chats, knowledge bases, settings, and API keys stay on your computer unless you enable Sync or call an online service. Chats in the iPhone and Android apps themselves sync through Enconvo’s servers, encrypted at rest, and the iPhone app’s connection to your computer is end-to-end encrypted. Own-key requests go directly to your chosen provider. Enconvo Cloud does not store prompts or responses in its databases, and Enconvo does not sell your data or train AI models on it.',
     },
     {
       question: 'Is Enconvo an Electron app?',

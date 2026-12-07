@@ -115,7 +115,7 @@ Enconvo supports 20+ AI providers for chat, image and video generation, speech, 
 Yes, Enconvo works offline when you choose local models and on-device speech recognition. You can run local LLMs through Ollama or LM Studio, or MLX on Apple Silicon Macs, keeping inference on your computer. Features that rely on online services, such as cloud models, web search, or remote MCP servers, still require an internet connection.
 
 ### How does Enconvo handle privacy and where does my data go?
-Your chats, knowledge bases, settings, and API keys stay stored locally on your device unless you enable Sync or call an online service. Enconvo does not sell your data or train AI models on it. Own-key requests go directly from your device to your chosen provider. Enconvo Cloud does not store prompts or responses in its databases; full details are in the Privacy Policy.
+Desktop chats, knowledge bases, settings, and API keys stay on your computer unless you enable Sync or call an online service. Chats in the iPhone and Android apps themselves sync through Enconvo’s servers, encrypted at rest, and the iPhone app’s connection to your computer is end-to-end encrypted. Own-key requests go directly to your chosen provider. Enconvo Cloud does not store prompts or responses in its databases, and Enconvo does not sell your data or train AI models on it.
 
 ### Is Enconvo an Electron app?
 No, Enconvo is not built on Electron. On Mac, it is a native macOS app written with Swift, SwiftUI, and AppKit for low memory overhead and tight integration with macOS accessibility, audio, and window controls. On Windows and Linux open beta, native shells (WinUI 3 on Windows and GTK on Linux) host the same extension runtime without bundling Electron.
