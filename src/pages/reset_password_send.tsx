@@ -50,7 +50,7 @@ export default function ResetPasswordStepOne() {
   async function signUp() {
     // check if email is valid
     if (!email || !email.includes('@')) {
-      setError('Please enter a valid email')
+      setError(t('Please enter a valid email'))
       return
     }
 

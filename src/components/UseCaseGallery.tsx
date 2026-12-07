@@ -137,7 +137,7 @@ export function UseCaseGallery({
           : ''}
         {filtered.length}{' '}
         {filtered.length === 1 ? t('walkthrough') : t('walkthroughs')}
-        {category !== ALL_USE_CASES ? t(' in {p0}', { p0: category }) : ''}
+        {category !== ALL_USE_CASES ? t(' in {p0}', { p0: t(category) }) : ''}
         {query.trim() ? t(' matching “{p0}”', { p0: query.trim() }) : ''}
       </p>
 

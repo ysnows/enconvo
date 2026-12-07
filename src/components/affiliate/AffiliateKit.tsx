@@ -124,7 +124,7 @@ export function AffiliateKit({ code }: { code: string }) {
               <a
                 href={localizePath(image.src, locale)}
                 download={image.file}
-                aria-label={t('Download {p0}', { p0: image.name })}
+                aria-label={t('Download {p0}', { p0: t(image.name) })}
                 className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-hairline bg-surface-elevated text-content transition-colors hover:border-hairline-strong hover:bg-white/[0.06]"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />

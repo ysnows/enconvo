@@ -86,10 +86,6 @@ function prefersReducedMotion() {
   )
 }
 
-function plural(count: number, one: string, many = `${one}s`) {
-  return `${count} ${count === 1 ? one : many}`
-}
-
 function entriesFor(data: ChangelogData, channel: Channel, query: string) {
   if (channel === 'stable') {
     return data.stable
@@ -282,8 +278,12 @@ function ReleaseEntry({
               </button>
               <span className="tabular-nums text-content-ash">
                 {entry.count
-                  ? plural(entry.count, 'change')
-                  : plural(entry.highlightCount, 'highlight')}
+                  ? entry.count === 1
+                    ? t('{p0} change', { p0: entry.count })
+                    : t('{p0} changes', { p0: entry.count })
+                  : entry.highlightCount === 1
+                  ? t('{p0} highlight', { p0: entry.highlightCount })
+                  : t('{p0} highlights', { p0: entry.highlightCount })}
               </span>
               {entry.groupId && (
                 <button
@@ -1266,10 +1266,15 @@ export default function ChangelogPage({
               (shown.length ? (
                 <p className="mt-9 text-[14px] text-content-muted">
                   <b className="font-semibold text-content">
-                    {t(plural(matchCount, 'match', 'matches'))}
+                    {matchCount === 1
+                      ? t('{p0} match', { p0: matchCount })
+                      : t('{p0} matches', { p0: matchCount })}
                   </b>{' '}
                   {t('in ')}
-                  {t(plural(shown.length, 'release'))} {t(' for “')}
+                  {shown.length === 1
+                    ? t('{p0} release', { p0: shown.length })
+                    : t('{p0} releases', { p0: shown.length })}{' '}
+                  {t(' for “')}
                   {query}” ·{' '}
                   <button
                     type="button"
