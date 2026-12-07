@@ -25,7 +25,7 @@ async function page() {
     '@/components/landing-styles': { metaLabel: '', primaryButton: '', secondaryButton: '' },
     '@/lib/supabase': { supabase: {} },
     '@/lib/analytics': { trackEvent: () => {} },
-    '@/lib/redeem-code': { LICENSES: { standard: { name: 'Standard', devices: '1 Mac', updates: '1 year of free updates' }, teams: { name: 'Teams', devices: '1 per Seat', updates: 'Lifetime free updates' } } },
+    '@/lib/redeem-code': { LICENSES: { standard: { name: 'Standard', devices: '2 computers', updates: '1 year of free updates' }, teams: { name: 'Teams', devices: '1 per Seat', updates: 'Lifetime free updates' } } },
     '@/lib/trial-code': { normalizeTrialCode: value => value, formatTrialCode: value => value },
   }
   const module = { exports: {} }
@@ -59,10 +59,12 @@ test('a Teams License code page shows its Seats and the Team admin terms', async
   // The test I18nText fills text only, so the Seat count shows in the What you get list.
   assert.match(teams, /the Team admin of .* lifetime Seats/)
   assert.match(teams, /Seats<\/dt><dd[^>]*>50</)
+  assert.match(teams, /Computers<\/dt><dd[^>]*>1 per Seat</)
   assert.match(teams, /2,500,000/)
   assert.match(teams, /Accounts that already manage a team or hold a Seat on one/)
   assert.doesNotMatch(teams, /already have this license or a higher one|Stripe asks|trial points expire/)
   const standard = renderToStaticMarkup(React.createElement(Page, { ...props, tier: 'standard', seats: 0, points: 50000 }))
+  assert.match(standard, /Computers<\/dt><dd[^>]*>2 computers</)
   assert.doesNotMatch(standard, /Team admin|Seats/)
 })
 

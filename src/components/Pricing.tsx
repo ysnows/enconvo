@@ -200,7 +200,7 @@ const PLAN_COLUMNS: PlanColumn[] = [
   {
     name: 'Standard',
     group: 'You bring the AI',
-    best: 'One computer, your own API keys.',
+    best: 'Two computers, your own API keys.',
   },
   {
     name: 'Premium',
@@ -311,7 +311,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
     hint: 'Signed in at the same time',
     cells: [
       amount('1'),
-      amount('1'),
+      amount('2'),
       amount('3'),
       amount('1', 'per seat'),
       amount('5'),
@@ -1219,9 +1219,7 @@ function licenseRows(
           desc: 'Each person signs in with their own account. More seats any time at {p0} each.',
           descValues: { p0: seatPrice },
         }
-      : tier === 'Premium'
-      ? { text: '{p0} devices', strong: '3' }
-      : { text: '{p0} device', strong: '1' },
+      : { text: '{p0} devices', strong: tier === 'Premium' ? '3' : '2' },
   ]
 }
 

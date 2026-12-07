@@ -1288,8 +1288,8 @@ test('Buyers returning with a selected plan can continue straight to checkout fo
 
 test('Multi-Mac plans show the per-Mac price of the amount the buyer will actually pay', () => {
   const expected = {
-    kenmoo: { premium: '$19.80', teams: '$16.68' },
-    'another-partner': { premium: '$33.00', teams: '$27.80' },
+    kenmoo: { standard: '$14.70', premium: '$19.80', teams: '$16.68' },
+    'another-partner': { standard: '$24.50', premium: '$33.00', teams: '$27.80' },
   }
   for (const [via, perMac] of Object.entries(expected)) {
     const articles = nodesIn(pageFor({ query: { via } }).tree).filter(
@@ -1354,7 +1354,7 @@ test('Only the KenMoo offer shows the claimable ticket, and claiming it never ga
 
 test('The Mac-count finder matches each answer to the right plan at the price the buyer will pay', () => {
   const fits = {
-    standard: ['$29.40 once.', 'You save $19.60.'],
+    standard: ['$29.40 once ($14.70 per computer).', 'You save $19.60.'],
     premium: ['$59.40 once ($19.80 per computer).', 'You save $39.60.'],
     teams: ['$83.40 once ($16.68 per computer).', 'You save $55.60.'],
   }

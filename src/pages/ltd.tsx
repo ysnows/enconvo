@@ -88,10 +88,10 @@ const unlocks = [
 const finderOptions: { plan: LtdPlanKey; label: string; hint?: string }[] = [
   {
     plan: 'standard',
-    label: '1 computer',
+    label: '1–2 computers',
     hint: 'Want lifetime updates too? Premium includes them.',
   },
-  { plan: 'premium', label: '2–3 computers' },
+  { plan: 'premium', label: '3 computers' },
   {
     plan: 'teams',
     label: 'Team of 5',

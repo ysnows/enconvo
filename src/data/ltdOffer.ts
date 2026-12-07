@@ -22,9 +22,9 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'standard',
     name: 'Standard',
-    description: 'Full desktop features on 1 computer with 1 year of updates.',
-    devices: '1 device',
-    deviceCount: 1,
+    description: 'Full desktop features on 2 computers with 1 year of updates.',
+    devices: '2 devices',
+    deviceCount: 2,
     updates: '1 year of free updates',
     bonusPoints: '50,000 Cloud points',
   },
