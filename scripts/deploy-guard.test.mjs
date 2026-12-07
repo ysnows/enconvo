@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -78,18 +84,28 @@ function repo(origin) {
         GIT_TERMINAL_PROMPT: '0',
       },
     })
-  return { dir, run, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
+  return {
+    dir,
+    run,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  }
 }
 
-test("a refused origin is named by its host only, never its address or credentials", () => {
+test('a refused origin is named by its host only, never its address or credentials', () => {
   const { run, cleanup } = repo(
     'https://deployer:s3cret-token@gitlab.example.com/ysnows/enconvo.git'
   )
   try {
     const result = run()
     assert.equal(result.status, 1)
-    assert.match(result.stderr, /on gitlab\.example\.com\) isn't github\.com\/ysnows\/enconvo/)
-    assert.doesNotMatch(result.stderr + result.stdout, /s3cret|deployer|\.git\b/)
+    assert.match(
+      result.stderr,
+      /on gitlab\.example\.com\) isn't github\.com\/ysnows\/enconvo/
+    )
+    assert.doesNotMatch(
+      result.stderr + result.stdout,
+      /s3cret|deployer|\.git\b/
+    )
   } finally {
     cleanup()
   }
@@ -111,7 +127,10 @@ test('after the build, an edited or new file still refuses; a regenerated messag
     assert.match(result.stderr, /new-page\.tsx/)
 
     rmSync(path.join(dir, 'new-page.tsx'))
-    writeFileSync(path.join(dir, 'src', 'i18n', 'message-map.json'), '{"a":1}\n')
+    writeFileSync(
+      path.join(dir, 'src', 'i18n', 'message-map.json'),
+      '{"a":1}\n'
+    )
     result = run('--after-build')
     // Past the tree check, it goes on to fetch main, which this test's git refuses.
     assert.equal(result.status, 1)

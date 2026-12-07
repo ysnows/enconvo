@@ -44,7 +44,8 @@ export function isProductionRemote(remote) {
   }
   if (url.hostname.toLowerCase() !== 'github.com' || url.search || url.hash)
     return false
-  if (url.protocol === 'https:') return url.port === '' && repoPath.test(url.pathname)
+  if (url.protocol === 'https:')
+    return url.port === '' && repoPath.test(url.pathname)
   if (url.protocol === 'ssh:')
     return (
       url.username === 'git' &&
@@ -105,7 +106,9 @@ function check() {
     return {
       code: REFUSED,
       why:
-        `origin (on ${remoteHost(remote.out)}) isn't github.com/ysnows/enconvo. ` +
+        `origin (on ${remoteHost(
+          remote.out
+        )}) isn't github.com/ysnows/enconvo. ` +
         'Deploy from a clone of that repository, with origin set to its HTTPS or SSH address.',
     }
   }
@@ -132,7 +135,9 @@ function check() {
             'change'
           )} that main on GitHub doesn't have ` +
           `(edited, staged or untracked files)${
-            afterBuild ? ', made after the first check, so the build may hold them' : ''
+            afterBuild
+              ? ', made after the first check, so the build may hold them'
+              : ''
           }:\n${shown.join('\n')}\n` +
           'Commit and push them, or remove them, and run again.',
       }
@@ -166,7 +171,7 @@ function check() {
         ? `This run is for ${short(head)}, but main has moved on to ${short(
             tip
           )} (${plural(behind, 'commit')} newer). ` +
-          'A later run deploys the tip; this one stops so it can\'t roll the site back.'
+          "A later run deploys the tip; this one stops so it can't roll the site back."
         : `HEAD (${short(head)}) is ${plural(
             behind,
             'commit'
@@ -199,55 +204,61 @@ function check() {
 const what = afterBuild
   ? 'after the build, still a clean tree at the tip of origin/main'
   : 'clean tree at the tip of origin/main'
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+)
+  main()
 
 function main() {
-let result
-try {
-  result = check()
-} catch (error) {
-  result = {
-    code: REFUSED,
-    why: `The guard couldn't read the clone: ${error.message}`,
+  let result
+  try {
+    result = check()
+  } catch (error) {
+    result = {
+      code: REFUSED,
+      why: `The guard couldn't read the clone: ${error.message}`,
+    }
   }
-}
 
-if (!result) {
-  console.log(`deploy-guard: ok, ${what} (${short(git('rev-parse', 'HEAD'))}).`)
-  process.exit(OK)
-}
+  if (!result) {
+    console.log(
+      `deploy-guard: ok, ${what} (${short(git('rev-parse', 'HEAD'))}).`
+    )
+    process.exit(OK)
+  }
 
-if (override) {
-  const bar = '!'.repeat(78)
+  if (override) {
+    const bar = '!'.repeat(78)
+    console.error(
+      [
+        bar,
+        '!! DEPLOY GUARD OVERRIDDEN (DEPLOY_GUARD_OVERRIDE is set)',
+        `!! Reason given: ${override}`,
+        '!! This deploy goes ahead although the guard would refuse it:',
+        ...result.why.split('\n').map((line) => `!!   ${line}`),
+        '!! The site will run this folder, not main on GitHub. Deploy main again once the emergency is over.',
+        bar,
+      ].join('\n')
+    )
+    if (inActions)
+      console.log(`::warning title=Deploy guard overridden::${override}`)
+    process.exit(OK)
+  }
+
+  const skipped = inActions && result.code === SUPERSEDED
   console.error(
-    [
-      bar,
-      '!! DEPLOY GUARD OVERRIDDEN (DEPLOY_GUARD_OVERRIDE is set)',
-      `!! Reason given: ${override}`,
-      '!! This deploy goes ahead although the guard would refuse it:',
-      ...result.why.split('\n').map((line) => `!!   ${line}`),
-      '!! The site will run this folder, not main on GitHub. Deploy main again once the emergency is over.',
-      bar,
-    ].join('\n')
+    `deploy-guard: ${skipped ? 'skipped' : 'refused'}.\n${result.why}`
   )
-  if (inActions)
-    console.log(`::warning title=Deploy guard overridden::${override}`)
-  process.exit(OK)
-}
-
-const skipped = inActions && result.code === SUPERSEDED
-console.error(
-  `deploy-guard: ${skipped ? 'skipped' : 'refused'}.\n${result.why}`
-)
-if (inActions) {
-  const level = skipped ? 'notice' : 'error'
-  const title = skipped ? 'Deploy skipped' : 'Deploy refused'
-  // A workflow command's message keeps its line breaks escaped.
-  const message = result.why
-    .replace(/%/g, '%25')
-    .replace(/\r/g, '%0D')
-    .replace(/\n/g, '%0A')
-  console.log(`::${level} title=${title}::${message}`)
-}
-process.exit(result.code)
+  if (inActions) {
+    const level = skipped ? 'notice' : 'error'
+    const title = skipped ? 'Deploy skipped' : 'Deploy refused'
+    // A workflow command's message keeps its line breaks escaped.
+    const message = result.why
+      .replace(/%/g, '%25')
+      .replace(/\r/g, '%0D')
+      .replace(/\n/g, '%0A')
+    console.log(`::${level} title=${title}::${message}`)
+  }
+  process.exit(result.code)
 }

@@ -91,7 +91,8 @@ function pricingOffers(pricingUrl: string, t: Translate, now: number) {
         referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode },
       })
       const plan = `${t(name)} (${t('Cloud Plan')})`
-      if (!saleLastDay) return { ...offer(plan, cents), priceSpecification: spec(cents) }
+      if (!saleLastDay)
+        return { ...offer(plan, cents), priceSpecification: spec(cents) }
       // A sale comes off the first month or year only (the Cloud card's "First month, then …"):
       // the offer is that first payment, and the regular price takes over one period later.
       const firstCents = saleCents(cents, now)

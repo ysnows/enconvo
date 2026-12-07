@@ -120,7 +120,9 @@ async function checkCloudOffers(now) {
           item.name === `${tier.name} (Cloud Plan)` &&
           specs(item)[0].billingDuration === duration
       )
-      const label = `${tier.name} ${duration}${sale ? ` during ${sale.coupon}` : ''}`
+      const label = `${tier.name} ${duration}${
+        sale ? ` during ${sale.coupon}` : ''
+      }`
       assert.ok(offer, `${label} has an offer`)
       const { first, renewal } = cardPrices(card, sale)
       assert.equal(offer.priceCurrency, 'USD')
@@ -164,7 +166,9 @@ test('Cloud plan offers in the homepage JSON-LD match the pricing cards, with an
   let sawSale = false
   let sawNoSale = false
   for (const sale of lifetimePricing.LIFETIME_SALES) {
-    sawSale ||= Boolean(await checkCloudOffers(Date.parse(sale.until) - 3_600_000))
+    sawSale ||= Boolean(
+      await checkCloudOffers(Date.parse(sale.until) - 3_600_000)
+    )
     sawNoSale ||= !(await checkCloudOffers(Date.parse(sale.until) + 60_000))
     sawNoSale ||= !(await checkCloudOffers(Date.parse(sale.from) - 60_000))
   }

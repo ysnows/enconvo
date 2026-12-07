@@ -80,7 +80,11 @@ export interface ArchiveFiles {
 const ARCHIVE_DIR = path.join(process.cwd(), 'public', 'changelog-data')
 const ARCHIVE_URL = '/changelog-data'
 const ARCHIVE_NAME = /^(stable|betas)-[0-9a-f]{12}\.json$/
-const ARCHIVE_INDEX = path.join(process.cwd(), 'public', 'changelog-archive.json')
+const ARCHIVE_INDEX = path.join(
+  process.cwd(),
+  'public',
+  'changelog-archive.json'
+)
 
 async function writeArchive(name: string, entries: Entry[]) {
   const body = JSON.stringify(entries)

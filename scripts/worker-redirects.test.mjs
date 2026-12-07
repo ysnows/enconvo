@@ -76,7 +76,9 @@ test('an ordinary .ai page answers one 301 to www.enconvo.com, path and query ke
 test("Supabase's returns, API calls, page data and posts stay on .ai", async () => {
   await assertServed('https://www.enconvo.ai/auth/callback?code=abc')
   await assertServed('https://www.enconvo.ai/de/ltd?code=abc')
-  await assertServed('https://www.enconvo.ai/reset_password?token_hash=t&type=recovery')
+  await assertServed(
+    'https://www.enconvo.ai/reset_password?token_hash=t&type=recovery'
+  )
   await assertServed('https://www.enconvo.ai/login?error=access_denied')
   await assertServed('https://www.enconvo.ai/api/tutorials')
   await assertServed('https://www.enconvo.ai/_next/data/build/en/index.json')
@@ -86,7 +88,10 @@ test("Supabase's returns, API calls, page data and posts stay on .ai", async () 
 test('http and the bare .com answer 308 to https://www.enconvo.com', async () => {
   let response = await get('https://enconvo.com/download?x=1')
   assert.equal(response.status, 308)
-  assert.equal(response.headers.get('Location'), 'https://www.enconvo.com/download?x=1')
+  assert.equal(
+    response.headers.get('Location'),
+    'https://www.enconvo.com/download?x=1'
+  )
   response = await get('http://www.enconvo.com/ltd')
   assert.equal(response.status, 308)
   assert.equal(response.headers.get('Location'), 'https://www.enconvo.com/ltd')
