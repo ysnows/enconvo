@@ -288,38 +288,73 @@ test('/api/csp-report logs one compact line per report, without visitor data', a
   assert.match(logLine(violation(999), minute + 60_000), /dropped=140$/)
 })
 
-test('the Cloudflare Web Analytics beacon loads only with a token, and not on unlisted pages', async () => {
+test('the Cloudflare Web Analytics beacon loads only with a token, and only on the public pages', async () => {
   const privacy = await loadTs('../src/lib/page-privacy.ts')
   const load = async (token) => {
     if (token === undefined)
       delete process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN
     else process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN = token
-    return loadTs('../src/lib/web-analytics.ts', {
-      '@/lib/page-privacy': privacy,
-    })
+    return loadTs('../src/lib/web-analytics.ts')
   }
   const off = await load(undefined)
   assert.equal(off.cfWebAnalyticsEnabled, false)
   assert.equal(off.cfBeaconSettings('/'), null)
 
   const on = await load('test-token')
-  assert.equal(on.cfBeaconSettings('/'), '{"token":"test-token","spa":false}')
-  assert.equal(
-    on.cfBeaconSettings('/pricing'),
-    '{"token":"test-token","spa":false}'
-  )
+  const settings = '{"token":"test-token","spa":false}'
   for (const route of [
+    '/',
+    '/download',
+    '/ltd',
+    '/cloud-pricing',
+    '/changelog',
+    '/changelog/[slug]',
+    '/affiliate',
+    '/privacy',
+  ]) {
+    assert.equal(on.cfBeaconSettings(route), settings, route)
+  }
+  // Direct loads of pages whose address carries an id, a code or an account's data, pages search
+  // engines skip, error pages, and anything not on the list.
+  for (const route of [
+    '/affiliate/payouts/[id]',
+    '/affiliate/statements/[year]',
+    '/affiliate/dashboard',
+    '/grokbot/connect',
     '/account',
     '/login',
+    '/pay_success',
+    '/cloud-points',
+    '/auth/callback',
     '/share/[id]',
     '/redeem/[code]',
     '/i/[code]',
+    '/go/[code]/[[...sub]]',
+    '/mcp/install',
     '/unsubscribe',
     '/device',
     '/components/button',
+    '/404',
+    '/_error',
+    '/pricing',
+    '',
     undefined,
   ]) {
-    assert.equal(on.cfBeaconSettings(route), null, route)
+    assert.equal(on.cfBeaconSettings(route), null, String(route))
+  }
+  // Every listed route is a real page, and none is one search engines skip.
+  for (const route of on.CF_BEACON_ROUTES) {
+    const file = route === '/' ? '/index' : route
+    const exists = await Promise.any(
+      [`${file}.tsx`, `${file}/index.tsx`].map((name) =>
+        readFile(new URL(`../src/pages${name}`, import.meta.url))
+      )
+    ).then(
+      () => true,
+      () => false
+    )
+    assert.ok(exists, `${route} has no page`)
+    assert.equal(privacy.isUnlistedRoute(route), false, route)
   }
   // Quotes or markup in the token can't break out of the attribute.
   assert.equal(
