@@ -1222,8 +1222,13 @@ export default function ChangelogPage({
                     }
                   }}
                   onFocus={() => {
-                    loadStable()
-                    loadBetas()
+                    // Start the archive a search in this channel will read.
+                    if (channel !== 'beta') {
+                      loadStable()
+                    }
+                    if (channel !== 'stable') {
+                      loadBetas()
+                    }
                   }}
                   placeholder={t('Search releases')}
                   aria-label={t('Search releases')}
