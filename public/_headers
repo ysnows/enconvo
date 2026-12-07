@@ -21,6 +21,10 @@
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The changelog's archive files are named by their content too (src/lib/changelog/source.ts).
+/changelog-data/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /og/*
   Cache-Control: public, max-age=86400
 
