@@ -178,7 +178,7 @@ function FormulaSummary({
       return (
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="bg-signal-green/12 rounded-md px-2 py-0.5 text-[12px] font-medium text-signal-green">
+            <span className="rounded-md bg-signal-green/15 px-2 py-0.5 text-[12px] font-medium text-signal-green">
               {t('Free')}
             </span>
             <span
@@ -197,7 +197,7 @@ function FormulaSummary({
     }
     return (
       <div className="flex items-center gap-2">
-        <span className="bg-signal-green/12 rounded-md px-2 py-0.5 text-[12px] font-medium text-signal-green">
+        <span className="rounded-md bg-signal-green/15 px-2 py-0.5 text-[12px] font-medium text-signal-green">
           {t('Free')}
         </span>
         <span className="text-[11px] text-content-ash">
@@ -230,7 +230,7 @@ function FormulaSummary({
             {(TOKEN_LABELS[key as TokenUsageKey] || key).toLowerCase()}
           </span>
           {discount != null && discount < 1 && (
-            <span className="bg-signal-blue/12 rounded px-1.5 py-px text-[10px] font-medium text-signal-blue">
+            <span className="rounded bg-signal-blue/15 px-1.5 py-px text-[10px] font-medium text-signal-blue">
               {percentOff(discount, t)}
             </span>
           )}

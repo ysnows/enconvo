@@ -1082,41 +1082,45 @@ const FREE_LIMITS: { label: string; value: string }[] = [
 
 // Each paid plan's free Enconvo Cloud Fast dictation time, as the Worker's
 // CLOUD_FAST_TIERS has it (envonvo.api.workers src/util/cloud_fast_quota.ts).
+// Teams' daily and monthly allowances scale per Seat the account holds.
 const CLOUD_FAST_TIME: Record<
   LicenseTier | CloudTierName,
-  { day: string; month: string }
+  { day: string; month: string; perSeat?: boolean }
 > = {
   Standard: {
-    day: '45 min',
-    month: '15 h a month. On-device models are free and never counted.',
+    day: '90 min',
+    month: '30 h a month. On-device models are free and never counted.',
   },
   Premium: {
-    day: '90 min',
-    month: '25 h a month. On-device models are free and never counted.',
+    day: '3 h',
+    month: '50 h a month. On-device models are free and never counted.',
   },
   Teams: {
-    day: '90 min',
+    day: '3 h',
+    perSeat: true,
     month:
-      '25 h a month per seat. On-device models are free and never counted.',
+      '50 h a month per seat. On-device models are free and never counted.',
   },
   Plus: {
-    day: '90 min',
-    month: '25 h a month. On-device models are free and never counted.',
+    day: '3 h',
+    month: '50 h a month. On-device models are free and never counted.',
   },
   Pro: {
-    day: '4 h',
-    month: '40 h a month. On-device models are free and never counted.',
-  },
-  Max: {
     day: '8 h',
     month: '80 h a month. On-device models are free and never counted.',
+  },
+  Max: {
+    day: '16 h',
+    month: '160 h a month. On-device models are free and never counted.',
   },
 }
 
 function cloudFastRow(tier: LicenseTier | CloudTierName): CardRow {
   const time = CLOUD_FAST_TIME[tier]
   return {
-    text: '{p0} free Cloud Fast dictation a day',
+    text: time.perSeat
+      ? '{p0} free Cloud Fast dictation a day per seat'
+      : '{p0} free Cloud Fast dictation a day',
     strong: time.day,
     desc: time.month,
   }

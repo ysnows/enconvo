@@ -61,15 +61,15 @@ Enconvo has two stackable dimensions: "You bring the AI" (Free or one-time Lifet
 
 ### Lifetime Licenses (one-time payment, never renews)
 All Lifetime Licenses remove Free caps (unlimited meetings, captions, Live Talk, knowledge bases, workflows, scheduled tasks, and IM bots), include Sync, and carry a 30-day money-back guarantee. Regular scheduled list prices (USD, before tax or promotions):
-- Standard ($59 one-time): 1 device, 1 year of free updates, 50 MB Sync storage, 50,000 bonus Cloud points, 45 min/day (15 h/month) free Cloud Fast dictation.
-- Premium ($119 one-time): 3 devices, lifetime free updates, 100 MB Sync storage, 150,000 bonus Cloud points, 90 min/day (25 h/month) free Cloud Fast dictation.
-- Teams ($159 one-time for 5 seats; +$25 per additional seat, up to 500 seats online): 1 computer per seat on individual accounts, lifetime free updates, 100 MB Sync storage, 50,000 bonus Cloud points per seat to share, 90 min/day (25 h/month per seat) free Cloud Fast dictation.
+- Standard ($59 one-time): 1 device, 1 year of free updates, 50 MB Sync storage, 50,000 bonus Cloud points, 90 min/day (30 h/month) free Cloud Fast dictation.
+- Premium ($119 one-time): 3 devices, lifetime free updates, 100 MB Sync storage, 150,000 bonus Cloud points, 3 h/day (50 h/month) free Cloud Fast dictation.
+- Teams ($159 one-time for 5 seats; +$25 per additional seat, up to 500 seats online): 1 computer per seat on individual accounts, lifetime free updates, 100 MB Sync storage, 50,000 bonus Cloud points per seat to share, 3 h/day (50 h/month) per seat free Cloud Fast dictation.
 
 ### Enconvo Cloud Plans (monthly or annual subscription)
 All Cloud plans unlock every desktop feature while subscribed, include 5 devices, 100 MB Sync storage, updates, and priority support, and renew automatically until canceled under Manage billing. Regular prices (USD, before tax or promotions):
-- Plus: $10/month or $96/year ($8/month), with 500,000 Cloud points/month, standard model rates, and 90 min/day (25 h/month) free Cloud Fast dictation.
-- Pro: $50/month or $480/year ($40/month), with 2,500,000 Cloud points/month, 50% off boost models (DeepSeek, MiniMax M3/M3.1 Flash, GLM-5.3-Flash) up to 5M points of usage, and 4 h/day (40 h/month) free Cloud Fast dictation.
-- Max: $100/month or $960/year ($80/month), with 5,000,000 Cloud points/month, 75% off boost models up to 20M points of usage, and 8 h/day (80 h/month) free Cloud Fast dictation.
+- Plus: $10/month or $96/year ($8/month), with 500,000 Cloud points/month, standard model rates, and 3 h/day (50 h/month) free Cloud Fast dictation.
+- Pro: $50/month or $480/year ($40/month), with 2,500,000 Cloud points/month, 50% off boost models (DeepSeek, MiniMax M3/M3.1 Flash, GLM-5.3-Flash) up to 5M points of usage, and 8 h/day (80 h/month) free Cloud Fast dictation.
+- Max: $100/month or $960/year ($80/month), with 5,000,000 Cloud points/month, 75% off boost models up to 20M points of usage, and 16 h/day (160 h/month) free Cloud Fast dictation.
 
 ### Cloud Points Policy and Top-Up Packs
 - Conversion rate: 50,000 points = $1.00 USD usage equivalent (minimum positive paid charge: 1 point).
