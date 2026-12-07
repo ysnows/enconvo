@@ -196,7 +196,6 @@
 .platformsLabel { margin-inline-end: 4px; }
 .platformChip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; color: #cdcdcd; transition: border-color 160ms, background-color 160ms, color 160ms; }
 .platformChip:hover { border-color: rgba(255, 255, 255, 0.28); color: #f4f4f6; }
-.platformBeta { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9c9c9d; }
 /* "Also free on" lists the others: the desktop the button downloads leaves the row. */
 .platformChip[data-os-chip='mac'] { display: none; }
 :global(html[data-os='windows']) .platformChip[data-os-chip='mac'],
