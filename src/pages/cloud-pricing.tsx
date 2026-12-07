@@ -214,7 +214,7 @@ function FormulaSummary({
     )
     return (
       <div className="space-y-0.5">
-        <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <span className="text-[13px] font-medium text-content">
             {POINTS.format(discounted)} {t(' pts')}
           </span>
@@ -467,11 +467,11 @@ function PricingRow({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="group grid w-full grid-cols-[minmax(0,1fr)_24px] items-center gap-3 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:gap-4 sm:px-5"
+        className="group grid w-full grid-cols-[minmax(0,1fr)_24px] items-start gap-x-3 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:items-center sm:gap-4 sm:px-5"
       >
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm font-medium text-content">
+        <div className="col-start-1 row-start-1 min-w-0 sm:col-auto sm:row-auto">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+            <span className="text-sm font-medium text-content sm:truncate">
               {t(offering.title)}
             </span>
             {showPromoAccent && (
@@ -517,7 +517,7 @@ function PricingRow({
         <div className="hidden truncate text-xs text-content-muted sm:block">
           {offering.provider}
         </div>
-        <div className="min-w-0 text-xs">
+        <div className="col-span-2 row-start-2 min-w-0 text-xs sm:col-span-1 sm:row-auto">
           <FormulaSummary
             offering={offering}
             usdPerPoint={catalog.pointPolicy.usdPerPoint}
@@ -526,7 +526,7 @@ function PricingRow({
           />
         </div>
         <svg
-          className={`h-4 w-4 text-content-ash transition-transform duration-200 ${
+          className={`col-start-2 row-start-1 mt-0.5 h-4 w-4 justify-self-end text-content-ash transition-transform duration-200 sm:col-auto sm:row-auto sm:mt-0 sm:justify-self-auto ${
             expanded ? 'rotate-180' : ''
           }`}
           viewBox="0 0 20 20"
@@ -623,18 +623,18 @@ function CatalogSkeleton() {
       {[0, 1, 2, 3, 4, 5].map((row) => (
         <div
           key={row}
-          className="grid grid-cols-1 gap-3 border-b border-hairline px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:gap-4 sm:px-5"
+          className="grid grid-cols-[minmax(0,1fr)_24px] items-start gap-x-3 gap-y-2 border-b border-hairline px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:items-center sm:gap-4 sm:px-5"
         >
-          <div className="space-y-1.5">
+          <div className="col-start-1 row-start-1 space-y-1.5 sm:col-auto sm:row-auto">
             <div className="h-3.5 w-2/3 animate-pulse rounded bg-white/[0.07]" />
             <div className="h-2.5 w-1/3 animate-pulse rounded bg-white/[0.04]" />
           </div>
           <div className="hidden h-3.5 w-3/4 animate-pulse rounded bg-white/[0.05] sm:block" />
-          <div className="space-y-1.5">
+          <div className="col-span-2 row-start-2 space-y-1.5 sm:col-span-1 sm:row-auto">
             <div className="h-3.5 w-1/2 animate-pulse rounded bg-white/[0.06]" />
             <div className="h-2.5 w-2/3 animate-pulse rounded bg-white/[0.04]" />
           </div>
-          <div className="hidden h-3.5 w-3.5 animate-pulse rounded bg-white/[0.05] sm:block" />
+          <div className="col-start-2 row-start-1 mt-0.5 h-3.5 w-3.5 justify-self-end animate-pulse rounded bg-white/[0.05] sm:col-auto sm:row-auto sm:mt-0 sm:justify-self-auto" />
         </div>
       ))}
     </div>
