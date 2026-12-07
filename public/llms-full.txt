@@ -47,7 +47,7 @@ Enconvo separates the desktop application from AI model access. Users can mix pr
 1. Enconvo Cloud: Hosted access to frontier chat, image, video, speech, search, and document models with no API keys required, billed in Cloud points. Live catalog and formulas: https://www.enconvo.com/cloud-pricing.
 2. Bring your own API keys (free and unlimited on every tier, including Free): Connects directly to 20+ providers including OpenAI, Anthropic (Claude), Google Gemini, xAI (Grok), DeepSeek, MiniMax, Moonshot, Mistral, OpenRouter, Azure OpenAI, Groq, Together AI, and Fireworks. External provider fees are billed directly by those providers.
 3. Existing AI subscriptions: Sign in with an existing ChatGPT, Claude, or Grok subscription (as well as Mistral, GitHub Copilot, or Antigravity where supported) to run models inside Enconvo without paying twice.
-4. Local offline models: Run local LLMs via Ollama or LM Studio on any supported desktop, or via MLX on Apple Silicon Macs, combined with on-device speech recognition. Offline operation applies to local models and local tools; online features such as cloud models, web search, or remote MCP servers require internet access.
+4. Local offline models: Run local LLMs via Ollama or LM Studio, or MLX on Apple Silicon Macs, combined with on-device speech recognition. Offline operation applies to local models and local tools; online features such as cloud models, web search, or remote MCP servers require internet access.
 
 ## Pricing Model and Cloud Points
 
@@ -112,7 +112,7 @@ Enconvo separates the desktop app from AI usage. Buy a one-time Lifetime License
 Enconvo supports 20+ AI providers for chat, image and video generation, speech, and transcription, including OpenAI, Anthropic Claude, Google Gemini, xAI Grok, DeepSeek, MiniMax, Moonshot, Mistral, OpenRouter, Azure OpenAI, Groq, Together AI, and Fireworks. You can use Enconvo Cloud, connect your own API keys, sign in with existing ChatGPT, Claude, or Grok subscriptions, or run local models.
 
 ### Can Enconvo work offline with local models?
-Yes, Enconvo works offline when you choose local models and on-device speech recognition. You can run local LLMs through Ollama or LM Studio on any supported desktop, or via MLX on Apple Silicon Macs, keeping inference on your computer. Features that rely on online services, such as cloud models, web search, or remote MCP servers, still require an internet connection.
+Yes, Enconvo works offline when you choose local models and on-device speech recognition. You can run local LLMs through Ollama or LM Studio, or MLX on Apple Silicon Macs, keeping inference on your computer. Features that rely on online services, such as cloud models, web search, or remote MCP servers, still require an internet connection.
 
 ### How does Enconvo handle privacy and where does my data go?
 Your chats, knowledge bases, settings, and API keys stay stored locally on your device unless you enable Sync or call an online service. Enconvo does not sell your data or train AI models on it. Own-key requests go directly from your device to your chosen provider. Enconvo Cloud does not store prompts or responses in its databases; full details are in the Privacy Policy.

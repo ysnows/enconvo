@@ -42,7 +42,7 @@ export const faqs = [
     {
       question: 'Can Enconvo work offline with local models?',
       answer:
-        'Yes, Enconvo works offline when you choose local models and on-device speech recognition. You can run local LLMs through Ollama or LM Studio on any supported desktop, or via MLX on Apple Silicon Macs, keeping inference on your computer. Features that rely on online services, such as cloud models, web search, or remote MCP servers, still require an internet connection.',
+        'Yes, Enconvo works offline when you choose local models and on-device speech recognition. You can run local LLMs through Ollama or LM Studio, or MLX on Apple Silicon Macs, keeping inference on your computer. Features that rely on online services, such as cloud models, web search, or remote MCP servers, still require an internet connection.',
     },
   ],
   [
