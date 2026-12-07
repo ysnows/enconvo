@@ -155,8 +155,7 @@ cache, update the routes).
   chosen as the branch; any other branch fails at once, before a job reads a secret.
 - The deploy job runs in the `Production` environment. In Settings > Environments > Production,
   limit deployment branches to `main` and keep the Cloudflare secrets there, not in the
-  repository's secrets, so only a run on `main` can read them. Spell the name in the workflow
-  exactly as Settings shows it: as `production`, the job ran without the environment's secrets.
+  repository's secrets, so only a run on `main` can read them.
 - A pull request is installed, type-checked and built, never deployed.
 - Until the Production environment has the `CLOUDFLARE_API_TOKEN` secret, the deploy job is
   skipped with a notice instead of failing.
@@ -181,7 +180,7 @@ deploys with your `npx wrangler login`.
 
 ### Secrets and variables
 
-In GitHub, the secrets go in Settings > Environments > production, and the variables in
+In GitHub, the secrets go in Settings > Environments > Production, and the variables in
 Settings > Secrets and variables > Actions:
 
 | Name | Kind | Value |
