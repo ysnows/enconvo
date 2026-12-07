@@ -43,6 +43,8 @@ const navigationRoutes = new Set([
   '/',
   '/use-cases',
   '/android',
+  '/download',
+  '/grokbot/connect',
   '/changelog',
   '/changelog/[slug]',
   '/affiliate',
@@ -53,8 +55,9 @@ const navigationRoutes = new Set([
   '/i/[code]',
   '/redeem',
   '/redeem/[code]',
-  // The offer page puts the language picker in its own header.
+  // /ltd and /cloud-pricing put the language picker in their own header.
   '/ltd',
+  '/cloud-pricing',
   '/device',
   '/share/[id]',
   '/unsubscribe',

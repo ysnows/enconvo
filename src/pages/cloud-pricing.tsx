@@ -14,6 +14,7 @@ import {
   type PricingOffering,
   type TokenUsageKey,
 } from '@/lib/cloud-pricing'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 const TOKEN_LABELS: Record<TokenUsageKey, string> = {
   textInputTokens: 'Text input',
@@ -764,6 +765,7 @@ export default function CloudPricingPage() {
             >
               {t('Top up points')}
             </Link>
+            <LanguageSwitcher />
           </nav>
         </div>
       </header>
