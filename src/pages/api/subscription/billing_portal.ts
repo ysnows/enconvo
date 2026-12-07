@@ -6,6 +6,35 @@ import { billingCustomerId } from '@/lib/billing-customer'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
+const TRUSTED_ORIGINS = new Set([
+  'https://www.enconvo.com',
+  'https://enconvo.com',
+  'https://www.enconvo.ai',
+  'https://enconvo.ai',
+  'https://test.enconvo.com',
+])
+
+function portalOrigin(raw: string | undefined): string {
+  const fallback = 'https://enconvo.com'
+  if (!raw) return fallback
+  try {
+    const parsed = new URL(raw)
+    if (TRUSTED_ORIGINS.has(parsed.origin)) return parsed.origin
+    if (process.env.NEXT_PUBLIC_SITE_URL) {
+      const configured = new URL(process.env.NEXT_PUBLIC_SITE_URL)
+      if (parsed.origin === configured.origin) return parsed.origin
+    }
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return parsed.origin
+    }
+  } catch {}
+  return fallback
+}
+
 /**
  * Every customer under the email, newest first, each with the subscriptions that haven't
  * ended. A key that may not read subscriptions still gets the customers, so the billing page
@@ -57,7 +86,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     // Create Checkout Sessions from body params.
     const session = await stripe.billingPortal.sessions.create({
       customer,
-      return_url: `${req.headers.origin || 'https://enconvo.com'}${localizePath(
+      return_url: `${portalOrigin(req.headers.origin)}${localizePath(
         '/account',
         getLocale(req.body?.locale)
       )}`,

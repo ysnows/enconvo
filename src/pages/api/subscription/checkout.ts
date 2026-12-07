@@ -3,6 +3,53 @@ import { authCookieOptions } from '@/lib/auth-cookie'
 import { isForeignOrigin } from '@/lib/request-origin'
 import Stripe from 'stripe'
 
+const TRUSTED_ORIGINS = new Set([
+  'https://www.enconvo.com',
+  'https://enconvo.com',
+  'https://www.enconvo.ai',
+  'https://enconvo.ai',
+  'https://test.enconvo.com',
+])
+
+function defaultSiteOrigin(): string {
+  try {
+    const parsed = new URL(process.env.NEXT_PUBLIC_SITE_URL || '')
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+      return parsed.origin
+  } catch {}
+  return 'https://www.enconvo.com'
+}
+
+function isTrustedOrigin(origin: string): boolean {
+  if (TRUSTED_ORIGINS.has(origin) || origin === defaultSiteOrigin()) return true
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      const parsed = new URL(origin)
+      return (
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      )
+    } catch {}
+  }
+  return false
+}
+
+function safeReturnUrl(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string' || !raw) return fallback
+  try {
+    const parsed = new URL(raw)
+    if (
+      (parsed.protocol === 'https:' ||
+        (process.env.NODE_ENV !== 'production' &&
+          parsed.protocol === 'http:')) &&
+      isTrustedOrigin(parsed.origin)
+    ) {
+      return parsed.toString()
+    }
+  } catch {}
+  return fallback
+}
+
 // Initialize Stripe with the secret key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 
@@ -113,6 +160,7 @@ export default async function handler(req, res) {
     }
     
     // Create checkout session
+    const siteOrigin = defaultSiteOrigin()
     const session_data = {
       customer: customerId,
       line_items: [
@@ -122,8 +170,14 @@ export default async function handler(req, res) {
         },
       ],
       mode: 'payment' as const,
-      success_url: successUrl || `${process.env.NEXT_PUBLIC_SITE_URL}/account?success=cloud_points`,
-      cancel_url: cancelUrl || `${process.env.NEXT_PUBLIC_SITE_URL}/cloud-points?canceled=true`,
+      success_url: safeReturnUrl(
+        successUrl,
+        `${siteOrigin}/account?success=cloud_points`
+      ),
+      cancel_url: safeReturnUrl(
+        cancelUrl,
+        `${siteOrigin}/cloud-points?canceled=true`
+      ),
       metadata: {
         user_id: session.user.id,
         product_type: 'cloud_points',
@@ -136,6 +190,7 @@ export default async function handler(req, res) {
     res.status(200).json({ code: 200, url: checkoutSession.url })
   } catch (error) {
     console.error('Checkout session error:', error)
-    res.status(500).json({ code: 500, message: 'Internal server error', error: error.message })
+    // A fixed text: Stripe's own message can name internal keys or permissions.
+    res.status(500).json({ code: 500, message: 'Internal server error' })
   }
 } 

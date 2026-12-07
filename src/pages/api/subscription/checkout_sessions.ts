@@ -24,6 +24,35 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 const TEAMS_MIN_SEATS = 5
 const TEAMS_MAX_SEATS = 500
 
+const TRUSTED_ORIGINS = new Set([
+  'https://www.enconvo.com',
+  'https://enconvo.com',
+  'https://www.enconvo.ai',
+  'https://enconvo.ai',
+  'https://test.enconvo.com',
+])
+
+function checkoutOrigin(raw: string | undefined): string {
+  const fallback = 'https://www.enconvo.com'
+  if (!raw) return fallback
+  try {
+    const parsed = new URL(raw)
+    if (TRUSTED_ORIGINS.has(parsed.origin)) return parsed.origin
+    if (process.env.NEXT_PUBLIC_SITE_URL) {
+      const configured = new URL(process.env.NEXT_PUBLIC_SITE_URL)
+      if (parsed.origin === configured.origin) return parsed.origin
+    }
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return parsed.origin
+    }
+  } catch {}
+  return fallback
+}
+
 async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
@@ -112,14 +141,15 @@ async function handler(req, res) {
 
     // Create a checkout session with Stripe
     // For one-time payments, we enable invoice creation to ensure customers receive an invoice
+    const returnOrigin = checkoutOrigin(req.headers.origin)
     const session_data: Stripe.Checkout.SessionCreateParams = {
       line_items,
       mode: mode,
-      success_url: `${req.headers.origin}${localizePath(
+      success_url: `${returnOrigin}${localizePath(
         '/pay_success',
         getLocale(req.body.locale)
       )}?success=true&session_id={CHECKOUT_SESSION_ID}&from=${from}${planParam}`,
-      cancel_url: `${req.headers.origin}${localizePath(
+      cancel_url: `${returnOrigin}${localizePath(
         '/pay_success',
         getLocale(req.body.locale)
       )}?canceled=true&from=${from}`,
@@ -187,7 +217,10 @@ async function handler(req, res) {
     res.end()
   } catch (err) {
     console.error('Stripe error:', err)
-    res.status(500).json({ statusCode: 500, message: err.message })
+    // A fixed text: Stripe's own message can name internal keys or permissions.
+    res
+      .status(500)
+      .json({ statusCode: 500, message: 'Could not start checkout.' })
   }
 }
 
