@@ -121,7 +121,6 @@ Located in `src/pages/api/`:
 Required environment variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_SITE_URL` (`https://www.enconvo.com`)
 - `STRIPE_SECRET_KEY` (server only)
 
