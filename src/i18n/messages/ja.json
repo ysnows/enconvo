@@ -1015,7 +1015,6 @@
   "Plus Cloud plan, free": "Plus Cloud プラン、無料",
   "Point conversion": "ポイント変換",
   "Point policy is shown only when the live billing catalog is available.": "ポイントポリシーは、ライブの課金カタログが利用可能な場合にのみ表示されます。",
-  "Points": "ポイント",
   "Points Usage": "ポイント使用量",
   "Points never expire until they're used.": "ポイントは使い切るまで有効期限がありません。",
   "Points top-up packs": "ポイントチャージパック",
@@ -1461,7 +1460,6 @@
   "Video": "ビデオ",
   "Video walkthroughs": "動画ウォークスルー",
   "View Cloud plans": "Cloudプランを見る",
-  "Viewing at": "表示中：",
   "Visit the KenMoo Facebook community": "KenMoo Facebookコミュニティを見る",
   "Visitor to customer": "訪問者から顧客へ",
   "Visitor → customer": "訪問者 → 顧客",
@@ -1734,7 +1732,6 @@
   "one-time · $": "買い切り · $",
   "one-time · ${p0}/seat": "買い切り · ${p0}/シート",
   "one-time · {p0} per Mac": "買い切り · Mac 1台あたり {p0}",
-  "only": "のみ",
   "open enconvo app": "Enconvo アプリを開く",
   "or": "または",
   "or more. Smaller balances carry over.": "以上。それ未満の残高は繰り越されます。",
@@ -2849,5 +2846,7 @@
   "{p0} beta build": "{p0} 件のベータ版",
   "All {p0} beta builds (2–4)": "全 {p0} 件のベータ版",
   "All {p0} beta builds": "全 {p0} 件のベータ版",
-  "Try a feature like “Dynamic Island”, or a version like {p0}.": "「Dynamic Island」のような機能や、{p0} のようなバージョンで検索してみてください。"
+  "Try a feature like “Dynamic Island”, or a version like {p0}.": "「Dynamic Island」のような機能や、{p0} のようなバージョンで検索してみてください。",
+  "Free services only": "無料サービスのみ",
+  "Viewing at {p0}": "{p0} の料金を表示中"
 }

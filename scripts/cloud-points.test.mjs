@@ -41,14 +41,26 @@ async function page({ state = {}, session = { user: { email: 'buyer@example.com'
     },
     useEffect: (effect) => seen.effects.push(effect),
   }
+  const HeadStub = ({ children }) => React.createElement('head-stub', null, children)
   const mock = {
     react,
     '@/i18n/I18nText': { I18nText: ({ source }) => source },
     '@/i18n/server': { i18nStaticProps: () => async () => ({ props: {} }) },
-    '@/i18n/I18nProvider': { useI18n: () => ({ t: (text) => text, locale: 'ja' }) },
+    '@/i18n/I18nProvider': {
+      useI18n: () => ({
+        t: (text, values = {}) =>
+          text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`)),
+        locale: 'ja',
+      }),
+    },
     'next/router': { useRouter: () => ({ push: (url) => seen.pushed.push(url), back() {} }) },
     'next/image': { __esModule: true, default: ({ alt }) => React.createElement('img', { alt }) },
-    'next/head': { __esModule: true, default: () => null },
+    'next/link': { __esModule: true, default: ({ href, children, ...props }) => React.createElement('a', { href, ...props }, children) },
+    'next/head': { __esModule: true, default: HeadStub },
+    '@/lib/cloud-pricing-format': {
+      formatExactPoints: (points, locale) =>
+        new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(points),
+    },
     '@/lib/supabase': {
       supabase: { auth: { getSession: getSession ?? (async () => ({ data: { session } })) } },
     },
@@ -72,7 +84,7 @@ async function page({ state = {}, session = { user: { email: 'buyer@example.com'
     cursor = 0
     return CloudPoints()
   }
-  return { render, html: () => renderToStaticMarkup(render()), seen, names }
+  return { render, html: () => renderToStaticMarkup(render()), seen, names, HeadStub }
 }
 
 /** Every element in a tree the page returned, depth first. */
@@ -151,12 +163,23 @@ test('a visitor who is not signed in goes to sign in and comes back to this page
   assert.ok(signedIn.seen.set.some(([state, value]) => state === 'loading' && value === false))
 })
 
-test('the page has its title and description while the sign-in check runs, as the server renders it', async () => {
+test('the page has its title and description inside <Head> while the sign-in check runs, as the server renders it', async () => {
   for (const loading of [true, false]) {
-    const all = [...elements((await page({ state: { loading } })).render())]
-    const title = all.find((el) => el.type === 'title')
-    assert.equal(title?.props.children, 'Buy Cloud Points Top-Up Packs | Enconvo', `loading: ${loading}`)
-    assert.ok(all.some((el) => el.type === 'meta' && el.props.name === 'description'), `loading: ${loading}`)
+    const rendered = await page({ state: { loading } })
+    const tree = rendered.render()
+    const heads = [...elements(tree)].filter((el) => el.type === rendered.HeadStub)
+    assert.equal(heads.length, 1, `exactly one <Head> (loading: ${loading})`)
+    const inHead = [...elements(heads[0].props.children)]
+    const title = inHead.find((el) => el.type === 'title')
+    assert.equal(
+      title?.props.children,
+      'Buy Cloud Points Top-Up Packs | Enconvo',
+      `title inside <Head> (loading: ${loading})`
+    )
+    assert.ok(
+      inHead.some((el) => el.type === 'meta' && el.props.name === 'description'),
+      `description inside <Head> (loading: ${loading})`
+    )
   }
 })
 

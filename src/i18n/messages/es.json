@@ -1015,7 +1015,6 @@
   "Plus Cloud plan, free": "Plan Plus Cloud, gratis",
   "Point conversion": "Conversión de puntos",
   "Point policy is shown only when the live billing catalog is available.": "La política de puntos solo se muestra cuando el catálogo de facturación en vivo está disponible.",
-  "Points": "Puntos",
   "Points Usage": "Uso de puntos",
   "Points never expire until they're used.": "Los puntos nunca caducan hasta que se usan.",
   "Points top-up packs": "Paquetes de recarga de puntos",
@@ -1461,7 +1460,6 @@
   "Video": "Vídeo",
   "Video walkthroughs": "Tutoriales en vídeo",
   "View Cloud plans": "Ver planes de Cloud",
-  "Viewing at": "Viendo en",
   "Visit the KenMoo Facebook community": "Visita la comunidad de Facebook de KenMoo",
   "Visitor to customer": "De visitante a cliente",
   "Visitor → customer": "Visitante → cliente",
@@ -1734,7 +1732,6 @@
   "one-time · $": "pago único · $",
   "one-time · ${p0}/seat": "pago único · ${p0}/puesto",
   "one-time · {p0} per Mac": "pago único · {p0} por Mac",
-  "only": "solo",
   "open enconvo app": "abrir la app de Enconvo",
   "or": "o",
   "or more. Smaller balances carry over.": "o más. Los saldos menores se transfieren.",
@@ -2849,5 +2846,7 @@
   "{p0} beta build": "{p0} compilación beta",
   "All {p0} beta builds (2–4)": "Las {p0} compilaciones beta",
   "All {p0} beta builds": "Las {p0} compilaciones beta",
-  "Try a feature like “Dynamic Island”, or a version like {p0}.": "Prueba una función como «Dynamic Island» o una versión como {p0}."
+  "Try a feature like “Dynamic Island”, or a version like {p0}.": "Prueba una función como «Dynamic Island» o una versión como {p0}.",
+  "Free services only": "Solo servicios gratuitos",
+  "Viewing at {p0}": "Viendo tarifas de {p0}"
 }

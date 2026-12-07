@@ -549,28 +549,43 @@ function PricingRow({
               </span>
             )}
             {offering.promotion?.type === 'new' && (
-              <span className="rounded border border-signal-green/30 bg-signal-green/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-green">
+              <span className="shrink-0 rounded border border-signal-green/30 bg-signal-green/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-green">
                 {t('New')}
               </span>
             )}
             {offering.tierDiscounts && (
               <span
-                className="rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium tracking-wider text-signal-blue"
+                className="shrink-0 rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-blue"
                 title={t('Boost model: Pro {p0}, Max {p1}', {
                   p0: formatTierDiscount(offering.tierDiscounts.pro, locale, t),
                   p1: formatTierDiscount(offering.tierDiscounts.max, locale, t),
                 })}
               >
                 {t('Boost')}
+                <span className="sr-only">
+                  {' — '}
+                  {t('Boost model: Pro {p0}, Max {p1}', {
+                    p0: formatTierDiscount(
+                      offering.tierDiscounts.pro,
+                      locale,
+                      t
+                    ),
+                    p1: formatTierDiscount(
+                      offering.tierDiscounts.max,
+                      locale,
+                      t
+                    ),
+                  })}
+                </span>
               </span>
             )}
             {offering.status === 'preview' && (
-              <span className="rounded border border-signal-yellow/30 bg-signal-yellow/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-yellow">
+              <span className="shrink-0 rounded border border-signal-yellow/30 bg-signal-yellow/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-yellow">
                 {t('Preview')}
               </span>
             )}
             {offering.status === 'deprecated' && (
-              <span className="rounded border border-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
+              <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
                 {t('Legacy')}
               </span>
             )}
@@ -607,19 +622,42 @@ function PricingRow({
       {expanded && (
         <div className="border-t border-hairline bg-white/[0.02] px-4 py-5 sm:px-5">
           <div className="max-w-2xl">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-content-ash">
                 {t('Billing formula')}
               </div>
               {offering.tierDiscounts && (
-                <div className="text-[10px] text-content-ash">
-                  {t('Viewing at ')}
-                  <span className="text-content">
-                    {activeTier === 'plus'
-                      ? t('Plus (no Boost discount)')
-                      : activeTier === 'pro'
-                      ? t('Pro')
-                      : t('Max')}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-content-ash">
+                  <span className="text-signal-blue">
+                    {t('Boost model: Pro {p0}, Max {p1}', {
+                      p0: formatTierDiscount(
+                        offering.tierDiscounts.pro,
+                        locale,
+                        t
+                      ),
+                      p1: formatTierDiscount(
+                        offering.tierDiscounts.max,
+                        locale,
+                        t
+                      ),
+                    })}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <I18nText
+                      source={'Viewing at {p0}'}
+                      values={{
+                        p0: (
+                          <span className="text-content">
+                            {activeTier === 'plus'
+                              ? t('Plus (no Boost discount)')
+                              : activeTier === 'pro'
+                              ? t('Pro')
+                              : t('Max')}
+                          </span>
+                        ),
+                      }}
+                    />
                   </span>
                 </div>
               )}
@@ -1304,15 +1342,7 @@ export default function CloudPricingPage({
                     onChange={(event) => setFreeOnly(event.target.checked)}
                     className="h-4 w-4 rounded border-hairline bg-canvas text-signal-green focus:ring-signal-green/40"
                   />
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="bg-signal-green/15 rounded px-1 text-[10px] font-semibold uppercase tracking-wider text-signal-green"
-                    >
-                      {t('Free')}
-                    </span>
-                    {t('only')}
-                  </span>
+                  <span>{t('Free services only')}</span>
                 </label>
                 <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-content-muted transition hover:bg-white/[0.04]">
                   <input

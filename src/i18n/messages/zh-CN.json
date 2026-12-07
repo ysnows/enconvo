@@ -1015,7 +1015,6 @@
   "Plus Cloud plan, free": "Plus Cloud 套餐，免费",
   "Point conversion": "积分兑换",
   "Point policy is shown only when the live billing catalog is available.": "仅在实时计费目录可用时才会显示积分政策。",
-  "Points": "积分",
   "Points Usage": "积分用量",
   "Points never expire until they're used.": "积分在使用前永不过期。",
   "Points top-up packs": "积分充值包",
@@ -1461,7 +1460,6 @@
   "Video": "视频",
   "Video walkthroughs": "视频教程",
   "View Cloud plans": "查看 Cloud 方案",
-  "Viewing at": "正在查看：",
   "Visit the KenMoo Facebook community": "访问 KenMoo Facebook 社区",
   "Visitor to customer": "访客转客户",
   "Visitor → customer": "访客 → 客户",
@@ -1734,7 +1732,6 @@
   "one-time · $": "一次性 · $",
   "one-time · ${p0}/seat": "一次性付费 · ${p0}/席位",
   "one-time · {p0} per Mac": "一次性付款 · 每台 Mac {p0}",
-  "only": "仅",
   "open enconvo app": "打开 Enconvo 应用",
   "or": "或",
   "or more. Smaller balances carry over.": "或以上。较小的余额将结转。",
@@ -2849,5 +2846,7 @@
   "{p0} beta build": "{p0} 个 Beta 版本",
   "All {p0} beta builds (2–4)": "全部 {p0} 个 Beta 版本",
   "All {p0} beta builds": "全部 {p0} 个 Beta 版本",
-  "Try a feature like “Dynamic Island”, or a version like {p0}.": "试试搜索“Dynamic Island”这样的功能，或 {p0} 这样的版本号。"
+  "Try a feature like “Dynamic Island”, or a version like {p0}.": "试试搜索“Dynamic Island”这样的功能，或 {p0} 这样的版本号。",
+  "Free services only": "仅显示免费服务",
+  "Viewing at {p0}": "当前按 {p0} 预览"
 }
