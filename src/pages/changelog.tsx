@@ -1043,7 +1043,7 @@ export default function ChangelogPage({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'CollectionPage',
-              name: t('Enconvo Releases - Changelog'),
+              name: t('Enconvo Releases & Changelog'),
               url: canonicalUrl('/changelog', locale),
               inLanguage: locale,
               dateModified: [stable[0]?.date, heads[0]?.date]

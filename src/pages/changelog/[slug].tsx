@@ -84,7 +84,7 @@ export default function ReleasePage({ entry, newer, older }: ReleasePageProps) {
     p1: entry.summary ? `${entry.headline} · ${entry.summary}` : entry.headline,
   })
   const imageAlt = t(
-    'Enconvo — A better assistant, every release. A release timeline highlights New features, Improvements, and Fixes.'
+    'Enconvo release timeline showing new features, improvements, and bug fixes across Mac and desktop updates.'
   )
 
   return (

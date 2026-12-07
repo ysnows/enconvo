@@ -509,7 +509,13 @@ for (const file of [
     ts.ScriptKind.TSX
   )
   function visit(node) {
-    if (ts.isJsxAttribute(node) && node.name.getText(source) === 'source') {
+    // `source` is the key only on <I18nText>; other components (SourceGlyph)
+    // use the same attribute name for something else.
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(source) === 'source' &&
+      node.parent.parent.tagName.getText(source) === 'I18nText'
+    ) {
       const literal = ts.isStringLiteral(node.initializer)
         ? node.initializer
         : ts.isJsxExpression(node.initializer) && node.initializer.expression
