@@ -152,9 +152,9 @@ export default function CloudPoints() {
                 />
               </div>
 
-              <h3 className="mb-2 text-xl font-semibold">
+              <h2 className="mb-2 text-xl font-semibold">
                 {pkg.points} {t(' Points')}
-              </h3>
+              </h2>
               <p className="mb-4 text-gray-300">{pkg.price}</p>
 
               <button

@@ -57,7 +57,10 @@ export function pageOf(value: unknown): { host: string; page: string } {
     const segments = url.pathname.split('/')
     const page = segments
       .map((segment, index) =>
-        index > 0 && ID_BEFORE.has(segments[index - 1]) ? ':id' : segment
+        (index > 0 && ID_BEFORE.has(segments[index - 1])) ||
+        (index > 1 && segments[index - 2] === 'go' && segment)
+          ? ':id'
+          : segment
       )
       .join('/')
       .replace(/[^\w/:.@~-]/g, '_')

@@ -209,7 +209,7 @@ export default function ReleasePage({ entry, newer, older }: ReleasePageProps) {
               </h1>
               <ReleaseVideoPlayer video={entry.video} version={entry.version} />
               <div className="mt-8">
-                <ReleaseNotes entry={entry} query="" />
+                <ReleaseNotes entry={entry} query="" headingLevel="h2" />
               </div>
 
               {(newer || older) && (

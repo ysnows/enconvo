@@ -752,7 +752,10 @@ export default function CloudPricingPage() {
               {t('Enconvo')}
             </span>
           </Link>
-          <nav className="flex items-center gap-1 text-xs">
+          <nav
+            aria-label={t('Global')}
+            className="flex items-center gap-1 text-xs"
+          >
             <Link
               href="/#pricing"
               className="inline-flex h-11 items-center rounded-md px-3 text-content-muted transition hover:bg-white/[0.04] hover:text-content"

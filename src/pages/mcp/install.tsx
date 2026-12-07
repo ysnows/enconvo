@@ -2,6 +2,7 @@ import { I18nText } from '@/i18n/I18nText'
 import { i18nStaticProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import Head from 'next/head'
+import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -147,12 +148,12 @@ export default function MCPInstall() {
               source={"Don't have Enconvo? {p0}"}
               values={{
                 p0: (
-                  <a
-                    href="https://enconvo.com"
+                  <Link
+                    href="/download"
                     className="text-gray-600 underline hover:text-gray-800"
                   >
                     {t('Download Enconvo')}
-                  </a>
+                  </Link>
                 ),
               }}
             />

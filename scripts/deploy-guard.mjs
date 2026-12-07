@@ -297,7 +297,11 @@ function main() {
       why: `The guard couldn't read the clone: ${error.message}`,
     }
   }
-  if (afterBuild) rmSync(notePath(), { force: true })
+  if (afterBuild) {
+    try {
+      rmSync(notePath(), { force: true })
+    } catch {}
+  }
 
   if (!result) {
     console.log(

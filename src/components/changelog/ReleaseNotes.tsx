@@ -206,10 +206,13 @@ export function ReleaseVideoPlayer({
 export function ReleaseNotes({
   entry,
   query,
+  headingLevel = 'h3',
 }: {
   entry: Pick<Entry, 'intro' | 'highlights' | 'sections'>
   query: string
+  headingLevel?: 'h2' | 'h3'
 }) {
+  const SectionHeading = headingLevel
   return (
     <div lang="en">
       {entry.intro && (
@@ -236,7 +239,7 @@ export function ReleaseNotes({
               key={`${section.title}-${index}`}
               className="mt-8 first:mt-6"
             >
-              <h3
+              <SectionHeading
                 className="mb-3 text-[15px] font-semibold leading-[1.4] text-content"
                 dangerouslySetInnerHTML={richText(section.title, query)}
               />

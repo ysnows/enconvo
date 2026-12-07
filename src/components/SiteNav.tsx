@@ -136,7 +136,7 @@ export function SiteNav({
                   href={localizePath(item.href, locale)}
                   target={item.href.startsWith('http') ? '_blank' : '_self'}
                   className="text-sm font-medium leading-6 text-content-body transition-colors hover:text-content"
-                  rel="noreferrer"
+                  rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
                 >
                   {item.href === '/account' ? item.name : t(item.name)}
                 </a>
@@ -196,6 +196,12 @@ export function SiteNav({
                     <a
                       key={item.name}
                       href={localizePath(item.href, locale)}
+                      target={
+                        item.href.startsWith('http') ? '_blank' : undefined
+                      }
+                      rel={
+                        item.href.startsWith('http') ? 'noreferrer' : undefined
+                      }
                       onClick={() => setMobileMenuOpen(false)}
                       className="-mx-3 block rounded-lg px-3 py-2 text-base font-semibold leading-7 text-content hover:bg-surface-elevated"
                     >
