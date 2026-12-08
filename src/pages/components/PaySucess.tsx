@@ -77,9 +77,9 @@ export default function PaySuccess({ handleOpenApp, openError = '' }) {
         <title>
           {isTrialCode && isSuccess
             ? t('Free Month Started')
-            : t('Payment {p0}', {
-                p0: isSuccess ? 'Successful' : 'Cancelled',
-              })}{' '}
+            : isSuccess
+            ? t('Payment Successful')
+            : t('Payment Cancelled')}{' '}
           {t(' - Enconvo')}
         </title>
         <meta
