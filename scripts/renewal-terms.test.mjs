@@ -61,6 +61,7 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
   const { Pricing } = await load('../src/components/Pricing.tsx', {
     react,
     '@/i18n/I18nProvider': { useI18n: () => ({ t: translate, locale: 'en' }) },
+    '@/i18n/locale': await load('../src/i18n/locale.ts', {}),
     '@/i18n/I18nText': {
       I18nText: ({ source, values = {} }) =>
         React.createElement(React.Fragment, null, ...source.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? values[part] : part))),

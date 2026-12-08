@@ -13,6 +13,7 @@ import {
 import { AlertCircle, Loader2, Sparkles, X } from 'lucide-react'
 import { useI18n } from '@/i18n/I18nProvider'
 import { I18nText } from '@/i18n/I18nText'
+import { countKey } from '@/i18n/locale'
 import { metaLabel, primaryButton, secondaryButton } from '@/components/landing-styles'
 import { trackEvent } from '@/lib/analytics'
 import { desktopDownloadUrl } from '@/lib/desktop-downloads'
@@ -261,7 +262,11 @@ function OfferStep({
           className={`mt-2 text-[28px] font-semibold leading-[34px] text-content [text-wrap:balance] [word-break:auto-phrase] ${titleFocus}`}
         >
           <I18nText
-            source={'{days} days of Plus Cloud'}
+            source={countKey(locale, info.days, {
+              one: '{days} day of Plus Cloud',
+              few: '{days} days of Plus Cloud (2–4)',
+              other: '{days} days of Plus Cloud',
+            })}
             values={{
               days: (
                 <span className="bg-gradient-to-b from-white to-signal-blue bg-clip-text text-transparent">

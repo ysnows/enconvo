@@ -1,5 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight, Download, FileText, Loader2 } from 'lucide-react'
@@ -568,7 +569,14 @@ export function AffiliateMonths({ data }: { data: AffiliateDashboard }) {
             <tfoot className="border-t border-hairline">
               <tr>
                 <td className={`${tfoot} pl-6`}>
-                  {months.length} {t(' months')}
+                  {t(
+                    countKey(locale, months.length, {
+                      one: '{p0} month',
+                      few: '{p0} months (2–4)',
+                      other: '{p0} months',
+                    }),
+                    { p0: months.length }
+                  )}
                 </td>
                 <td className={`${tfoot} ${num}`}>
                   {total.visitors.toLocaleString(locale)}

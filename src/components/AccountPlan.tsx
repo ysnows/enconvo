@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, Cloud, Crown, Gem, Loader2, Users } from 'lucide-react'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import {
   FREE_ENTITLEMENTS,
   seatManagedBy,
@@ -342,7 +343,12 @@ export default function AccountPlan({
         {teamSeats > 0 && (
           <SectionRow
             label={t(
-              'You manage {p0} Teams seats. Assign them in the Enconvo app: Settings → Account → Teams.',
+              countKey(locale, teamSeats, {
+                one: 'You manage {p0} Teams seat. Assign it in the Enconvo app: Settings → Account → Teams.',
+                few: 'You manage {p0} Teams seats. Assign them in the Enconvo app: Settings → Account → Teams. (2–4)',
+                other:
+                  'You manage {p0} Teams seats. Assign them in the Enconvo app: Settings → Account → Teams.',
+              }),
               { p0: teamSeats }
             )}
           >

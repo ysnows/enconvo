@@ -673,7 +673,14 @@ function Releases({ data }: { data: Dashboard }) {
           >
             {expanded
               ? t('Show fewer')
-              : t('Show all {p0} days', { p0: rows.length })}
+              : t(
+                  countKey(locale, rows.length, {
+                    one: 'Show {p0} day',
+                    few: 'Show all {p0} days (2–4)',
+                    other: 'Show all {p0} days',
+                  }),
+                  { p0: rows.length }
+                )}
           </button>
         )}
       </div>
@@ -781,7 +788,16 @@ function Activity({ data }: { data: Dashboard }) {
                     : 'text-content-muted hover:text-content'
                 }`}
               >
-                {option ? t('{p0} days', { p0: option }) : t('All time')}
+                {option
+                  ? t(
+                      countKey(locale, option, {
+                        one: '{p0} day',
+                        few: '{p0} days (2–4)',
+                        other: '{p0} days',
+                      }),
+                      { p0: option }
+                    )
+                  : t('All time')}
               </button>
             ))}
           </div>
@@ -806,8 +822,14 @@ function Activity({ data }: { data: Dashboard }) {
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-medium text-content">
-          {t('Last ')}
-          {days.length} {t(' days')}
+          {t(
+            countKey(locale, days.length, {
+              one: 'Last {p0} day',
+              few: 'Last {p0} days (2–4)',
+              other: 'Last {p0} days',
+            }),
+            { p0: days.length }
+          )}
         </h3>
         <div className="flex flex-wrap gap-x-4 gap-y-1 whitespace-nowrap text-xs text-content-muted">
           <span className="inline-flex items-center gap-1.5">

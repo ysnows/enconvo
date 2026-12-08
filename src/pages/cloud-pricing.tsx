@@ -1515,13 +1515,17 @@ export default function CloudPricingPage({
             {catalog && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-content-ash">
                 <span>
-                  <I18nText
-                    source={'{p0} of {p1} offerings visible'}
-                    values={{
+                  {t(
+                    countKey(locale, catalog.offerings.length, {
+                      one: '{p0} of {p1} offering visible',
+                      few: '{p0} of {p1} offerings visible (2–4)',
+                      other: '{p0} of {p1} offerings visible',
+                    }),
+                    {
                       p0: POINTS.format(filteredOfferings.length),
                       p1: POINTS.format(catalog.offerings.length),
-                    }}
-                  />
+                    }
+                  )}
                 </span>
                 <span className="font-mono opacity-70">
                   {t('Catalog ')}
