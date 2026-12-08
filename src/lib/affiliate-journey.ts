@@ -214,13 +214,14 @@ export function affiliateMetadata(journey: AffiliateJourney | null): Record<stri
  * none or no answer in time. The Worker opens a new database connection for it, which takes about
  * 1.5 seconds, so it gets 4.
  */
-export async function affiliatePromotionCode(accessToken: string | undefined, journey: AffiliateJourney | null, timeoutMs = 4000): Promise<string | null> {
+export async function affiliatePromotionCode(accessToken: string | undefined, journey: AffiliateJourney | null, plan: string | null = null, timeoutMs = 4000): Promise<string | null> {
   if (!journey || !accessToken) return null
   try {
+    // The plan lets a link opened after an earlier purchase count for an upgrade.
     const result = await workerRequest<{ promotion_code: string | null }>('/api/affiliate/discount', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', accessToken },
-      body: JSON.stringify({ visitor: journey.visitor }),
+      body: JSON.stringify(plan ? { visitor: journey.visitor, plan } : { visitor: journey.visitor }),
       signal: AbortSignal.timeout(timeoutMs),
     })
     return result.ok ? result.data.promotion_code : null

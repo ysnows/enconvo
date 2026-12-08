@@ -178,7 +178,7 @@ async function handler(req, res) {
       ? null
       : await affiliateDiscountQuote(
           stripe,
-          await affiliatePromotionCode(req.accessToken, journey),
+          await affiliatePromotionCode(req.accessToken, journey, lookupKey),
           line_items,
           now
         )
