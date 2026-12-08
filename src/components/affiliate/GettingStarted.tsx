@@ -25,7 +25,8 @@ const ACTION = 'font-medium text-signal-blue hover:underline'
 export function startSteps(
   data: AffiliateDashboard,
   termsAccepted: boolean,
-  t: (source: string) => string = (source) => source
+  t: (source: string) => string = (source) => source,
+  locale = 'en'
 ): Step[] | null {
   const affiliate = data.affiliate
   if (!affiliate) return null
@@ -54,6 +55,7 @@ export function startSteps(
           PAYOUT_METHOD_LABEL[method]
         } account once ${formatCents(terms.minimum_payout, {
           cents: false,
+          locale,
         })} is payable.`
       ) : (
         <>
@@ -70,7 +72,7 @@ export function startSteps(
       done: totals.visitors > 0,
       detail:
         totals.visitors > 0 ? (
-          `${totals.visitors.toLocaleString('en-US')} ${
+          `${totals.visitors.toLocaleString(locale)} ${
             totals.visitors === 1 ? 'person has' : 'people have'
           } opened it so far.`
         ) : (
@@ -102,7 +104,7 @@ export function GettingStarted({
 }) {
   const { t, locale } = useI18n()
 
-  const steps = startSteps(data, termsAccepted, t)
+  const steps = startSteps(data, termsAccepted, t, locale)
   if (!steps) return null
   const done = steps.filter((step) => step.done).length
   return (

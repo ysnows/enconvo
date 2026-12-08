@@ -276,7 +276,9 @@ function OfferStep({
         <Rise i={2} className="mt-4">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-signal-blue/25 bg-signal-blue/10 px-3 py-1.5 text-[13px] font-medium leading-[18px] text-content">
             <Sparkles className="h-3.5 w-3.5 text-signal-blue" aria-hidden="true" />
-            {t('{usd} of AI points included', { usd: formatRewardUsd(info.usd) })}
+            {t('{usd} of AI points included', {
+              usd: formatRewardUsd(info.usd, locale),
+            })}
           </span>
         </Rise>
       )}
@@ -424,7 +426,7 @@ function ClaimedStep({
                   label={t('AI points')}
                   value={t('{points} ({usd})', {
                     points: claim.points.toLocaleString(locale),
-                    usd: formatRewardUsd(claim.usd),
+                    usd: formatRewardUsd(claim.usd, locale),
                   })}
                   divided={!!endsOn}
                 />

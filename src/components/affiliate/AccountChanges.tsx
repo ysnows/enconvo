@@ -23,10 +23,10 @@ type Group = {
 }
 
 /** Changes in a row on the same day by the same side as one entry. */
-function grouped(changes: AffiliateAccountChange[]): Group[] {
+function grouped(changes: AffiliateAccountChange[], locale: string): Group[] {
   const groups: Group[] = []
   for (const change of changes) {
-    const day = formatDay(change.changed_at)
+    const day = formatDay(change.changed_at, locale)
     const last = groups[groups.length - 1]
     if (last && last.day === day && last.by === change.by)
       last.changes.push(change)
@@ -58,7 +58,7 @@ export function PayoutAccountNotice({
     <Notice
       tone="info"
       title={t('Your payout account changed on {p0}', {
-        p0: formatDay(change.changed_at),
+        p0: formatDay(change.changed_at, locale),
       })}
     >
       {change.by === 'enconvo'
@@ -87,7 +87,7 @@ export function AccountChanges({ data }: { data: AffiliateDashboard }) {
   const changes = data.account_changes
   // A Worker from before the history doesn't send it.
   if (!changes) return null
-  const groups = grouped(changes)
+  const groups = grouped(changes, locale)
   return (
     <section className={card}>
       <div className="px-6 pt-5">
@@ -117,7 +117,7 @@ export function AccountChanges({ data }: { data: AffiliateDashboard }) {
               </div>
               <ul className="min-w-0 flex-1 space-y-1">
                 {group.changes.map((change, index) => {
-                  const { label, text } = accountChangeText(change)
+                  const { label, text } = accountChangeText(change, locale)
                   return (
                     <li
                       key={index}

@@ -363,7 +363,10 @@ export default function InvitePage({
   const points =
     rewardPoints === null || rewardUsd === null
       ? null
-      : { points: formatPoints(rewardPoints), usd: formatRewardUsd(rewardUsd) }
+      : {
+          points: formatPoints(rewardPoints, locale),
+          usd: formatRewardUsd(rewardUsd, locale),
+        }
   const { ratePercent, windowDays } = INVITER_TERMS
   const shareTitle = 'A friend invited you to Enconvo'
   const shareDescription = points

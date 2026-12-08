@@ -102,8 +102,8 @@ export function visitNews(
 
 type Item = { key: string; value: string; label: string; tone?: string }
 
-const when = (value: string) =>
-  new Date(value).toLocaleString('en-US', {
+const when = (value: string, locale: string) =>
+  new Date(value).toLocaleString(locale, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -157,7 +157,7 @@ export function SinceLastVisit({ data }: { data: AffiliateDashboard }) {
             p0: (
               <span className="font-normal text-content-muted">
                 {t('on ')}
-                {t(when(since))}
+                {when(since, locale)}
               </span>
             ),
           }}

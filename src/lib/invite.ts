@@ -128,14 +128,14 @@ export async function recordInviteClick(accessToken: string, code: string): Prom
 export const INVITER_TERMS = { ratePercent: 20, windowDays: 30, holdDays: 30 }
 
 /** `250000` → `250,000`. */
-export function formatPoints(points: number): string {
-    return new Intl.NumberFormat('en-US').format(points)
+export function formatPoints(points: number, locale = 'en-US'): string {
+    return new Intl.NumberFormat(locale).format(points)
 }
 
 /** `5` → `$5`, `2.5` → `$2.50`. */
-export function formatRewardUsd(usd: number): string {
+export function formatRewardUsd(usd: number, locale = 'en-US'): string {
     const digits = Number.isInteger(usd) ? 0 : 2
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: 'USD',
         minimumFractionDigits: digits,
@@ -149,8 +149,8 @@ export function sumRewardsUsd(rewards: Pick<InviteReward, 'usd'>[]): number {
 }
 
 /** The arrival notice's line for the rewards it announces. */
-export function inviteArrivalMessage(rewards: InviteReward[]): string {
-    const total = formatRewardUsd(sumRewardsUsd(rewards))
+export function inviteArrivalMessage(rewards: InviteReward[], locale = 'en-US'): string {
+    const total = formatRewardUsd(sumRewardsUsd(rewards), locale)
     const inviter = rewards.filter((reward) => reward.role === 'inviter')
     if (rewards.length === 1 && inviter.length === 1) return `You earned ${total}: ${inviter[0].email} made their first payment.`
     if (rewards.length === 1) return `Your ${total} invite reward has arrived.`
@@ -162,9 +162,9 @@ export function inviteArrivalMessage(rewards: InviteReward[]): string {
 export const INVITE_DEVICE_COPY = "a Mac, Windows PC, Linux PC or iPhone that's new to Enconvo"
 
 /** The one wording for an automatic Redemption's outcome (site toast and landing page). */
-export function describeRedeemOutcome(result: RedeemResult): { title: string; body: string } {
+export function describeRedeemOutcome(result: RedeemResult, locale = 'en-US'): { title: string; body: string } {
     if (result.ok) {
-        const reward = formatPoints(result.data.reward_points)
+        const reward = formatPoints(result.data.reward_points, locale)
         return {
             title: 'Invite code redeemed',
             body: result.data.qualified

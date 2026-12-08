@@ -269,7 +269,7 @@ export function PayoutStatement({ data }: { data: AffiliatePayoutStatement }) {
                           : 'text-signal-green'
                       }`}
                     >
-                      {signed(row.amount)}
+                      {signed(row.amount, locale)}
                       {!adjustment && (
                         <span className={`ml-1 text-xs font-normal ${muted}`}>
                           {row.rate}%
@@ -291,7 +291,7 @@ export function PayoutStatement({ data }: { data: AffiliatePayoutStatement }) {
           <dt className={body}>{t('Commissions and bonuses')}</dt>
           <dd className={`whitespace-nowrap tabular-nums ${ink}`}>
             {totals.added !== 0
-              ? signed(totals.added)
+              ? signed(totals.added, locale)
               : formatCents(0, { ...{}, locale })}
           </dd>
         </div>
@@ -299,7 +299,7 @@ export function PayoutStatement({ data }: { data: AffiliatePayoutStatement }) {
           <dt className={body}>{t('Refunds, chargebacks and deductions')}</dt>
           <dd className={`whitespace-nowrap tabular-nums ${ink}`}>
             {totals.taken_back < 0
-              ? signed(totals.taken_back)
+              ? signed(totals.taken_back, locale)
               : formatCents(0, { ...{}, locale })}
           </dd>
         </div>

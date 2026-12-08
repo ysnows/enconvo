@@ -550,11 +550,14 @@ export function conversionRate(
 /** Net commission per visitor (EPC), or null without visitors. Below a cent it reads "<$0.01". */
 export function earningsPerVisitor(
   visitors: number,
-  commission: number | undefined
+  commission: number | undefined,
+  locale = 'en'
 ): string | null {
   if (!(visitors > 0) || commission === undefined) return null
   const cents = Math.max(0, commission) / visitors
-  return cents > 0 && cents < 0.5 ? '<$0.01' : formatCents(cents)
+  return cents > 0 && cents < 0.5
+    ? `<${formatCents(1, { locale })}`
+    : formatCents(cents, { locale })
 }
 
 /** "Oct 2026" for a `YYYY-MM` month. */
@@ -582,12 +585,16 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 /** A history value as the dashboard shows it: `paypal you@example.com` → `PayPal you@example.com`. */
-export function accountValue(field: string, value: string | null): string {
+export function accountValue(
+  field: string,
+  value: string | null,
+  locale = 'en'
+): string {
   if (value === null) return 'none'
   if (field === 'status') return STATUS_LABEL[value] ?? value
   if (field === 'commission_rate') return `${value}%`
   if (field === 'promotion_code') return value.toUpperCase()
-  if (field === 'terms_version') return `the ${formatUtcDay(value)} version`
+  if (field === 'terms_version') return `the ${formatUtcDay(value, locale)} version`
   if (field === 'payout_account') {
     const space = value.indexOf(' ')
     if (space < 0) return value
@@ -600,23 +607,26 @@ export function accountValue(field: string, value: string | null): string {
 }
 
 /** `{ label: 'Commission rate', text: '20% → 25%' }`; a first value reads `Set to …`, accepted terms `Accepted …`. */
-export function accountChangeText(change: AffiliateAccountChange): {
+export function accountChangeText(
+  change: AffiliateAccountChange,
+  locale = 'en'
+): {
   label: string
   text: string
 } {
   const label = ACCOUNT_FIELD_LABEL[change.field] ?? change.field
-  const to = accountValue(change.field, change.new_value)
+  const to = accountValue(change.field, change.new_value, locale)
   if (change.field === 'terms_version' && change.new_value)
     return { label, text: `Accepted ${to}` }
   if (change.old_value === null) return { label, text: `Set to ${to}` }
   if (change.new_value === null)
     return {
       label,
-      text: `Removed ${accountValue(change.field, change.old_value)}`,
+      text: `Removed ${accountValue(change.field, change.old_value, locale)}`,
     }
   return {
     label,
-    text: `${accountValue(change.field, change.old_value)} → ${to}`,
+    text: `${accountValue(change.field, change.old_value, locale)} → ${to}`,
   }
 }
 
