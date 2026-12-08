@@ -86,6 +86,7 @@ export interface InviteSummary {
     redemption: {
         redeemed: boolean
         can_redeem: boolean
+        can_redeem_for_upgrade?: boolean
         window_ends_at: string | null
         inviter: string | null
         status: 'pending' | 'qualified' | 'revoked' | null
@@ -197,6 +198,13 @@ export function inviteRefusalMessage(result: { reason?: string; message?: string
         default:
             return result.message ?? ''
     }
+}
+
+/** Whether the account invite section should show the code input (7-day window or upgrade-only). */
+export function canShowRedeemForm(
+    redemption: Pick<InviteSummary['redemption'], 'redeemed' | 'can_redeem' | 'can_redeem_for_upgrade'>
+): boolean {
+    return !redemption.redeemed && Boolean(redemption.can_redeem || redemption.can_redeem_for_upgrade)
 }
 
 /** The one wording for an automatic Redemption's outcome (site toast and landing page). */

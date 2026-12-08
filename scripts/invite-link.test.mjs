@@ -153,7 +153,11 @@ test('the website shares the same /i/ link as the apps', async () => {
 })
 
 test('invite refusal reasons map to translatable website strings and fall back to Worker text', async () => {
-  const { inviteRefusalMessage, describeRedeemOutcome } = await inviteLib()
+  const { inviteRefusalMessage, describeRedeemOutcome, canShowRedeemForm } = await inviteLib()
+  assert.equal(canShowRedeemForm({ redeemed: false, can_redeem: true, can_redeem_for_upgrade: false }), true)
+  assert.equal(canShowRedeemForm({ redeemed: false, can_redeem: false, can_redeem_for_upgrade: true }), true)
+  assert.equal(canShowRedeemForm({ redeemed: true, can_redeem: false, can_redeem_for_upgrade: true }), false)
+  assert.equal(canShowRedeemForm({ redeemed: false, can_redeem: false, can_redeem_for_upgrade: false }), false)
   assert.equal(
     inviteRefusalMessage({ reason: 'top_plan', message: 'raw' }),
     'Invite codes work for a first purchase or an upgrade, and this account already has the top plan.'

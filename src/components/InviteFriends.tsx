@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CheckCircle2, X } from 'lucide-react'
 import { useInviteRedeemed } from '@/lib/invite-auto-redeem'
 import {
+  canShowRedeemForm,
   claimInviteRewards,
   clearInviteCookie,
   formatPoints,
@@ -500,7 +501,7 @@ export default function InviteFriends({
                 </p>
               )}
 
-              {redemption.can_redeem && (
+              {canShowRedeemForm(redemption) && (
                 <form onSubmit={handleRedeem}>
                   <label
                     htmlFor="invite-code"
@@ -534,6 +535,13 @@ export default function InviteFriends({
                     <p className="mt-2 text-xs text-red-400" role="status">
                       {t(redeemError)}
                     </p>
+                  ) : redemption.for_upgrade ||
+                    redemption.can_redeem_for_upgrade ? (
+                    <p className="mt-2 text-xs text-gray-500">
+                      {t(
+                        'Enter an invite code and it counts when you upgrade to a higher plan.'
+                      )}
+                    </p>
                   ) : redemption.window_ends_at ? (
                     <p className="mt-2 text-xs text-gray-500">
                       <I18nText
@@ -542,12 +550,6 @@ export default function InviteFriends({
                           p0: formatDate(redemption.window_ends_at, locale),
                         }}
                       />
-                    </p>
-                  ) : redemption.for_upgrade ? (
-                    <p className="mt-2 text-xs text-gray-500">
-                      {t(
-                        'Enter an invite code and it counts when you upgrade to a higher plan.'
-                      )}
                     </p>
                   ) : null}
                 </form>
