@@ -15,6 +15,7 @@ import {
 import {
   affiliateDiscountQuote,
   friendDiscountQuote,
+  invalidateFriendDiscountCouponCache,
   isInvalidRequest,
   pickBestReferralQuote,
   resolveCheckoutDiscount,
@@ -193,7 +194,7 @@ async function handler(req, res) {
               )
             : Promise.resolve(null),
         ])
-    const affiliate = pickBestReferralQuote(promoQuote, friendQuote)
+    const affiliate = pickBestReferralQuote(promoQuote, friendQuote, lookupKey)
     const terms = await renewalTerms
     if (terms) session_data.custom_text = { submit: { message: terms } }
     const resolved = ownCode
@@ -220,8 +221,16 @@ async function handler(req, res) {
     } catch (err) {
       if (!discounts || !isInvalidRequest(err)) throw err
       console.warn('Checkout discount refused:', err.message)
+      if (resolved?.source === 'friend' && resolved.friendPercent) {
+        invalidateFriendDiscountCouponCache(resolved.friendPercent)
+      }
+      // M10: strip Friend discount metadata on the no-discount retry so webhook analytics don't misreport it.
+      const retryMetadata = { ...session_data.metadata }
+      delete retryMetadata.friend_discount
+      delete retryMetadata.friend_discount_percent
       session = await stripe.checkout.sessions.create({
         ...session_data,
+        metadata: retryMetadata,
         allow_promotion_codes: true,
       })
     }

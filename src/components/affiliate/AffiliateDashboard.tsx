@@ -1039,22 +1039,35 @@ function PayoutMethodCard({
     affiliate.payout_method ?? 'paypal'
   )
   const [account, setAccount] = useState(affiliate.payout_account ?? '')
+  const [acceptTerms, setAcceptTerms] = useState(
+    acceptedCurrentTerms(affiliate)
+  )
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{
     error: boolean
     text: string
   } | null>(null)
+  const isPoints = method === 'points'
+  const needsTerms = !isPoints && !acceptedCurrentTerms(affiliate)
   const unchanged =
     method === affiliate.payout_method &&
-    account.trim() === (affiliate.payout_account ?? '')
-  const valid = EMAIL.test(account.trim())
+    (isPoints || account.trim() === (affiliate.payout_account ?? ''))
+  const valid =
+    (isPoints || EMAIL.test(account.trim())) && (!needsTerms || acceptTerms)
 
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!valid || unchanged || saving) return
     setSaving(true)
     setMessage(null)
-    const result = await savePayoutMethod(accessToken, method, account.trim())
+    const result = await savePayoutMethod(
+      accessToken,
+      method,
+      isPoints ? null : account.trim(),
+      needsTerms
+        ? { accept_terms: true, terms_version: AFFILIATE_TERMS_VERSION }
+        : undefined
+    )
     setSaving(false)
     if (result.ok) {
       onSaved(result.data)
@@ -1072,9 +1085,9 @@ function PayoutMethodCard({
       <div
         role="radiogroup"
         aria-label={t('Payout method')}
-        className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-hairline bg-[#0B0C0D] p-1"
+        className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-hairline bg-[#0B0C0D] p-1"
       >
-        {(['paypal', 'wise'] as PayoutMethod[]).map((key) => (
+        {(['points', 'paypal', 'wise'] as PayoutMethod[]).map((key) => (
           <button
             key={key}
             type="button"
@@ -1084,36 +1097,64 @@ function PayoutMethodCard({
               setMethod(key)
               setMessage(null)
             }}
-            className={`min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
+            className={`min-h-[40px] rounded-lg px-2 text-sm font-medium transition-colors ${
               method === key
                 ? 'bg-content text-canvas'
                 : 'text-content-body hover:text-content'
             }`}
           >
-            {PAYOUT_METHOD_LABEL[key]}
+            {t(PAYOUT_METHOD_LABEL[key])}
           </button>
         ))}
       </div>
-      <label className="mt-4 block">
-        <span className={fieldLabel}>
-          <I18nText
-            source={'{p0} account email'}
-            values={{ p0: PAYOUT_METHOD_LABEL[method] }}
+      {!isPoints && (
+        <label className="mt-4 block">
+          <span className={fieldLabel}>
+            <I18nText
+              source={'{p0} account email'}
+              values={{ p0: PAYOUT_METHOD_LABEL[method] }}
+            />
+          </span>
+          <input
+            className={`${input} mt-2`}
+            type="email"
+            value={account}
+            onChange={(e) => {
+              setAccount(e.target.value)
+              setMessage(null)
+            }}
+            maxLength={200}
+            autoComplete="email"
+            placeholder={t('you@example.com')}
           />
-        </span>
-        <input
-          className={`${input} mt-2`}
-          type="email"
-          value={account}
-          onChange={(e) => {
-            setAccount(e.target.value)
-            setMessage(null)
-          }}
-          maxLength={200}
-          autoComplete="email"
-          placeholder={t('you@example.com')}
-        />
-      </label>
+        </label>
+      )}
+      {needsTerms && (
+        <label className="mt-4 flex items-start gap-2.5 text-xs text-content-body">
+          <input
+            type="checkbox"
+            checked={acceptTerms}
+            onChange={(e) => setAcceptTerms(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-hairline bg-[#0B0C0D]"
+          />
+          <span>
+            <I18nText
+              source={'I agree to the {p0} for cash payouts.'}
+              values={{
+                p0: (
+                  <Link
+                    href="/affiliate/terms"
+                    target="_blank"
+                    className="text-signal-blue hover:underline"
+                  >
+                    {t('Referral terms')}
+                  </Link>
+                ),
+              }}
+            />
+          </span>
+        </label>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="submit"
@@ -1137,15 +1178,19 @@ function PayoutMethodCard({
         )}
       </div>
       <p className="mt-4 text-xs leading-5 text-content-muted">
-        <I18nText
-          source={
-            'We pay early each month, in USD, once your payable balance is {p0} or more. Smaller balances carry over. {p1} may charge its own fees on receipt. If you change the account after a payout, we may confirm the change with you before paying the new one.'
-          }
-          values={{
-            p0: formatCents(minimum, { ...{ cents: false }, locale }),
-            p1: PAYOUT_METHOD_LABEL[method],
-          }}
-        />
+        {isPoints ? (
+          t('Automatic on release ($1 = 50,000 points), no minimum, no forms.')
+        ) : (
+          <I18nText
+            source={
+              'We pay early each month, in USD, once your payable balance is {p0} or more. Smaller balances carry over. {p1} may charge its own fees on receipt. If you change the account after a payout, we may confirm the change with you before paying the new one.'
+            }
+            values={{
+              p0: formatCents(minimum, { ...{ cents: false }, locale }),
+              p1: PAYOUT_METHOD_LABEL[method],
+            }}
+          />
+        )}
       </p>
     </form>
   )
@@ -1166,10 +1211,10 @@ export function AffiliateDashboard({
 
   const affiliate = data.affiliate
   const suspended = affiliate.status === 'suspended'
-  const payoutMethodSet = !!(
-    affiliate.payout_method && affiliate.payout_account
-  )
-  const termsAccepted = acceptedCurrentTerms(affiliate)
+  const isPointsMethod = affiliate.payout_method === 'points'
+  const payoutMethodSet =
+    isPointsMethod || !!(affiliate.payout_method && affiliate.payout_account)
+  const termsAccepted = isPointsMethod || acceptedCurrentTerms(affiliate)
   // A new Affiliate's steps cover the payout method, so the warning waits until the link earns.
   const starting = !suspended && startSteps(data, termsAccepted) !== null
 

@@ -54,6 +54,7 @@ interface InvitePageProps {
   windowDays: number
   referrerName: string | null
   affiliateVia: string | null
+  isOwn: boolean
   alreadyPaid: boolean
   canUpgrade: boolean
   renderedAt: number
@@ -89,6 +90,7 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
     let windowDays = INVITER_TERMS.windowDays
     let referrerName: string | null = null
     let affiliateVia: string | null = null
+    let isOwn = false
     let alreadyPaid = false
     let canUpgrade = false
 
@@ -120,6 +122,7 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
         }
         referrerName = result.data.referrer_name ?? null
         affiliateVia = affiliateLinkCode(result.data)
+        isOwn = Boolean(result.data.is_own)
         alreadyPaid = Boolean(result.data.already_paid)
         canUpgrade = Boolean(result.data.can_upgrade)
       }
@@ -138,6 +141,7 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
         windowDays,
         referrerName,
         affiliateVia,
+        isOwn,
         alreadyPaid,
         canUpgrade,
         renderedAt: Date.now(),
@@ -319,6 +323,7 @@ export default function InvitePage({
   windowDays: initialWindowDays,
   referrerName: initialReferrerName,
   affiliateVia: initialAffiliateVia,
+  isOwn: initialIsOwn,
   alreadyPaid: initialAlreadyPaid,
   canUpgrade: initialCanUpgrade,
   renderedAt,
@@ -331,6 +336,7 @@ export default function InvitePage({
   const [windowDays, setWindowDays] = useState(initialWindowDays)
   const [referrerName, setReferrerName] = useState(initialReferrerName)
   const [affiliateVia, setAffiliateVia] = useState(initialAffiliateVia)
+  const [isOwn, setIsOwn] = useState(initialIsOwn)
   const [alreadyPaid, setAlreadyPaid] = useState(initialAlreadyPaid)
   const [canUpgrade, setCanUpgrade] = useState(initialCanUpgrade)
   const [signedIn, setSignedIn] = useState(false)
@@ -362,6 +368,9 @@ export default function InvitePage({
         }
         setAffiliateVia(affiliateLinkCode(result.data))
         setStatus(result.data.valid ? 'valid' : 'invalid')
+        if (typeof result.data.is_own === 'boolean') {
+          setIsOwn(result.data.is_own)
+        }
         if (typeof result.data.already_paid === 'boolean') {
           setAlreadyPaid(result.data.already_paid)
         }
@@ -388,7 +397,7 @@ export default function InvitePage({
 
   // Signed-in visitor click counts for last-click attribution when marketing consent is granted.
   useEffect(() => {
-    if (status !== 'valid') return
+    if (status !== 'valid' || isOwn) return
     let cancelled = false
     let sent = false
     const send = () => {
@@ -551,7 +560,52 @@ export default function InvitePage({
       <div className="min-h-screen bg-[#F4F3EF] text-[#1C1B19]">
         <SiteNav />
         <main className="mx-auto flex max-w-[1040px] flex-col gap-16 px-6 pb-20 pt-32 sm:pt-36">
-          {alreadyPaid ? (
+          {isOwn ? (
+            <header className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E2DED5] text-[13px] font-semibold text-[#3D3A35]"
+                >
+                  {inviterInitial}
+                </span>
+                <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+                  {t('Your referral link')}
+                </span>
+              </div>
+              <h1 className="font-serif text-4xl font-semibold leading-tight sm:text-[44px] sm:leading-[56px]">
+                {t("This is your own referral link")}
+              </h1>
+              <p className="max-w-[600px] text-lg leading-7 text-[#3D3A35]">
+                {hasDiscount
+                  ? t(
+                      "Share this link with friends so they get {p0}% off their first purchase and you earn 20% of every payment. You can't use your own referral discount.",
+                      { p0: discountPercent }
+                    )
+                  : t(
+                      'Share this link with friends to earn 20% of every payment. You can manage your link and rewards from your account.'
+                    )}
+              </p>
+              <div className="mt-1 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void copyShareLink()}
+                  className={paperPrimary}
+                >
+                  {copiedLink ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {copiedLink ? t('Copied') : t('Share link with a friend')}
+                </button>
+                <Link href="/account" className={paperSecondary}>
+                  {t('Go to your account')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </header>
+          ) : alreadyPaid ? (
             <header className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
               <div className="flex items-center gap-2.5">
                 <span

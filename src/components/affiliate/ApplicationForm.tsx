@@ -53,7 +53,12 @@ export function ApplicationForm({
 
   const [name, setName] = useState(previous?.name ?? '')
   const [website, setWebsite] = useState(previous?.website ?? '')
-  const [code, setCode] = useState(previous?.code ?? suggestedCode(email))
+  const [code, setCode] = useState(
+    previous?.requested_code ??
+      (previous?.origin === 'automatic'
+        ? suggestedCode(email)
+        : previous?.code ?? suggestedCode(email))
+  )
   const [audience, setAudience] = useState(previous?.audience ?? '')
   const [plan, setPlan] = useState(previous?.promotion_plan ?? '')
   const [accepted, setAccepted] = useState(false)
@@ -71,7 +76,10 @@ export function ApplicationForm({
     !plan.trim() && 'your plan',
   ].filter(Boolean) as string[]
   const ready = missing.length === 0 && accepted
-  const reapplying = previous?.status === 'rejected'
+  const reapplying =
+    previous?.status === 'rejected' || previous?.partner_status === 'rejected'
+  const editingPending =
+    previous?.status === 'pending' || previous?.partner_status === 'pending'
   const minimum = formatCents(terms.minimum_payout, {
     ...{ cents: false },
     locale,
@@ -112,7 +120,7 @@ export function ApplicationForm({
         <h2 className="text-3xl font-semibold text-content">
           {reapplying
             ? t('Apply again')
-            : previous
+            : editingPending
             ? t('Update your application')
             : t('Apply')}
         </h2>

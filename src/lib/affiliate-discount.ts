@@ -35,9 +35,15 @@ export function friendCouponId(percent: number): string {
 
 const verifiedFriendCoupons = new Set<string>()
 
+/** Drop cached verification for a Friend coupon (e.g. if Stripe rejects it as deleted or invalid). */
+export function invalidateFriendDiscountCouponCache(percent: number): void {
+    verifiedFriendCoupons.delete(friendCouponId(percent))
+}
+
 /**
  * Find or create the stable Stripe coupon for the Referral 2.0 Friend first-purchase discount
  * (`percent_off`, `duration: once`, `applies_to` limited to the 9 lifetime & Cloud plan products).
+ * Refuses to create or use an unrestricted coupon if any product lookup fails (M4).
  */
 export async function ensureFriendDiscountCoupon(
     stripe: CouponClient,
@@ -48,10 +54,15 @@ export async function ensureFriendDiscountCoupon(
     const id = friendCouponId(percent)
     if (verifiedFriendCoupons.has(id)) return id
     try {
-        const existing = await stripe.coupons.retrieve(id)
-        if (existing?.valid && existing.percent_off === percent && existing.duration === 'once') {
+        const existing = await stripe.coupons.retrieve(id, { expand: ['applies_to'] })
+        const hasAppliesTo = Array.isArray(existing?.applies_to?.products) && existing.applies_to.products.length > 0
+        if (existing?.valid && existing.percent_off === percent && existing.duration === 'once' && hasAppliesTo) {
             verifiedFriendCoupons.add(id)
             return id
+        }
+        if (existing?.valid && !hasAppliesTo) {
+            console.warn(`Friend discount coupon ${id} is missing applies_to.products; refusing unrestricted coupon`)
+            return null
         }
     } catch (error) {
         const code = (error as { statusCode?: number; code?: string })?.statusCode ?? (error as { code?: string })?.code
@@ -68,27 +79,29 @@ export async function ensureFriendDiscountCoupon(
             lt.teams.id,
             ...Object.keys(SUBSCRIPTION_CENTS).map((key) => checkoutPriceId(key, now)).filter((pid): pid is string => Boolean(pid)),
         ]
+        if (priceIds.length < 9) return null
         const retrieved = await Promise.all(priceIds.map((pid) => stripe.prices.retrieve(pid).catch(() => null)))
-        const products = [
-            ...new Set(
-                retrieved
-                    .map((p) => (p ? (typeof p.product === 'string' ? p.product : p.product?.id) : null))
-                    .filter((pid): pid is string => Boolean(pid))
-            ),
-        ]
+        const resolvedProducts = retrieved.map((p) => (p ? (typeof p.product === 'string' ? p.product : p.product?.id ?? null) : null))
+        if (resolvedProducts.some((pid) => !pid)) {
+            console.warn(`Friend discount coupon ${id} creation aborted: missing Stripe product lookup(s)`)
+            return null
+        }
+        const products = [...new Set(resolvedProducts.filter((pid): pid is string => Boolean(pid)))]
+        if (!products.length) return null
         await stripe.coupons.create({
             id,
             name: `Friend discount (${percent}% off)`,
             percent_off: percent,
             duration: 'once',
-            ...(products.length ? { applies_to: { products } } : {}),
+            applies_to: { products },
         })
         verifiedFriendCoupons.add(id)
         return id
     } catch (error) {
         try {
-            const raced = await stripe.coupons.retrieve(id)
-            if (raced?.valid && raced.percent_off === percent) {
+            const raced = await stripe.coupons.retrieve(id, { expand: ['applies_to'] })
+            const hasAppliesTo = Array.isArray(raced?.applies_to?.products) && raced.applies_to.products.length > 0
+            if (raced?.valid && raced.percent_off === percent && hasAppliesTo) {
                 verifiedFriendCoupons.add(id)
                 return id
             }
@@ -155,15 +168,21 @@ export async function friendDiscountQuote(
     }
 }
 
-/** Pick the larger single discount between a referrer's promotion code and the automatic Friend discount. */
+/**
+ * Pick the larger single discount between a referrer's promotion code and the automatic Friend discount.
+ * A recurring promo coupon beats a one-time Friend discount only on Cloud subscriptions (never on
+ * one-time Lifetime licenses, where `duration: repeating/forever` has no renewals, M9).
+ */
 export function pickBestReferralQuote(
     promo: AffiliateDiscountQuote | null,
-    friend: AffiliateDiscountQuote | null
+    friend: AffiliateDiscountQuote | null,
+    lookupKey?: string
 ): AffiliateDiscountQuote | null {
     if (promo && !friend) return promo
     if (friend && !promo) return friend
     if (!promo || !friend) return null
-    if (promo.recurring) return promo
+    const isCloud = lookupKey ? Object.hasOwn(SUBSCRIPTION_CENTS, lookupKey) : false
+    if (isCloud && promo.recurring) return promo
     return promo.off >= friend.off ? promo : friend
 }
 

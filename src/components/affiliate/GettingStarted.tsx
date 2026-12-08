@@ -34,10 +34,12 @@ export function startSteps(
   const totals = data.totals ?? { visitors: 0, signups: 0, customers: 0 }
   if (totals.customers > 0 || (data.balances?.earned ?? 0) > 0) return null
   const terms = data.program
-  const method =
-    affiliate.payout_method && affiliate.payout_account
-      ? affiliate.payout_method
-      : null
+  const isPoints = affiliate.payout_method === 'points'
+  const method = isPoints
+    ? 'points'
+    : affiliate.payout_method && affiliate.payout_account
+    ? affiliate.payout_method
+    : null
   return [
     {
       key: 'terms',
@@ -51,21 +53,24 @@ export function startSteps(
       key: 'payout',
       title: 'Add a payout method',
       done: !!method,
-      detail: method ? (
-        `Payouts go to your ${
-          PAYOUT_METHOD_LABEL[method]
-        } account once ${formatCents(terms.minimum_payout, {
-          cents: false,
-          locale,
-        })} is payable.`
-      ) : (
-        <>
-          {t('PayPal or Wise, so we can pay you.')}{' '}
-          <a href="#payout" className={ACTION}>
-            {t('Add payout method')}
-          </a>
-        </>
-      ),
+      detail:
+        method === 'points' ? (
+          'Automatic on release ($1 = 50,000 points), no minimum, no forms.'
+        ) : method ? (
+          `Payouts go to your ${
+            PAYOUT_METHOD_LABEL[method]
+          } account once ${formatCents(terms.minimum_payout, {
+            cents: false,
+            locale,
+          })} is payable.`
+        ) : (
+          <>
+            {t('PayPal or Wise, so we can pay you.')}{' '}
+            <a href="#payout" className={ACTION}>
+              {t('Add payout method')}
+            </a>
+          </>
+        ),
     },
     {
       key: 'share',

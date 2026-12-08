@@ -13,7 +13,7 @@ export const SITE_ORIGIN = 'https://enconvo.com'
 export const SUPPORT_EMAIL = 'support@enconvo.com'
 
 export type AffiliateStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
-export type PayoutMethod = 'paypal' | 'wise'
+export type PayoutMethod = 'points' | 'paypal' | 'wise'
 export type CommissionKind =
   | 'purchase'
   | 'renewal'
@@ -61,6 +61,12 @@ export const DEFAULT_TERMS: ProgramTerms = {
 
 export interface AffiliateApplication {
   status: AffiliateStatus
+  /** `'automatic'` for Referral 2.0 auto-enrolled referrers, `'application'` for applied partners. */
+  origin?: 'application' | 'automatic'
+  /** Partner application review state for auto-enrolled referrers (`'pending' | 'rejected' | null`). */
+  partner_status?: 'pending' | 'approved' | 'rejected' | null
+  /** Custom code requested while an auto-enrolled referrer's partner application is under review. */
+  requested_code?: string | null
   code: string
   /** A promotion code we linked to the Affiliate, lowercase; customers who enter it at checkout count as theirs. */
   promotion_code: string | null
@@ -403,6 +409,7 @@ export function isAffiliateCode(value: string): boolean {
 }
 
 export const PAYOUT_METHOD_LABEL: Record<PayoutMethod, string> = {
+  points: 'Cloud points',
   paypal: 'PayPal',
   wise: 'Wise',
 }
@@ -602,6 +609,7 @@ export function accountValue(
   if (field === 'promotion_code') return value.toUpperCase()
   if (field === 'terms_version') return `the ${formatUtcDay(value, locale)} version`
   if (field === 'payout_account') {
+    if (value === 'points') return PAYOUT_METHOD_LABEL.points
     const space = value.indexOf(' ')
     if (space < 0) return value
     const method = value.slice(0, space)
@@ -798,12 +806,24 @@ export function acceptAffiliateTerms(accessToken: string) {
 export function savePayoutMethod(
   accessToken: string,
   payout_method: PayoutMethod,
-  payout_account: string
+  payout_account?: string | null,
+  options?: { accept_terms?: boolean; terms_version?: string }
 ) {
   return workerPost<AffiliateApplication>(
     '/api/affiliate/payout_method',
     accessToken,
-    { payout_method, payout_account }
+    {
+      payout_method,
+      ...(payout_method === 'points'
+        ? {}
+        : { payout_account: payout_account ?? '' }),
+      ...(options?.accept_terms
+        ? {
+            accept_terms: true,
+            terms_version: options.terms_version ?? AFFILIATE_TERMS_VERSION,
+          }
+        : {}),
+    }
   )
 }
 

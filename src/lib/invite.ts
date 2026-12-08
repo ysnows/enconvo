@@ -76,22 +76,46 @@ export type InviterState =
 
 export type ReferralPayoutMethod = 'points' | 'paypal' | 'wise'
 
+export type ReferralFriendStatus =
+    | 'pending_payment'
+    | 'on_hold'
+    | 'released'
+    | 'in_review'
+    | 'refunded'
+    | 'expired'
+    | 'redeemed_code'
+
+export type ReferralFriendEventType =
+    | 'signed_up'
+    | 'redeemed_code'
+    | 'purchased'
+    | 'renewed'
+    | 'upgraded'
+    | 'released'
+    | 'refunded'
+    | 'disputed'
+    | 'in_review'
+    | 'historical_reward'
+
 export interface ReferralFriendEvent {
+    type: ReferralFriendEventType
     at: string
-    kind: string
-    plan: string | null
-    amount_cents: number | null
-    commission_cents: number | null
-    status: string | null
+    plan?: string | null
+    base_cents?: number | null
+    reward_cents?: number | null
+    reward_points?: number | null
+    method?: string | null
+    code?: string | null
+    available_at?: string | null
 }
 
 export interface ReferralFriend {
     id: string
     email: string
     initial: string
-    status: 'joined' | 'pending' | 'released' | 'refunded' | 'in_review' | 'expired'
-    joined_at: string | null
-    last_activity_at: string | null
+    status: ReferralFriendStatus
+    joined_at: string
+    last_activity_at: string
     window_ends_at: string | null
     hold_ends_at: string | null
     hold_days_total: number | null
@@ -101,7 +125,7 @@ export interface ReferralFriend {
     pending_cents: number
     pending_points: number
     plan: string | null
-    via_redeem_code: string | null
+    via_redeem_code: boolean
     events: ReferralFriendEvent[]
 }
 
@@ -134,6 +158,9 @@ export interface OwnerRedeemCode {
 export interface InviteSummary {
     code: string
     link: string
+    /** Preferred Referral 2.0 share code/link (custom partner code if approved, else invite code). */
+    primary_code?: string
+    primary_link?: string
     code_disabled: boolean
     reward_points: number
     reward_usd: number
@@ -196,6 +223,8 @@ export interface InviteSummary {
         can_redeem: boolean
         can_redeem_for_upgrade?: boolean
         can_enter_code?: boolean
+        /** True whenever this account can enter an owned/no-card Redeem code (even if already referred or on top plan). */
+        can_enter_redeem_code?: boolean
         window_ends_at: string | null
         inviter: string | null
         status: 'pending' | 'qualified' | 'revoked' | null
@@ -325,12 +354,104 @@ export function inviteRefusalMessage(result: { reason?: string; message?: string
     }
 }
 
-/** Whether the account referral section should show the code input (accepts referral codes and Redeem codes). */
-export function canShowRedeemForm(
+/** Human-readable label for a plan key returned by Referral 2.0 friend timelines and Redeem codes. */
+export function formatReferralPlan(plan: string | null | undefined): string {
+    if (!plan) return ''
+    switch (plan) {
+        case 'standard':
+            return 'Standard'
+        case 'premium':
+            return 'Premium'
+        case 'teams':
+            return 'Teams'
+        case 'teams_seat':
+            return 'Teams Seat'
+        case 'plus':
+        case 'monthly':
+            return 'Plus Monthly'
+        case 'yearly':
+            return 'Plus Yearly'
+        case 'pro':
+        case 'pro_monthly':
+            return 'Pro Monthly'
+        case 'pro_yearly':
+            return 'Pro Yearly'
+        case 'max':
+        case 'max_monthly':
+            return 'Max Monthly'
+        case 'max_yearly':
+            return 'Max Yearly'
+        default: {
+            const words = plan.replace(/[_-]+/g, ' ').trim()
+            return words ? words.charAt(0).toUpperCase() + words.slice(1) : ''
+        }
+    }
+}
+
+/** Translatable source string for a Referral 2.0 friend timeline event type. */
+export const FRIEND_EVENT_LABEL: Record<ReferralFriendEventType, string> = {
+    signed_up: 'Signed up',
+    redeemed_code: 'Redeemed code',
+    purchased: 'Purchased',
+    renewed: 'Renewed',
+    upgraded: 'Upgraded',
+    released: 'Reward released',
+    refunded: 'Refunded',
+    disputed: 'Disputed',
+    in_review: 'In review',
+    historical_reward: 'Historical reward',
+}
+
+/** Filter Referral 2.0 friends for the All / Paid / Not yet chips (matching Worker `FriendStatus`). */
+export function filterReferralFriends(
+    friends: ReferralFriend[],
+    filter: 'all' | 'paid' | 'unpaid'
+): ReferralFriend[] {
+    if (filter === 'paid') {
+        return friends.filter(
+            (f) => f.status === 'on_hold' || f.status === 'released' || f.status === 'in_review' || f.status === 'refunded'
+        )
+    }
+    if (filter === 'unpaid') {
+        return friends.filter((f) => f.status === 'pending_payment' || f.status === 'redeemed_code' || f.status === 'expired')
+    }
+    return friends
+}
+
+/** Format the reward delta of a friend timeline event, or null when the event carries no numeric reward. */
+export function formatFriendEventDelta(
+    ev: Pick<ReferralFriendEvent, 'reward_cents' | 'reward_points'>,
+    isPoints: boolean,
+    locale = 'en-US'
+): string | null {
+    if (isPoints && typeof ev.reward_points === 'number' && Number.isFinite(ev.reward_points) && ev.reward_points !== 0) {
+        const sign = ev.reward_points > 0 ? '+' : '−'
+        return `${sign}${formatPoints(Math.abs(ev.reward_points), locale)} pts`
+    }
+    if (typeof ev.reward_cents === 'number' && Number.isFinite(ev.reward_cents) && ev.reward_cents !== 0) {
+        const sign = ev.reward_cents > 0 ? '+' : '−'
+        return `${sign}${formatRewardUsd(Math.abs(ev.reward_cents) / 100, locale)}`
+    }
+    return null
+}
+
+/** Whether the account referral section should accept referral codes (not just Redeem codes). */
+export function canAcceptReferralCode(
     redemption: Pick<InviteSummary['redemption'], 'redeemed' | 'can_redeem' | 'can_redeem_for_upgrade' | 'can_enter_code'>
 ): boolean {
     if (redemption.can_enter_code) return true
     return !redemption.redeemed && Boolean(redemption.can_redeem || redemption.can_redeem_for_upgrade)
+}
+
+/** Whether the account referral section should show the code input (accepts referral codes and Redeem codes). */
+export function canShowRedeemForm(
+    redemption: Pick<
+        InviteSummary['redemption'],
+        'redeemed' | 'can_redeem' | 'can_redeem_for_upgrade' | 'can_enter_code' | 'can_enter_redeem_code'
+    >
+): boolean {
+    if (redemption.can_enter_redeem_code) return true
+    return canAcceptReferralCode(redemption)
 }
 
 /** The one wording for an automatic Redemption's outcome (site toast and landing page). */

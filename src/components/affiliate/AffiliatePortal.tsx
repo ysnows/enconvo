@@ -113,7 +113,11 @@ export function AffiliatePortal({
   const session = account.session
   const data = account.state === 'loaded' ? account.data : null
   const affiliate = data?.affiliate
-  const hasAffiliate = !!affiliate
+  const isAutoReferrer = affiliate?.origin === 'automatic'
+  const isAutoPending = isAutoReferrer && affiliate?.partner_status === 'pending'
+  const isAutoRejected = isAutoReferrer && affiliate?.partner_status === 'rejected'
+  const isPartnerAccount = !!affiliate && !isAutoReferrer
+  const hasAffiliate = isPartnerAccount
   const userId = session?.user.id
   const status = affiliate?.status
   const program = data?.program ?? terms
@@ -124,7 +128,7 @@ export function AffiliatePortal({
         : data && !affiliate
         ? '/affiliate#apply'
         : null
-      : affiliate
+      : isPartnerAccount
       ? AFFILIATE_DASHBOARD
       : null
 
@@ -226,8 +230,12 @@ export function AffiliatePortal({
         )}
       </Notice>
     )
-  } else if (affiliate && data) {
-    if (affiliate.status === 'approved' || affiliate.status === 'suspended') {
+  } else if (affiliate && data && (page === 'dashboard' || isAutoPending)) {
+    const pendingView =
+      affiliate.status === 'pending' || isAutoPending
+    const rejectedView =
+      affiliate.status === 'rejected' || (isAutoRejected && page === 'program')
+    if (!pendingView && !rejectedView && (affiliate.status === 'approved' || affiliate.status === 'suspended')) {
       content = (
         <AffiliateDashboard
           data={data}
@@ -239,17 +247,21 @@ export function AffiliatePortal({
           }}
         />
       )
-    } else if (affiliate.status === 'pending' && !editing) {
+    } else if (pendingView && !editing) {
       content = (
         <PendingApplication
-          application={affiliate}
+          application={
+            affiliate.requested_code
+              ? { ...affiliate, code: affiliate.requested_code }
+              : affiliate
+          }
           onEdit={() => setEditing(true)}
         />
       )
     } else {
       content = (
         <div className="space-y-8">
-          {affiliate.status === 'rejected' ? (
+          {rejectedView ? (
             <RejectedNotice message={affiliate.message} />
           ) : (
             <TeamMessage message={affiliate.message} />
@@ -261,11 +273,7 @@ export function AffiliatePortal({
             email={session.user.email ?? null}
             previous={affiliate}
             onSubmitted={submitted}
-            onCancel={
-              affiliate.status === 'pending'
-                ? () => setEditing(false)
-                : undefined
-            }
+            onCancel={pendingView ? () => setEditing(false) : undefined}
           />
         </div>
       )
@@ -275,6 +283,25 @@ export function AffiliatePortal({
       <div className="space-y-12 lg:space-y-20">
         {!session ? (
           <AffiliateSignIn />
+        ) : isAutoRejected ? (
+          <RejectedNotice message={affiliate?.message} />
+        ) : isAutoReferrer ? (
+          <Notice
+            tone="info"
+            title={t('Your referral link is already active')}
+            action={
+              <Link
+                href="/account"
+                className="flex-none text-sm font-medium text-signal-blue hover:underline"
+              >
+                {t('Go to your account')}
+              </Link>
+            }
+          >
+            {t(
+              'You already earn 20% in Cloud points or cash from your account. Apply below for a custom code, promo code, or partner rate.'
+            )}
+          </Notice>
         ) : (
           <Notice
             tone="info"
@@ -292,7 +319,7 @@ export function AffiliatePortal({
           terms={program}
           accessToken={session?.access_token ?? null}
           email={session?.user.email ?? null}
-          previous={null}
+          previous={isAutoRejected ? affiliate ?? null : null}
           onSubmitted={submitted}
           onSignOut={session ? () => void switchAccount() : undefined}
         />

@@ -47,6 +47,8 @@ interface OwnedMeta {
   tier: OwnedRedeemTier
   viewerState: OwnedViewerState
   ownerName: string | null
+  referrerCode: string | null
+  referrerLink: string | null
   maxUses: number
   usedCount: number
   remaining: number
@@ -167,6 +169,8 @@ function describe(info: RedeemCodeInfo): Partial<RedeemPageProps> {
         tier: info.tier,
         viewerState: info.viewer_state,
         ownerName: info.owner_name ?? null,
+        referrerCode: info.referrer_code ?? null,
+        referrerLink: info.referrer_link ?? null,
         maxUses: info.max_uses,
         usedCount: info.used_count,
         remaining: info.remaining,
@@ -203,6 +207,27 @@ function tierDisplayName(tier: OwnedRedeemTier): string {
     return CLOUD_TIER_NAMES[tier]
   }
   return LICENSES[tier].name
+}
+
+/** Display name for `owned.currentPlan` (m4: never render raw lowercase `'pro'` or `'teams'`). */
+function currentPlanDisplayName(plan: string | null | undefined): string {
+  if (!plan) return ''
+  switch (plan.toLowerCase()) {
+    case 'plus':
+      return 'Plus Cloud'
+    case 'pro':
+      return 'Pro Cloud'
+    case 'max':
+      return 'Max Cloud'
+    case 'standard':
+      return LICENSES.standard.name
+    case 'premium':
+      return LICENSES.premium.name
+    case 'teams':
+      return LICENSES.teams.name
+    default:
+      return plan.charAt(0).toUpperCase() + plan.slice(1)
+  }
 }
 
 function formatShortDate(value: string | null | undefined, locale: string): string {
@@ -502,7 +527,7 @@ function OwnedRedeemView({
                   p1: owned.maxUses,
                 })}
               </div>
-              {owned.friendDiscountPercent > 0 && (
+              {owned.friendDiscountPercent > 0 && owned.referrerCode && (
                 <p className="text-[15px] leading-6 text-[#3D3A35]">
                   {owned.ownerName
                     ? t(
@@ -516,17 +541,26 @@ function OwnedRedeemView({
                 </p>
               )}
               <div className="flex flex-wrap justify-center gap-3">
-                {email ? (
+                {owned.referrerCode && owned.friendDiscountPercent > 0 ? (
+                  <Link
+                    href={`/i/${encodeURIComponent(owned.referrerCode)}`}
+                    className={paperPrimary}
+                  >
+                    {email
+                      ? t('Claim {p0}% friend discount', {
+                          p0: owned.friendDiscountPercent,
+                        })
+                      : t('Create account, claim {p0}% off', {
+                          p0: owned.friendDiscountPercent,
+                        })}
+                  </Link>
+                ) : email ? (
                   <Link href="/#pricing" className={paperPrimary}>
                     {t('See plans')}
                   </Link>
                 ) : (
                   <Link href="/register" className={paperPrimary}>
-                    {owned.friendDiscountPercent > 0
-                      ? t('Create account, claim {p0}% off', {
-                          p0: owned.friendDiscountPercent,
-                        })
-                      : t('Create your account')}
+                    {t('Create your account')}
                   </Link>
                 )}
               </div>
@@ -540,7 +574,10 @@ function OwnedRedeemView({
                 {owned.currentPlan
                   ? t(
                       'Your account already has {p0}, so this {p1} code cannot be applied — no use was spent. Share the link with a friend who is new to Enconvo.',
-                      { p0: owned.currentPlan, p1: tierName }
+                      {
+                        p0: currentPlanDisplayName(owned.currentPlan),
+                        p1: tierName,
+                      }
                     )
                   : t(
                       'Your account already has this plan or a higher one, so no use was spent. Share the link with a friend who is new to Enconvo.'

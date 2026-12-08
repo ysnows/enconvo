@@ -200,3 +200,112 @@ test('invite refusal reasons map to translatable website strings and fall back t
   assert.equal(zeroReward.body, 'Your code is saved and counts when you upgrade to a higher plan.')
   assert.ok(!zeroReward.body.includes('0'))
 })
+
+test('B2 + M8: website referral friend helpers match real Worker FriendSummaryEntry payloads and keep Redeem code entry open', async () => {
+  const {
+    filterReferralFriends,
+    formatFriendEventDelta,
+    formatReferralPlan,
+    FRIEND_EVENT_LABEL,
+    canAcceptReferralCode,
+    canShowRedeemForm,
+  } = await inviteLib()
+
+  // Fixture mirroring `w2/src/util/referral_summary.ts` FriendSummaryEntry + FriendTimelineEvent.
+  const workerFriends = [
+    {
+      id: 'f_0_1', email: 'al***@example.test', initial: 'A', status: 'on_hold',
+      joined_at: '2026-12-01T00:00:00Z', last_activity_at: '2026-12-02T00:00:00Z',
+      window_ends_at: null, hold_ends_at: '2027-01-01T00:00:00Z', hold_days_total: 30, hold_days_left: 22,
+      earned_cents: 0, earned_points: 0, pending_cents: 1000, pending_points: 500_000, plan: 'standard',
+      via_redeem_code: false,
+      events: [
+        { type: 'signed_up', at: '2026-12-01T00:00:00Z' },
+        { type: 'purchased', at: '2026-12-02T00:00:00Z', plan: 'standard', base_cents: 5000, reward_cents: 1000, reward_points: 500_000 },
+      ],
+    },
+    {
+      id: 'f_1_2', email: 'bo***@example.test', initial: 'B', status: 'pending_payment',
+      joined_at: '2026-12-03T00:00:00Z', last_activity_at: '2026-12-03T00:00:00Z',
+      window_ends_at: '2027-03-03T00:00:00Z', hold_ends_at: null, hold_days_total: null, hold_days_left: null,
+      earned_cents: 0, earned_points: 0, pending_cents: 0, pending_points: 0, plan: null,
+      via_redeem_code: false,
+      events: [{ type: 'signed_up', at: '2026-12-03T00:00:00Z' }],
+    },
+    {
+      id: 'f_2_3', email: 'ch***@example.test', initial: 'C', status: 'redeemed_code',
+      joined_at: '2026-12-04T00:00:00Z', last_activity_at: '2026-12-04T00:00:00Z',
+      window_ends_at: '2027-03-04T00:00:00Z', hold_ends_at: null, hold_days_total: null, hold_days_left: null,
+      earned_cents: 0, earned_points: 0, pending_cents: 0, pending_points: 0, plan: 'pro',
+      via_redeem_code: true,
+      events: [{ type: 'redeemed_code', at: '2026-12-04T00:00:00Z', plan: 'pro', code: 'PRO1-2345-6789' }],
+    },
+    {
+      id: 'f_3_4', email: 'da***@example.test', initial: 'D', status: 'released',
+      joined_at: '2026-12-05T00:00:00Z', last_activity_at: '2026-12-05T00:00:00Z',
+      window_ends_at: null, hold_ends_at: null, hold_days_total: null, hold_days_left: null,
+      earned_cents: 200, earned_points: 100_000, pending_cents: 0, pending_points: 0, plan: 'monthly',
+      via_redeem_code: false,
+      events: [{ type: 'released', at: '2026-12-05T00:00:00Z', plan: 'monthly', reward_cents: 200, reward_points: 100_000, method: 'points' }],
+    },
+  ]
+
+  assert.deepEqual(filterReferralFriends(workerFriends, 'paid').map(f => f.id), ['f_0_1', 'f_3_4'])
+  assert.deepEqual(filterReferralFriends(workerFriends, 'unpaid').map(f => f.id), ['f_1_2', 'f_2_3'])
+  assert.equal(FRIEND_EVENT_LABEL.signed_up, 'Signed up')
+  assert.equal(FRIEND_EVENT_LABEL.redeemed_code, 'Redeemed code')
+  assert.equal(formatReferralPlan('pro_monthly'), 'Pro Monthly')
+  // Signed-up event has no reward_cents/reward_points -> null (never "$NaN").
+  assert.equal(formatFriendEventDelta(workerFriends[0].events[0], true, 'en-US'), null)
+  assert.equal(formatFriendEventDelta(workerFriends[0].events[1], true, 'en-US'), '+500,000 pts')
+  assert.equal(formatFriendEventDelta(workerFriends[0].events[1], false, 'en-US'), '+$10')
+
+  // M8: already-referred or top-plan accounts still see the Redeem code input when `can_enter_redeem_code` is true.
+  assert.equal(canShowRedeemForm({ redeemed: true, can_redeem: false, can_redeem_for_upgrade: false, can_enter_redeem_code: true }), true)
+  assert.equal(canAcceptReferralCode({ redeemed: true, can_redeem: false, can_redeem_for_upgrade: false }), false)
+})
+
+test('m3: opening your own referral link renders the own-link notice without Friend discount prices', async () => {
+  const router = { isReady: true, pathname: '/i/[code]', query: { code: 'AB2CDE3F' }, replace: async () => true }
+  const module = await invitePage({ ...base, code: 'AB2CDE3F', tier: 'affiliate', affiliate_code: 'ab2cde3f', referrer_name: 'Alice', is_own: true }, router)
+  const { props } = await serverProps(module, 'AB2CDE3F')
+  assert.equal(props.isOwn, true)
+  const html = renderToStaticMarkup(React.createElement(module.default, props))
+  assert.match(html, /This is your own referral link/)
+  assert.doesNotMatch(html, /Your friend prices/)
+})
+
+test('M4 + M9: website affiliate-discount refuses unrestricted coupon creation and limits recurring promo preference to Cloud plans', async () => {
+  const lifetimePricing = await loadTs('../src/lib/lifetime-pricing.ts')
+  const stripePrices = await loadTs('../src/lib/stripe-prices.ts', { './lifetime-pricing': lifetimePricing })
+  const discount = await loadTs('../src/lib/affiliate-discount.ts', {
+    './lifetime-pricing': lifetimePricing,
+    './stripe-prices': stripePrices,
+  })
+
+  // M9: on a one-time Lifetime plan (`standard`), 10% Friend ($5 off) beats a 5% recurring promo ($2.50 off).
+  const recurringPromo = { discounts: [{ promotion_code: 'promo_1' }], off: 250, recurring: true, source: 'promo' }
+  const friend = { discounts: [{ coupon: 'FRIEND_REFERRAL_10PCT' }], off: 500, source: 'friend', percent: 10 }
+  assert.equal(discount.pickBestReferralQuote(recurringPromo, friend, 'standard'), friend)
+  // On a Cloud subscription (`monthly`), the recurring promo still wins.
+  assert.equal(discount.pickBestReferralQuote(recurringPromo, friend, 'monthly'), recurringPromo)
+
+  // M4: failing one price lookup must NOT create an unrestricted coupon without `applies_to.products`.
+  let created = false
+  let priceCall = 0
+  const brokenStripe = {
+    coupons: {
+      retrieve: async () => { throw Object.assign(new Error('missing'), { statusCode: 404 }) },
+      create: async () => { created = true; return {} },
+    },
+    prices: {
+      retrieve: async () => {
+        priceCall += 1
+        if (priceCall === 2) throw new Error('network error')
+        return { product: `prod_${priceCall}` }
+      },
+    },
+  }
+  assert.equal(await discount.ensureFriendDiscountCoupon(brokenStripe, 10), null)
+  assert.equal(created, false)
+})

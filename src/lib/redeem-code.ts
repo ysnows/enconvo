@@ -27,6 +27,9 @@ export interface OwnedRedeemCodeInfo {
     trial_days?: number
     duration_days?: number
     owner_name: string | null
+    /** Public referral code/link of the owner (never owner email) so `used_up` can route into `/i/<code>`. */
+    referrer_code?: string | null
+    referrer_link?: string | null
     max_uses: number
     used_count: number
     remaining: number

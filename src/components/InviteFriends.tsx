@@ -14,11 +14,16 @@ import {
 import { useInviteRedeemed } from '@/lib/invite-auto-redeem'
 import { AFFILIATE_TERMS_VERSION } from '@/lib/affiliate-program'
 import {
+  canAcceptReferralCode,
   canShowRedeemForm,
   claimInviteRewards,
   clearInviteCookie,
+  filterReferralFriends,
+  formatFriendEventDelta,
   formatPoints,
+  formatReferralPlan,
   formatRewardUsd,
+  FRIEND_EVENT_LABEL,
   getInviteSummary,
   INVITER_TERMS,
   inviteArrivalMessage,
@@ -32,6 +37,7 @@ import {
   type InviteSummary,
   type OwnerRedeemCode,
   type ReferralFriend,
+  type ReferralFriendStatus,
   type ReferralPayoutMethod,
 } from '@/lib/invite'
 
@@ -55,22 +61,24 @@ const STATE_CLASS: Record<InviterState, string> = {
   revoked: 'text-red-400',
 }
 
-const FRIEND_STATUS_LABEL: Record<ReferralFriend['status'], string> = {
-  joined: 'Joined',
-  pending: 'In refund window',
+const FRIEND_STATUS_LABEL: Record<ReferralFriendStatus, string> = {
+  pending_payment: 'Waiting for first purchase',
+  on_hold: 'In refund window',
   released: 'Released',
   refunded: 'Refunded',
   in_review: 'In review',
   expired: 'Expired',
+  redeemed_code: 'Redeemed code',
 }
 
-const FRIEND_STATUS_CLASS: Record<ReferralFriend['status'], string> = {
-  joined: 'text-gray-400',
-  pending: 'text-yellow-300',
+const FRIEND_STATUS_CLASS: Record<ReferralFriendStatus, string> = {
+  pending_payment: 'text-gray-400',
+  on_hold: 'text-yellow-300',
   released: 'text-green-400',
   refunded: 'text-gray-500',
   in_review: 'text-yellow-300',
   expired: 'text-gray-500',
+  redeemed_code: 'text-blue-300',
 }
 
 const TIER_LABEL: Record<OwnerRedeemCode['tier'], string> = {
@@ -328,19 +336,10 @@ export default function InviteFriends({
               ? redemption.reward_points
               : 0)
 
-          const filteredFriends = (friends ?? []).filter((f) => {
-            if (friendFilter === 'paid') {
-              return (
-                f.status === 'pending' ||
-                f.status === 'released' ||
-                f.status === 'in_review'
-              )
-            }
-            if (friendFilter === 'unpaid') {
-              return f.status === 'joined' || f.status === 'expired'
-            }
-            return true
-          })
+          const filteredFriends = filterReferralFriends(friends ?? [], friendFilter)
+          const shareCode = summary.primary_code || summary.code
+          const shareLink = summary.primary_link || summary.link
+          const acceptsReferral = canAcceptReferralCode(redemption)
 
           return (
             <div className="space-y-5">
@@ -436,11 +435,11 @@ export default function InviteFriends({
                           : ''
                       }`}
                     >
-                      {summary.code}
+                      {shareCode}
                     </span>
                     <button
                       type="button"
-                      onClick={() => void handleCopy('code', summary.code)}
+                      onClick={() => void handleCopy('code', shareCode)}
                       disabled={summary.code_disabled}
                       className="text-sm text-blue-400 hover:text-blue-300 disabled:text-gray-500"
                     >
@@ -459,11 +458,11 @@ export default function InviteFriends({
                         summary.code_disabled ? 'text-gray-500' : ''
                       }`}
                     >
-                      {summary.link}
+                      {shareLink}
                     </div>
                     <button
                       type="button"
-                      onClick={() => void handleCopy('link', summary.link)}
+                      onClick={() => void handleCopy('link', shareLink)}
                       disabled={summary.code_disabled}
                       className="flex-none rounded-md bg-blue-500 px-4 py-3 text-sm text-white transition-colors hover:bg-blue-600 disabled:opacity-50 disabled:hover:bg-blue-500"
                     >
@@ -705,19 +704,51 @@ export default function InviteFriends({
                                 >
                                   {friend.email}
                                 </div>
-                                {friend.status === 'pending' &&
+                                {friend.status === 'on_hold' &&
                                   friend.hold_days_left !== null && (
-                                    <div className="text-xs text-yellow-300/80 tabular-nums">
-                                      {t('Releases in {p0} days', {
-                                        p0: friend.hold_days_left,
-                                      })}
+                                    <div className="mt-1 space-y-1">
+                                      <div className="text-xs text-yellow-300/80 tabular-nums">
+                                        {t('Releases in {p0} days', {
+                                          p0: friend.hold_days_left,
+                                        })}
+                                      </div>
+                                      {friend.hold_days_total !== null &&
+                                        friend.hold_days_total > 0 && (
+                                          <div className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+                                            <div
+                                              className="h-full rounded-full bg-yellow-300/80"
+                                              style={{
+                                                width: `${Math.min(
+                                                  100,
+                                                  Math.max(
+                                                    5,
+                                                    Math.round(
+                                                      ((friend.hold_days_total -
+                                                        friend.hold_days_left) /
+                                                        friend.hold_days_total) *
+                                                        100
+                                                    )
+                                                  )
+                                                )}%`,
+                                              }}
+                                            />
+                                          </div>
+                                        )}
                                     </div>
                                   )}
                               </div>
                             </div>
                             <div className="flex flex-none items-center gap-2.5 text-xs">
-                              <span className={FRIEND_STATUS_CLASS[friend.status]}>
-                                {t(FRIEND_STATUS_LABEL[friend.status])}
+                              <span
+                                className={
+                                  FRIEND_STATUS_CLASS[friend.status] ??
+                                  'text-gray-400'
+                                }
+                              >
+                                {t(
+                                  FRIEND_STATUS_LABEL[friend.status] ??
+                                    friend.status
+                                )}
                               </span>
                               {rewardCents > 0 && (
                                 <span className="font-medium text-white tabular-nums">
@@ -734,26 +765,33 @@ export default function InviteFriends({
                           {open && friend.events.length > 0 && (
                             <div className="border-t border-white/5 bg-black/20 px-4 py-2.5 text-xs text-gray-400">
                               <ul className="space-y-1.5">
-                                {friend.events.map((ev, idx) => (
-                                  <li
-                                    key={`${ev.at}-${idx}`}
-                                    className="flex items-center justify-between gap-3"
-                                  >
-                                    <span>
-                                      {ev.plan
-                                        ? `${ev.kind} · ${ev.plan}`
-                                        : ev.kind}
-                                      {ev.commission_cents !== null &&
-                                        ` (${ev.commission_cents >= 0 ? '+' : ''}${formatCents(
-                                          ev.commission_cents,
-                                          locale
-                                        )})`}
-                                    </span>
-                                    <span className="text-gray-500 tabular-nums">
-                                      {formatDate(ev.at, locale)}
-                                    </span>
-                                  </li>
-                                ))}
+                                {friend.events.map((ev, idx) => {
+                                  const label = t(
+                                    FRIEND_EVENT_LABEL[ev.type] ?? ev.type
+                                  )
+                                  const planName = formatReferralPlan(ev.plan)
+                                  const delta = formatFriendEventDelta(
+                                    ev,
+                                    isPoints,
+                                    locale
+                                  )
+                                  return (
+                                    <li
+                                      key={`${ev.at}-${idx}`}
+                                      className="flex items-center justify-between gap-3"
+                                    >
+                                      <span>
+                                        {planName
+                                          ? `${label} · ${planName}`
+                                          : label}
+                                        {delta ? ` (${delta})` : ''}
+                                      </span>
+                                      <span className="text-gray-500 tabular-nums">
+                                        {formatDate(ev.at, locale)}
+                                      </span>
+                                    </li>
+                                  )
+                                })}
                               </ul>
                             </div>
                           )}
@@ -851,7 +889,9 @@ export default function InviteFriends({
                     htmlFor="invite-code"
                     className="block text-sm text-gray-400"
                   >
-                    {t('Have a referral or Redeem code?')}
+                    {acceptsReferral
+                      ? t('Have a referral or Redeem code?')
+                      : t('Have a Redeem code?')}
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <input
@@ -951,8 +991,14 @@ function PayoutMethodDialog({
   onSaved: () => void
 }) {
   const { t, locale } = useI18n()
+  const existingLines = (payout.billing_details ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
   const [method, setMethod] = useState<ReferralPayoutMethod>(payout.method)
   const [account, setAccount] = useState(payout.account ?? '')
+  const [recipientName, setRecipientName] = useState(existingLines[0] ?? '')
+  const [country, setCountry] = useState(existingLines.slice(1).join(', '))
   const [acceptTerms, setAcceptTerms] = useState(payout.terms_accepted)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -969,9 +1015,16 @@ function PayoutMethodDialog({
     if (!canSave) return
     setSaving(true)
     setError('')
+    const billingLines = [recipientName.trim(), country.trim()].filter(Boolean)
+    const billingDetails = billingLines.join('\n')
     const result = await updateReferralPayoutMethod(accessToken, {
       payout_method: method,
-      ...(needsCashDetails ? { payout_account: account.trim() } : {}),
+      ...(needsCashDetails
+        ? {
+            payout_account: account.trim(),
+            ...(billingDetails ? { billing_details: billingDetails } : {}),
+          }
+        : {}),
       ...(needsTerms
         ? { accept_terms: true, terms_version: AFFILIATE_TERMS_VERSION }
         : {}),
@@ -1059,6 +1112,34 @@ function PayoutMethodDialog({
                 placeholder="you@example.com"
                 className="mt-1 w-full rounded-lg border border-white/10 bg-gray-800 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
               />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs text-gray-400">
+                  {t('Recipient name (optional)')}
+                </label>
+                <input
+                  type="text"
+                  value={recipientName}
+                  onChange={(event) => setRecipientName(event.target.value)}
+                  maxLength={120}
+                  placeholder={t('Full name or company')}
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-gray-800 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400">
+                  {t('Country (optional)')}
+                </label>
+                <input
+                  type="text"
+                  value={country}
+                  onChange={(event) => setCountry(event.target.value)}
+                  maxLength={120}
+                  placeholder={t('Country or region')}
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-gray-800 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+                />
+              </div>
             </div>
             {needsTerms && (
               <label className="flex items-start gap-2.5 text-xs text-gray-300">

@@ -58,7 +58,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             // The Worker opens a new database connection for it, which takes about 1.5 seconds.
             signal: AbortSignal.timeout(4000),
         })
-        if (!result.ok) throw new Error(`Worker answered ${result.status} ${result.reason}`)
+        if (!result.ok) {
+            // m6: an older Worker deployed before Referral 2.0 rejects `{}` with 400 when `via` is absent;
+            // fail quietly instead of logging noisy warnings during rolling deploys.
+            if (!via && result.status === 400) {
+                res.setHeader('Cache-Control', 'private, no-store')
+                return res.status(200).json({ offer: null })
+            }
+            throw new Error(`Worker answered ${result.status} ${result.reason}`)
+        }
         const code = result.data.promotion_code
         const promoOffer = code ? await affiliateOffer(stripe, code) : null
         const friendPercent = Number(result.data.friend_discount_percent ?? 0)
