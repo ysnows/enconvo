@@ -95,10 +95,9 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
     let accessToken: string | undefined
     if (ctx.req && hasAuthCookie(ctx.req.cookies)) {
       try {
-        const serverSupabase = createServerSupabaseClient(
-          { req: ctx.req, res },
-          { cookieOptions: authCookieOptions }
-        )
+        const serverSupabase = createServerSupabaseClient(ctx, {
+          cookieOptions: authCookieOptions,
+        })
         const { data } = await serverSupabase.auth.getSession()
         accessToken = data.session?.access_token
       } catch {

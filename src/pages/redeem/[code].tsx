@@ -129,10 +129,9 @@ export const getServerSideProps: GetServerSideProps<RedeemPageProps> =
     let accessToken: string | undefined
     if (ctx.req && hasAuthCookie(ctx.req.cookies)) {
       try {
-        const serverSupabase = createServerSupabaseClient(
-          { req: ctx.req, res },
-          { cookieOptions: authCookieOptions }
-        )
+        const serverSupabase = createServerSupabaseClient(ctx, {
+          cookieOptions: authCookieOptions,
+        })
         const { data } = await serverSupabase.auth.getSession()
         accessToken = data.session?.access_token
       } catch {}
@@ -152,7 +151,7 @@ export const getServerSideProps: GetServerSideProps<RedeemPageProps> =
 
 /** The page props a lookup answer sets. */
 function describe(info: RedeemCodeInfo): Partial<RedeemPageProps> {
-  if (info.owned) {
+  if (info.owned === true) {
     const isLifetime = info.redeem_kind === 'lifetime'
     return {
       kind: isLifetime ? 'license' : 'trial',
