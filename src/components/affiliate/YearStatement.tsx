@@ -160,7 +160,7 @@ export function YearStatement({ data }: { data: AffiliateYearStatement }) {
             {formatCents(totals.net, { ...{}, locale })}
           </span>
         </Fact>
-        <Fact label={endLabel(data)}>
+        <Fact label={t(endLabel(data, locale))}>
           <span className={big}>
             {formatCents(data.unpaid_at_end, { ...{}, locale })}
           </span>
