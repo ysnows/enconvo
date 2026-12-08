@@ -8,7 +8,8 @@
 import { workerPost, workerRequest, type WorkerResult } from '@/lib/worker-api'
 
 export const INVITE_COOKIE = 'enconvo_invite'
-export const INVITE_COOKIE_MAX_AGE = 7 * 24 * 60 * 60
+// Codex #26: match the advertised 90-day referral attribution window (renews on each /i/<code> open).
+export const INVITE_COOKIE_MAX_AGE = 90 * 24 * 60 * 60
 /** Fired on `window` after an automatic Redemption finishes; `detail` is the RedeemResult. */
 export const INVITE_REDEEMED_EVENT = 'enconvo:invite-redeemed'
 
@@ -472,7 +473,9 @@ export function describeRedeemOutcome(result: RedeemResult, _locale = 'en-US'): 
                 body: 'Your code is saved and counts when you upgrade to a higher plan.',
             }
         }
-        const pct = result.data.friend_discount_percent ?? INVITER_TERMS.friendDiscountPercent
+        // Codex #19: only promise the first-purchase Friend discount when the server returns a
+        // positive `friend_discount_percent` (old Worker `f2647a4` omits it; admin can set it to 0).
+        const pct = typeof result.data.friend_discount_percent === 'number' ? result.data.friend_discount_percent : 0
         const days = result.data.window_days ?? INVITER_TERMS.windowDays
         return {
             title: 'Referral code saved',

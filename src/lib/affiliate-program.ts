@@ -27,6 +27,7 @@ export type CommissionStatus = 'pending' | 'payable' | 'paid' | 'reversed'
 
 export interface ProgramTerms {
   commission_rate: number
+  friend_discount_percent?: number
   hold_days: number
   cookie_days: number
   /** Cents. */
@@ -52,6 +53,7 @@ export const AFFILIATE_TERMS_UPDATED = '2026-12-08'
 /** What the Worker answers before its terms arrive; kept equal to PROGRAM_TERMS there. */
 export const DEFAULT_TERMS: ProgramTerms = {
   commission_rate: 20,
+  friend_discount_percent: 10,
   hold_days: 30,
   cookie_days: 90,
   minimum_payout: 5000,

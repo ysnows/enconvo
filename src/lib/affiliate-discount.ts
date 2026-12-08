@@ -35,15 +35,64 @@ export function friendCouponId(percent: number): string {
 
 const verifiedFriendCoupons = new Set<string>()
 
+function eligibleFriendPriceIds(now: number): string[] {
+    const lt = lifetimePrices(now)
+    return [
+        lt.standard.id,
+        lt.premium.id,
+        lt.teams.id,
+        ...Object.keys(SUBSCRIPTION_CENTS)
+            .map((key) => checkoutPriceId(key, now))
+            .filter((pid): pid is string => Boolean(pid)),
+    ]
+}
+
+function friendCouponCacheKey(percent: number, now: number): string {
+    const mode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_') ? 'live' : 'test'
+    const ids = eligibleFriendPriceIds(now)
+    const catalogVersion = `v2_${ids.length}_${ids.map((id) => id.slice(-4)).join('')}`
+    return `${mode}:${catalogVersion}:${friendCouponId(percent)}`
+}
+
+function sameProductSet(actual: string[] | undefined, expected: string[]): boolean {
+    if (!Array.isArray(actual) || actual.length !== expected.length) return false
+    const set = new Set(actual)
+    return expected.every((pid) => set.has(pid))
+}
+
+function isValidFriendCoupon(
+    coupon: Stripe.Coupon | null | undefined,
+    percent: number,
+    expectedProducts: string[]
+): boolean {
+    return Boolean(
+        coupon?.valid &&
+            coupon.percent_off === percent &&
+            coupon.duration === 'once' &&
+            sameProductSet(coupon.applies_to?.products, expectedProducts)
+    )
+}
+
+async function resolveEligibleFriendProducts(stripe: CouponClient, now: number): Promise<string[] | null> {
+    const priceIds = eligibleFriendPriceIds(now)
+    if (priceIds.length < 9) return null
+    const retrieved = await Promise.all(priceIds.map((pid) => stripe.prices.retrieve(pid).catch(() => null)))
+    const resolvedProducts = retrieved.map((p) => (p ? (typeof p.product === 'string' ? p.product : p.product?.id ?? null) : null))
+    if (resolvedProducts.some((pid) => !pid)) return null
+    const products = [...new Set(resolvedProducts.filter((pid): pid is string => Boolean(pid)))].sort()
+    return products.length > 0 ? products : null
+}
+
 /** Drop cached verification for a Friend coupon (e.g. if Stripe rejects it as deleted or invalid). */
-export function invalidateFriendDiscountCouponCache(percent: number): void {
-    verifiedFriendCoupons.delete(friendCouponId(percent))
+export function invalidateFriendDiscountCouponCache(percent: number, now = Date.now()): void {
+    verifiedFriendCoupons.delete(friendCouponCacheKey(percent, now))
 }
 
 /**
  * Find or create the stable Stripe coupon for the Referral 2.0 Friend first-purchase discount
- * (`percent_off`, `duration: once`, `applies_to` limited to the 9 lifetime & Cloud plan products).
- * Refuses to create or use an unrestricted coupon if any product lookup fails (M4).
+ * (`percent_off`, `duration: once`, `applies_to` limited to the exact set of 9 lifetime & Cloud
+ * plan products). Verifies all properties on every cache fill, replaces any malformed stable
+ * coupon before reuse, and refuses to create/reuse if any product lookup fails (M4, Codex #4).
  */
 export async function ensureFriendDiscountCoupon(
     stripe: CouponClient,
@@ -52,18 +101,22 @@ export async function ensureFriendDiscountCoupon(
 ): Promise<string | null> {
     if (!Number.isInteger(percent) || percent <= 0 || percent > 50) return null
     const id = friendCouponId(percent)
-    if (verifiedFriendCoupons.has(id)) return id
+    const cacheKey = friendCouponCacheKey(percent, now)
+    if (verifiedFriendCoupons.has(cacheKey)) return id
+    const expectedProducts = await resolveEligibleFriendProducts(stripe, now)
+    if (!expectedProducts) {
+        console.warn(`Friend discount coupon ${id} verification aborted: missing Stripe product lookup(s)`)
+        return null
+    }
+    let existingMalformed = false
     try {
         const existing = await stripe.coupons.retrieve(id, { expand: ['applies_to'] })
-        const hasAppliesTo = Array.isArray(existing?.applies_to?.products) && existing.applies_to.products.length > 0
-        if (existing?.valid && existing.percent_off === percent && existing.duration === 'once' && hasAppliesTo) {
-            verifiedFriendCoupons.add(id)
+        if (isValidFriendCoupon(existing, percent, expectedProducts)) {
+            verifiedFriendCoupons.add(cacheKey)
             return id
         }
-        if (existing?.valid && !hasAppliesTo) {
-            console.warn(`Friend discount coupon ${id} is missing applies_to.products; refusing unrestricted coupon`)
-            return null
-        }
+        existingMalformed = true
+        console.warn(`Friend discount coupon ${id} does not match expected percent/duration/products; attempting replacement`)
     } catch (error) {
         const code = (error as { statusCode?: number; code?: string })?.statusCode ?? (error as { code?: string })?.code
         if (code !== 404 && code !== 'resource_missing') {
@@ -71,38 +124,33 @@ export async function ensureFriendDiscountCoupon(
             return null
         }
     }
-    try {
-        const lt = lifetimePrices(now)
-        const priceIds = [
-            lt.standard.id,
-            lt.premium.id,
-            lt.teams.id,
-            ...Object.keys(SUBSCRIPTION_CENTS).map((key) => checkoutPriceId(key, now)).filter((pid): pid is string => Boolean(pid)),
-        ]
-        if (priceIds.length < 9) return null
-        const retrieved = await Promise.all(priceIds.map((pid) => stripe.prices.retrieve(pid).catch(() => null)))
-        const resolvedProducts = retrieved.map((p) => (p ? (typeof p.product === 'string' ? p.product : p.product?.id ?? null) : null))
-        if (resolvedProducts.some((pid) => !pid)) {
-            console.warn(`Friend discount coupon ${id} creation aborted: missing Stripe product lookup(s)`)
-            return null
+    if (existingMalformed) {
+        if (typeof (stripe.coupons as { del?: unknown }).del !== 'function') return null
+        try {
+            await stripe.coupons.del(id)
+        } catch (error) {
+            const code = (error as { statusCode?: number; code?: string })?.statusCode ?? (error as { code?: string })?.code
+            if (code !== 404 && code !== 'resource_missing') {
+                console.warn(`Friend discount coupon ${id} replacement delete failed:`, (error as Error).message)
+                return null
+            }
         }
-        const products = [...new Set(resolvedProducts.filter((pid): pid is string => Boolean(pid)))]
-        if (!products.length) return null
+    }
+    try {
         await stripe.coupons.create({
             id,
             name: `Friend discount (${percent}% off)`,
             percent_off: percent,
             duration: 'once',
-            applies_to: { products },
+            applies_to: { products: expectedProducts },
         })
-        verifiedFriendCoupons.add(id)
+        verifiedFriendCoupons.add(cacheKey)
         return id
     } catch (error) {
         try {
             const raced = await stripe.coupons.retrieve(id, { expand: ['applies_to'] })
-            const hasAppliesTo = Array.isArray(raced?.applies_to?.products) && raced.applies_to.products.length > 0
-            if (raced?.valid && raced.percent_off === percent && hasAppliesTo) {
-                verifiedFriendCoupons.add(id)
+            if (isValidFriendCoupon(raced, percent, expectedProducts)) {
+                verifiedFriendCoupons.add(cacheKey)
                 return id
             }
         } catch {}

@@ -308,4 +308,47 @@ test('M4 + M9: website affiliate-discount refuses unrestricted coupon creation a
   }
   assert.equal(await discount.ensureFriendDiscountCoupon(brokenStripe, 10), null)
   assert.equal(created, false)
+
+  // Codex #4: malformed existing coupon (wrong duration or partial product set) is deleted & recreated cleanly.
+  let stored = { id: 'FRIEND_REFERRAL_10PCT', valid: true, percent_off: 10, duration: 'forever', applies_to: { products: ['prod_partial'] } }
+  let deleted = false
+  let createdParams = null
+  const healingStripe = {
+    coupons: {
+      retrieve: async () => {
+        if (!stored) throw Object.assign(new Error('missing'), { statusCode: 404 })
+        return stored
+      },
+      del: async () => { deleted = true; stored = null; return { deleted: true } },
+      create: async (params) => { createdParams = params; stored = { ...params, valid: true }; return stored },
+    },
+    prices: {
+      retrieve: async (pid) => ({ id: pid, product: `prod_${pid}` }),
+    },
+  }
+  assert.equal(await discount.ensureFriendDiscountCoupon(healingStripe, 10), 'FRIEND_REFERRAL_10PCT')
+  assert.equal(deleted, true)
+  assert.equal(createdParams.duration, 'once')
+  assert.equal(createdParams.applies_to.products.length, 9)
+})
+
+test('Codex #19 + #26: /i/[code] does not promise 10% off against old Worker f2647a4 and cookie lasts 90 days', async () => {
+  const inviteLib = await loadTs('../src/lib/invite.ts', { '@/lib/worker-api': {} })
+  // Codex #26: 90-day attribution cookie lifetime.
+  assert.equal(inviteLib.INVITE_COOKIE_MAX_AGE, 90 * 24 * 60 * 60)
+  assert.match(inviteLib.inviteCookieHeader('AB2CDE3F', true), /Max-Age=7776000/)
+
+  // Codex #19: old Worker `f2647a4` omits `friend_discount_percent` -> must NOT promise 10% off.
+  const oldWorkerResult = { ok: true, data: { redeemed: true, qualified: false, reward_points: 0, reward_usd: 0, inviter: 'a***@x.com' } }
+  const outcome = inviteLib.describeRedeemOutcome(oldWorkerResult)
+  assert.doesNotMatch(outcome.body, /10%/)
+
+  const router = { isReady: true, pathname: '/i/[code]', query: { code: 'AB2CDE3F' }, replace: async () => true }
+  const oldPayload = { code: 'AB2CDE3F', valid: true, reward_points: 0, reward_usd: 0, tier: 'invite', affiliate_code: null }
+  const module = await invitePage(oldPayload, router)
+  const { props } = await serverProps(module, 'AB2CDE3F')
+  assert.equal(props.friendDiscountPercent, 0)
+  const html = renderToStaticMarkup(React.createElement(module.default, props))
+  assert.doesNotMatch(html, /Your friend prices/)
+  assert.doesNotMatch(html, /10% off your first/)
 })

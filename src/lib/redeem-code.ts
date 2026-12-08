@@ -36,6 +36,7 @@ export interface OwnedRedeemCodeInfo {
     expires_at: string | null
     friend_discount_percent: number
     current_plan?: string | null
+    has_paid_cloud?: boolean
     redeemed_at?: string | null
     grant_ends_at?: string | null
 }

@@ -23,6 +23,8 @@ import {
 
 function sections(terms: ProgramTerms, locale: string) {
   const minimum = formatCents(terms.minimum_payout, { cents: false, locale })
+  const friendDiscount =
+    typeof terms.friend_discount_percent === 'number' ? terms.friend_discount_percent : 0
   return [
     {
       title: 'Joining',
@@ -35,7 +37,9 @@ function sections(terms: ProgramTerms, locale: string) {
     {
       title: 'Friend discount and what you earn',
       body: [
-        'Friends who open your link or enter your code get 10% off their first real purchase of a Lifetime license (Standard, Premium, or Teams) or the first billing period of a Cloud plan (first month on monthly, first year on yearly), applied automatically at checkout. The discount never applies to Cloud points packs or standalone extra Teams seats. One discount applies per checkout: if your account has a larger promotion code or a larger sale is running, that larger discount is used with no stacking.',
+        friendDiscount > 0
+          ? `Friends who open your link or enter your code get ${friendDiscount}% off their first real purchase of a Lifetime license (Standard, Premium, or Teams) or the first billing period of a Cloud plan (first month on monthly, first year on yearly), applied automatically at checkout. The discount never applies to Cloud points packs or standalone extra Teams seats. One discount applies per checkout: if your account has a larger promotion code or a larger sale is running, that larger discount is used with no stacking.`
+          : 'When a first-purchase friend discount is enabled for the program, it applies automatically at checkout on a friend’s first real purchase of a Lifetime license or the first billing period of a Cloud plan (never on Cloud points packs or standalone extra Teams seats), with one discount per checkout and no stacking.',
         `You earn ${terms.commission_rate}% of what a referred friend pays (unless we agreed a different rate with you). This covers Lifetime licenses, Cloud plans, Cloud renewals, and later upgrades. Cloud points packs and standalone extra Teams seat add-ons do not earn a commission.`,
         'The commission is calculated on what the customer actually paid, after discounts and before taxes. Payments in currencies other than US dollars, purchases made outside enconvo.com, and free grants or Redeem codes do not earn a commission.',
         'A rate change applies to payments made after the change. Rewards already recorded keep the rate they were recorded at.',

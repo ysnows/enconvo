@@ -215,6 +215,8 @@ export interface AffiliateCheckoutDiscountInfo {
   friend_discount_percent: number
   friend_discount_eligible: boolean
   referrer_code: string | null
+  friend_hold_token?: string | null
+  friend_hold_expires_at?: number | null
 }
 
 const EMPTY_CHECKOUT_DISCOUNT: AffiliateCheckoutDiscountInfo = {
@@ -222,29 +224,37 @@ const EMPTY_CHECKOUT_DISCOUNT: AffiliateCheckoutDiscountInfo = {
   friend_discount_percent: 0,
   friend_discount_eligible: false,
   referrer_code: null,
+  friend_hold_token: null,
+  friend_hold_expires_at: null,
 }
 
 /**
  * The referral checkout discount for this buyer (ADR 0090, Referral 2.0): either an Affiliate's
  * promotion code or the automatic Friend first-purchase discount (from the browser journey cookie
- * or the signed-in account's attribution). Safe against older Workers (new fields optional).
+ * or the signed-in account's attribution). When `reserveFriendDiscount` is true, atomically
+ * reserves the account's single open Friend-discounted Checkout on the Worker (Codex #3).
+ * Safe against older Workers (new fields optional).
  */
 export async function affiliateCheckoutDiscount(
   accessToken: string | undefined,
   journey: AffiliateJourney | null,
   plan: string | null = null,
-  timeoutMs = 4000
+  timeoutMs = 4000,
+  options?: { reserveFriendDiscount?: boolean }
 ): Promise<AffiliateCheckoutDiscountInfo> {
   if (!accessToken) return EMPTY_CHECKOUT_DISCOUNT
   try {
-    const body: Record<string, string> = {}
+    const body: Record<string, unknown> = {}
     if (journey?.visitor) body.visitor = journey.visitor
     if (plan) body.plan = plan
+    if (options?.reserveFriendDiscount) body.reserve_friend_discount = true
     const result = await workerRequest<{
       promotion_code?: string | null
       friend_discount_percent?: number
       friend_discount_eligible?: boolean
       referrer_code?: string | null
+      friend_hold_token?: string | null
+      friend_hold_expires_at?: number | null
     }>('/api/affiliate/discount', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', accessToken },
@@ -258,6 +268,9 @@ export async function affiliateCheckoutDiscount(
       friend_discount_percent: Number.isFinite(percent) && percent > 0 ? percent : 0,
       friend_discount_eligible: Boolean(result.data.friend_discount_eligible),
       referrer_code: result.data.referrer_code ?? null,
+      friend_hold_token: typeof result.data.friend_hold_token === 'string' ? result.data.friend_hold_token : null,
+      friend_hold_expires_at:
+        typeof result.data.friend_hold_expires_at === 'number' ? result.data.friend_hold_expires_at : null,
     }
   } catch {
     // The Checkout opens with the promotion code box instead.
@@ -275,15 +288,32 @@ export async function affiliatePromotionCode(accessToken: string | undefined, jo
   return info.promotion_code
 }
 
-/** Record the Checkout step. Bookkeeping only: it gives up after `timeoutMs` and never throws; the Worker answers before it writes. */
-export async function reportAffiliateCheckout(accessToken: string | undefined, journey: AffiliateJourney | null, session: string | undefined, plan: string, timeoutMs = 1500) {
-  if (!journey || !accessToken || !session) return
+/**
+ * Record the Checkout step (and bind or release any Friend-discount Checkout hold, Codex #3).
+ * Never throws so a network hiccup never blocks a purchase.
+ */
+export async function reportAffiliateCheckout(
+  accessToken: string | undefined,
+  journey: AffiliateJourney | null,
+  session: string | undefined,
+  plan: string,
+  timeoutMs = 1500,
+  hold?: { friendHoldToken?: string | null; releaseFriendHold?: boolean; expiresAt?: number | null }
+) {
+  const hasHold = Boolean(hold?.friendHoldToken)
+  if (!accessToken || (!hasHold && (!journey || !session))) return
   try {
+    const body: Record<string, unknown> = { plan }
+    if (journey?.visitor) body.visitor = journey.visitor
+    if (session) body.session = session
+    if (hold?.friendHoldToken) body.friend_hold_token = hold.friendHoldToken
+    if (hold?.releaseFriendHold) body.release_friend_hold = true
+    if (typeof hold?.expiresAt === 'number') body.expires_at = hold.expiresAt
     await workerRequest('/api/affiliate/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', accessToken },
-      body: JSON.stringify({ visitor: journey.visitor, session, plan }),
-      signal: AbortSignal.timeout(timeoutMs),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(hasHold ? Math.max(timeoutMs, 3500) : timeoutMs),
     })
   } catch {
     // Never block a purchase on the journey record.

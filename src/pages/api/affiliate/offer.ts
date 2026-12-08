@@ -5,6 +5,7 @@ import { affiliateOffer } from '@/lib/affiliate-discount'
 import { affiliateCode } from '@/lib/affiliate-journey'
 import type { AffiliateOffer } from '@/lib/affiliate-offer'
 import { authCookieOptions, LEGACY_AUTH_COOKIE } from '@/lib/auth-cookie'
+import { lifetimePrices } from '@/lib/lifetime-pricing'
 import { workerRequest } from '@/lib/worker-api'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
@@ -90,12 +91,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
         let offer: AffiliateOffer | null = null
         if (promoOffer && friendOffer) {
+            // Codex #24: do not blindly prefer a fixed-amount promo or smaller recurring promo
+            // across all plans when the Friend first-purchase discount saves more on Lifetime plans.
             const promoRecurring = promoOffer.duration === 'forever' || promoOffer.duration === 'repeating'
-            const promoWins =
-                promoRecurring ||
-                promoOffer.amountOff !== null ||
-                (promoOffer.percentOff ?? 0) >= friendPercent
-            offer = promoWins ? { ...promoOffer, kind: 'promo' } : friendOffer
+            const coversLifetime =
+                promoOffer.allPlans ||
+                promoOffer.plans.some((p) => p === 'Standard' || p === 'Premium' || p === 'Teams')
+            const ltStandardCents = lifetimePrices().standard.cents
+            const friendStandardOff = Math.round((ltStandardCents * friendPercent) / 100)
+            const promoBeatsFriend =
+                promoOffer.percentOff !== null
+                    ? promoOffer.percentOff >= friendPercent || (promoRecurring && promoOffer.cloud && !coversLifetime)
+                    : promoOffer.amountOff !== null
+                    ? promoOffer.amountOff >= friendStandardOff
+                    : false
+            offer = promoBeatsFriend ? { ...promoOffer, kind: 'promo' } : friendOffer
         } else if (promoOffer) {
             offer = { ...promoOffer, kind: 'promo' }
         } else if (friendOffer) {

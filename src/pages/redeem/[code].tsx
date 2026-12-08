@@ -55,6 +55,7 @@ interface OwnedMeta {
   expiresAt: string | null
   friendDiscountPercent: number
   currentPlan: string | null
+  hasPaidCloud?: boolean
   redeemedAt: string | null
   grantEndsAt: string | null
 }
@@ -175,8 +176,12 @@ function describe(info: RedeemCodeInfo): Partial<RedeemPageProps> {
         usedCount: info.used_count,
         remaining: info.remaining,
         expiresAt: info.expires_at ?? null,
-        friendDiscountPercent: info.friend_discount_percent ?? 10,
+        friendDiscountPercent:
+          typeof info.friend_discount_percent === 'number' && info.friend_discount_percent > 0
+            ? info.friend_discount_percent
+            : 0,
         currentPlan: info.current_plan ?? null,
+        hasPaidCloud: Boolean(info.has_paid_cloud),
         redeemedAt: info.redeemed_at ?? null,
         grantEndsAt: info.grant_ends_at ?? null,
       },

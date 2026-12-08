@@ -86,8 +86,10 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
       typeof params?.code === 'string' ? params.code : ''
     )
     let status: InviteStatus = code ? 'unknown' : 'invalid'
-    let friendDiscountPercent = INVITER_TERMS.friendDiscountPercent
-    let windowDays = INVITER_TERMS.windowDays
+    // Codex #19: default to 0 until the Worker confirms a positive `friend_discount_percent`,
+    // so rolling deploys against an older Worker (or discount=0 config) never promise 10% off.
+    let friendDiscountPercent = 0
+    let windowDays = 30
     let referrerName: string | null = null
     let affiliateVia: string | null = null
     let isOwn = false
@@ -114,9 +116,11 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
       clearTimeout(timer)
       if (result.ok) {
         status = result.data.valid ? 'valid' : 'invalid'
-        if (typeof result.data.friend_discount_percent === 'number') {
-          friendDiscountPercent = result.data.friend_discount_percent
-        }
+        friendDiscountPercent =
+          typeof result.data.friend_discount_percent === 'number' &&
+          result.data.friend_discount_percent > 0
+            ? result.data.friend_discount_percent
+            : 0
         if (typeof result.data.window_days === 'number' && result.data.window_days > 0) {
           windowDays = result.data.window_days
         }

@@ -247,8 +247,10 @@ export default function InviteFriends({
       )
     } else if (result.data.for_upgrade) {
       setRedeemNotice('Your code is saved and counts when you upgrade to a higher plan.')
-    } else {
+    } else if ((result.data.friend_discount_percent ?? 0) > 0) {
       setRedeemNotice('Referral code saved. Your first-purchase friend discount is active.')
+    } else {
+      setRedeemNotice('Your referral code is saved on your account.')
     }
     await load()
   }
@@ -303,8 +305,12 @@ export default function InviteFriends({
 
       {summary &&
         (() => {
+          // Codex #19: only display the Friend discount promise when the Worker confirms a positive percent.
           const friendDiscountPercent =
-            summary.friend_discount_percent ?? INVITER_TERMS.friendDiscountPercent
+            typeof summary.friend_discount_percent === 'number' &&
+            summary.friend_discount_percent > 0
+              ? summary.friend_discount_percent
+              : 0
           const ratePercent =
             summary.commission_rate_percent ??
             summary.inviter_rate_percent ??
