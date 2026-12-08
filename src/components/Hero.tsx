@@ -15,6 +15,7 @@ import { HeroShowcase } from '@/components/HeroShowcase'
 import { HeroBackdrop } from '@/components/HeroBackdrop'
 import { HeroLayout } from '@/components/home/HeroLayout'
 import { trackEvent } from '@/lib/analytics'
+import { useVisitorOs } from '@/lib/visitor-os'
 import { ANDROID_APP_SECTION_ID } from '@/data/androidApp'
 import { IPHONE_APP_SECTION_ID } from '@/data/iphoneApp'
 import { SITE_DESCRIPTION } from '@/data/siteMetadata'
@@ -82,14 +83,21 @@ const heroPlatforms = [
   },
 ]
 
-/** Above the headline when no sale runs: Enconvo on Windows, linked to its download. */
+/**
+ * Above the headline when no sale runs: Enconvo on Windows and Linux, linked to the download
+ * page's Linux section for a Linux visitor and its Windows section for everyone else.
+ */
 function WindowsNewsPill() {
   const { t, locale } = useI18n()
+  const os = useVisitorOs()
   return (
     <div className={styles.newsPillRow}>
       <a
         className={styles.newsPill}
-        href={localizePath('/download#windows', locale)}
+        href={localizePath(
+          os === 'linux' ? '/download#linux' : '/download#windows',
+          locale,
+        )}
         onClick={() =>
           trackEvent('announcement_click', {
             target: 'windows_beta',
@@ -99,9 +107,10 @@ function WindowsNewsPill() {
       >
         <b>
           <WindowsLogoIcon className="h-3 w-3" />
+          <LinuxLogoIcon className="h-[13px] w-[13px]" />
           {t('New')}
         </b>
-        <span>{t('Enconvo now runs on Windows')}</span>
+        <span>{t('Enconvo now runs on Windows and Linux')}</span>
         <svg
           viewBox="0 0 24 24"
           fill="none"

@@ -206,10 +206,12 @@
 
 /* Above the headline when no sale runs (the sale pill takes the place while one does). */
 .newsPillRow { display: flex; justify-content: center; margin: 0 0 26px; }
-.newsPill { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; padding-block: 0; padding-inline: 4px 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: #f4f4f6; font-size: 14px; font-weight: 500; line-height: 20px; transition: border-color 160ms, background-color 160ms; }
+.newsPill { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 34px; padding-block: 3px; padding-inline: 4px 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: #f4f4f6; font-size: 14px; font-weight: 500; line-height: 20px; transition: border-color 160ms, background-color 160ms; }
 .newsPill:hover { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08); }
 .newsPill b { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #f4f4f6; color: #07080a; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .newsPill > svg { width: 14px; height: 14px; flex: none; color: #c2c6c9; }
+/* On a narrow phone the text takes two even lines beside the badge instead of running off the screen. */
+.newsPill > span { min-width: 0; text-wrap: balance; }
 .heroProof { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; min-height: 44px; margin-top: 20px; padding: 6px 14px 6px 10px; border: 1px solid var(--home-stroke); border-radius: 22px; background: rgba(255,255,255,.035); color: #cdcdcd; font-size: 13px; line-height: 18px; transition: border-color 160ms, background-color 160ms; }
 .heroProof:hover { border-color: var(--home-stroke-strong); background: rgba(255,255,255,.06); }
 .heroProofFaces { display: flex; align-items: center; }
