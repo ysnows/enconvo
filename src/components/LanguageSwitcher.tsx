@@ -90,7 +90,7 @@ function triggerClass(look: Look, open: boolean) {
         ? 'border-white/25 bg-[#202832]'
         : 'border-white/10 bg-[#141A22]/90'
     } ${focusRing}`
-  // The site header's row, beside the Discord and X icons: their gray and box height.
+  // The site header's row, beside the X icon: its gray and box height.
   if (look === 'compact')
     return `inline-flex h-7 min-w-[28px] items-center justify-center whitespace-nowrap rounded-lg px-1.5 text-xs font-semibold leading-none transition-colors ${
       open
