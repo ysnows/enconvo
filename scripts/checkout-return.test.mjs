@@ -37,6 +37,12 @@ async function checkoutRoute() {
     '@/lib/affiliate-journey': {
       affiliateJourneyFrom: () => null,
       affiliateMetadata: () => ({}),
+      affiliateCheckoutDiscount: async () => ({
+        promotion_code: null,
+        friend_discount_percent: 0,
+        friend_discount_eligible: false,
+        referrer_code: null,
+      }),
       affiliatePromotionCode: async () => null,
       reportAffiliateCheckout: async () => {},
     },
@@ -47,6 +53,9 @@ async function checkoutRoute() {
     },
     '@/lib/affiliate-discount': {
       affiliateDiscountQuote: async () => null,
+      friendDiscountQuote: async () => null,
+      pickBestReferralQuote: () => null,
+      resolveCheckoutDiscount: () => null,
       checkoutDiscount: () => null,
       isInvalidRequest: () => false,
     },

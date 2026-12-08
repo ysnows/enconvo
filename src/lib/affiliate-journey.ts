@@ -210,26 +210,69 @@ export function affiliateMetadata(journey: AffiliateJourney | null): Record<stri
   return journey ? { via: journey.via, via_visitor: journey.visitor } : {}
 }
 
+export interface AffiliateCheckoutDiscountInfo {
+  promotion_code: string | null
+  friend_discount_percent: number
+  friend_discount_eligible: boolean
+  referrer_code: string | null
+}
+
+const EMPTY_CHECKOUT_DISCOUNT: AffiliateCheckoutDiscountInfo = {
+  promotion_code: null,
+  friend_discount_percent: 0,
+  friend_discount_eligible: false,
+  referrer_code: null,
+}
+
+/**
+ * The referral checkout discount for this buyer (ADR 0090, Referral 2.0): either an Affiliate's
+ * promotion code or the automatic Friend first-purchase discount (from the browser journey cookie
+ * or the signed-in account's attribution). Safe against older Workers (new fields optional).
+ */
+export async function affiliateCheckoutDiscount(
+  accessToken: string | undefined,
+  journey: AffiliateJourney | null,
+  plan: string | null = null,
+  timeoutMs = 4000
+): Promise<AffiliateCheckoutDiscountInfo> {
+  if (!accessToken) return EMPTY_CHECKOUT_DISCOUNT
+  try {
+    const body: Record<string, string> = {}
+    if (journey?.visitor) body.visitor = journey.visitor
+    if (plan) body.plan = plan
+    const result = await workerRequest<{
+      promotion_code?: string | null
+      friend_discount_percent?: number
+      friend_discount_eligible?: boolean
+      referrer_code?: string | null
+    }>('/api/affiliate/discount', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', accessToken },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!result.ok) return EMPTY_CHECKOUT_DISCOUNT
+    const percent = Number(result.data.friend_discount_percent ?? 0)
+    return {
+      promotion_code: result.data.promotion_code ?? null,
+      friend_discount_percent: Number.isFinite(percent) && percent > 0 ? percent : 0,
+      friend_discount_eligible: Boolean(result.data.friend_discount_eligible),
+      referrer_code: result.data.referrer_code ?? null,
+    }
+  } catch {
+    // The Checkout opens with the promotion code box instead.
+    return EMPTY_CHECKOUT_DISCOUNT
+  }
+}
+
 /**
  * The promotion code of the Affiliate whose link brought this journey, for its Checkout; null for
- * none or no answer in time. The Worker opens a new database connection for it, which takes about
- * 1.5 seconds, so it gets 4.
+ * none or no answer in time.
  */
 export async function affiliatePromotionCode(accessToken: string | undefined, journey: AffiliateJourney | null, plan: string | null = null, timeoutMs = 4000): Promise<string | null> {
   if (!journey || !accessToken) return null
-  try {
-    // The plan lets a link opened after an earlier purchase count for an upgrade.
-    const result = await workerRequest<{ promotion_code: string | null }>('/api/affiliate/discount', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', accessToken },
-      body: JSON.stringify(plan ? { visitor: journey.visitor, plan } : { visitor: journey.visitor }),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-    return result.ok ? result.data.promotion_code : null
-  } catch {
-    // The Checkout opens with the promotion code box instead.
-    return null
-  }
+  const info = await affiliateCheckoutDiscount(accessToken, journey, plan, timeoutMs)
+  return info.promotion_code
 }
 
 /** Record the Checkout step. Bookkeeping only: it gives up after `timeoutMs` and never throws; the Worker answers before it writes. */

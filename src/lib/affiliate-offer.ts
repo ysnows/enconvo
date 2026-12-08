@@ -2,8 +2,14 @@
 // says it: the server works it out from Stripe (`affiliateOffer`), the page words it.
 
 export interface AffiliateOffer {
-    /** The code as Stripe spells it, such as `KENMOO2026`. */
+    /** The code as Stripe spells it, such as `KENMOO2026`, or `""` for an automatic Friend discount. */
     code: string
+    /** `'friend'` for the automatic Referral 2.0 first-purchase Friend discount; `'promo'` (default) for a linked Stripe promo code. */
+    kind?: 'promo' | 'friend'
+    /** Referrer display name when known (e.g. "Minh"). */
+    referrerName?: string | null
+    /** Attribution window in days (e.g. 90). */
+    windowDays?: number
     percentOff: number | null
     /** In USD cents. */
     amountOff: number | null
@@ -29,6 +35,9 @@ function list(items: string[]) {
 
 /** The pricing section's sentence for `offer`, such as "40% off Standard, Premium and Teams." after the code. */
 export function offerTerms(offer: AffiliateOffer): string {
+    if (offer.kind === 'friend' && offer.percentOff) {
+        return `${offer.percentOff}% off your first Lifetime license or Cloud plan. On a Cloud plan, it covers the first payment.`
+    }
     const discount = offer.percentOff ? `${offer.percentOff}% off` : money(offer.amountOff ?? 0) + ' off'
     let terms = `${discount} ${offer.allPlans ? 'any plan' : list(offer.plans)}.`
     if (offer.cloud && offer.duration === 'once') terms += ' On a Cloud plan, it covers the first payment.'

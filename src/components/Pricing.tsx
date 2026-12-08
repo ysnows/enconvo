@@ -8,7 +8,7 @@ import cards from '@/styles/PricingCards.module.css'
 import clsx from 'clsx'
 import Link from 'next/link'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { AffiliateOffer } from '@/components/AffiliateOffer'
+import { AffiliateOffer, useAffiliateOffer } from '@/components/AffiliateOffer'
 import { ByVisitorOs } from '@/components/ByVisitorOs'
 import { LinuxLogoIcon, WindowsLogoIcon } from '@/components/PlatformIcons'
 import { SaleCountdown, saleLastDay } from '@/components/Sale'
@@ -1625,11 +1625,13 @@ function LicenseCard({
   onTier,
   now,
   saleBadge,
+  friendPercent = 0,
 }: {
   tier: LicenseTier
   onTier: (tier: LicenseTier) => void
   now: number
   saleBadge?: string
+  friendPercent?: number
 }) {
   const { t, locale } = useI18n()
   const [seats, setSeats] = useState(TEAMS_MIN_SEATS)
@@ -1642,7 +1644,13 @@ function LicenseCard({
     : tier === 'Premium'
     ? prices.premium.cents
     : prices.standard.cents
-  const payCents = saleCents(listCents, now)
+  const payCents =
+    friendPercent > 0
+      ? isTeams
+        ? Math.round((prices.teams.cents * (100 - friendPercent)) / 100) +
+          Math.max(0, seats - TEAMS_MIN_SEATS) * prices.teams_seat.cents
+        : Math.round((listCents * (100 - friendPercent)) / 100)
+      : saleCents(listCents, now)
   const price = usd(payCents)
   const onSale = Boolean(saleBadge)
   // A struck price shares the line with the figure, so a long one steps down rather than wraps.
@@ -1929,7 +1937,15 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
     if (window.location.hash === '#pricing-teams') setLicenseTier('Teams')
   }, [])
   const sale = lifetimeSale(now)
+  const offer = useAffiliateOffer()
   const saleBadge = sale ? t(sale.badge, { p0: sale.percentOff }) : undefined
+  const friendPercent =
+    !sale && offer?.kind === 'friend' && offer.percentOff ? offer.percentOff : 0
+  const friendBadge =
+    friendPercent > 0
+      ? t('Friend discount −{p0}%', { p0: friendPercent })
+      : undefined
+  const cardBadge = saleBadge ?? friendBadge
 
   return (
     <section
@@ -1984,7 +2000,8 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
             tier={licenseTier}
             onTier={setLicenseTier}
             now={now}
-            saleBadge={saleBadge}
+            saleBadge={cardBadge}
+            friendPercent={friendPercent}
           />
           <CloudCard
             billing={billing}
@@ -1992,6 +2009,8 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
             sale={
               sale && saleBadge
                 ? { badge: saleBadge, percentOff: sale.percentOff }
+                : friendBadge && friendPercent > 0
+                ? { badge: friendBadge, percentOff: friendPercent }
                 : undefined
             }
           />

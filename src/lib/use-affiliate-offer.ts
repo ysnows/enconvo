@@ -18,13 +18,19 @@ export function useAffiliateOffer(): Offer | null {
     // The address bar first: the journey cookie is written by the app's effect, which runs after this one.
     const via =
       affiliateCode(new URLSearchParams(window.location.search).get('via')) ??
-      readAffiliateJourney()?.via
-    if (!via) return
-    let cancelled = false
+      readAffiliateJourney()?.via ??
+      null
     const signedIn = mayHaveAuthState()
-    const key = `${via}:${signedIn ? 'auth' : 'anon'}`
+    // Signed-in accounts may have account-level referral attribution (from /i/<code>, a typed code,
+    // or an owned Redeem code) with no `enconvo_via` cookie, so ask the offer endpoint for them too.
+    if (!via && !signedIn) return
+    let cancelled = false
+    const key = `${via ?? ''}:${signedIn ? 'auth' : 'anon'}`
     if (!offers.has(key)) {
-      const url = `/api/affiliate/offer?via=${encodeURIComponent(via)}${signedIn ? '&personalized=1' : ''}`
+      const params = new URLSearchParams()
+      if (via) params.set('via', via)
+      if (signedIn) params.set('personalized', '1')
+      const url = `/api/affiliate/offer?${params.toString()}`
       offers.set(
         key,
         fetch(url)

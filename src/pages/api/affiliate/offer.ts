@@ -26,30 +26,74 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         return res.status(405).end()
     }
     const via = affiliateCode(req.query.via)
-    if (!via) {
+    const hasCookie = hasAuthCookie(req.cookies)
+    if (!via && !hasCookie) {
         res.setHeader('Cache-Control', 'no-store')
-        return res.status(400).json({ offer: null })
+        return res.status(200).json({ offer: null })
     }
-    const personalized = req.query.personalized === '1' || hasAuthCookie(req.cookies)
+    const personalized = req.query.personalized === '1' || hasCookie || !via
     try {
         let accessToken: string | undefined
-        if (hasAuthCookie(req.cookies)) {
+        if (hasCookie) {
             const supabase = createServerSupabaseClient({ req, res }, { cookieOptions: authCookieOptions })
             const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
             accessToken = session?.access_token
         }
+        if (!via && !accessToken) {
+            res.setHeader('Cache-Control', 'private, no-store')
+            return res.status(200).json({ offer: null })
+        }
         const headers: Record<string, string> = { 'Content-Type': 'application/json' }
         if (accessToken) headers.accessToken = accessToken
-        const result = await workerRequest<{ promotion_code: string | null }>('/api/affiliate/offer', {
+        const result = await workerRequest<{
+            promotion_code: string | null
+            friend_discount_percent?: number
+            referrer_name?: string | null
+            already_paid?: boolean
+            window_days?: number
+        }>('/api/affiliate/offer', {
             method: 'POST',
             headers,
-            body: JSON.stringify({ via }),
+            body: JSON.stringify(via ? { via } : {}),
             // The Worker opens a new database connection for it, which takes about 1.5 seconds.
             signal: AbortSignal.timeout(4000),
         })
         if (!result.ok) throw new Error(`Worker answered ${result.status} ${result.reason}`)
         const code = result.data.promotion_code
-        const offer = code ? await affiliateOffer(stripe, code) : null
+        const promoOffer = code ? await affiliateOffer(stripe, code) : null
+        const friendPercent = Number(result.data.friend_discount_percent ?? 0)
+        const friendEligible = friendPercent > 0 && result.data.already_paid !== true
+        const friendOffer: AffiliateOffer | null = friendEligible
+            ? {
+                  code: '',
+                  kind: 'friend',
+                  referrerName: result.data.referrer_name ?? null,
+                  windowDays: result.data.window_days ?? 90,
+                  percentOff: friendPercent,
+                  amountOff: null,
+                  duration: 'once',
+                  months: null,
+                  plans: ['Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'],
+                  allPlans: true,
+                  cloud: true,
+                  minimum: null,
+              }
+            : null
+
+        let offer: AffiliateOffer | null = null
+        if (promoOffer && friendOffer) {
+            const promoRecurring = promoOffer.duration === 'forever' || promoOffer.duration === 'repeating'
+            const promoWins =
+                promoRecurring ||
+                promoOffer.amountOff !== null ||
+                (promoOffer.percentOff ?? 0) >= friendPercent
+            offer = promoWins ? { ...promoOffer, kind: 'promo' } : friendOffer
+        } else if (promoOffer) {
+            offer = { ...promoOffer, kind: 'promo' }
+        } else if (friendOffer) {
+            offer = friendOffer
+        }
+
         if (personalized) {
             res.setHeader('Cache-Control', 'private, no-store')
         } else {

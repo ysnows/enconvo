@@ -2,9 +2,9 @@ import { getLocale, localizePath } from '@/i18n/locale'
 import Stripe from 'stripe'
 import { withAuth } from '@/utils/auth'
 import {
+  affiliateCheckoutDiscount,
   affiliateJourneyFrom,
   affiliateMetadata,
-  affiliatePromotionCode,
   reportAffiliateCheckout,
 } from '@/lib/affiliate-journey'
 import {
@@ -14,8 +14,10 @@ import {
 } from '@/lib/campaign-journey'
 import {
   affiliateDiscountQuote,
-  checkoutDiscount,
+  friendDiscountQuote,
   isInvalidRequest,
+  pickBestReferralQuote,
+  resolveCheckoutDiscount,
 } from '@/lib/affiliate-discount'
 import { checkoutPriceId } from '@/lib/stripe-prices'
 import { checkoutRenewalTerms } from '@/lib/renewal-terms'
@@ -171,22 +173,43 @@ async function handler(req, res) {
         ? checkoutRenewalTerms(stripe, line_items)
         : Promise.resolve(null)
 
-    // A visitor an Affiliate's link brought gets that Affiliate's promotion code applied, and
-    // a lifetime license gets a running sale's coupon when that takes more off; everyone else
-    // can type a code. Stripe takes one or the other, never both.
-    const affiliate = ownCode
+    // A referred visitor/account gets their referrer's promotion code or the automatic Friend
+    // first-purchase discount (Referral 2.0), weighed against any running sale so the largest
+    // single discount wins; everyone else sees the promotion code box.
+    const discountInfo = ownCode
       ? null
-      : await affiliateDiscountQuote(
-          stripe,
-          await affiliatePromotionCode(req.accessToken, journey, lookupKey),
-          line_items,
-          now
-        )
+      : await affiliateCheckoutDiscount(req.accessToken, journey, lookupKey)
+    const [promoQuote, friendQuote] = ownCode || !discountInfo
+      ? [null, null]
+      : await Promise.all([
+          affiliateDiscountQuote(stripe, discountInfo.promotion_code, line_items, now),
+          discountInfo.friend_discount_eligible && discountInfo.friend_discount_percent > 0
+            ? friendDiscountQuote(
+                stripe,
+                discountInfo.friend_discount_percent,
+                lookupKey,
+                line_items,
+                now
+              )
+            : Promise.resolve(null),
+        ])
+    const affiliate = pickBestReferralQuote(promoQuote, friendQuote)
     const terms = await renewalTerms
     if (terms) session_data.custom_text = { submit: { message: terms } }
-    const discounts = ownCode
+    const resolved = ownCode
       ? null
-      : checkoutDiscount(lookupKey, line_items, affiliate, now)
+      : resolveCheckoutDiscount(lookupKey, line_items, affiliate, now)
+    const discounts = resolved?.discounts ?? null
+    if (resolved?.source === 'friend' && resolved.friendPercent) {
+      session_data.metadata = {
+        ...session_data.metadata,
+        friend_discount: '1',
+        friend_discount_percent: String(resolved.friendPercent),
+        ...(!journey && discountInfo?.referrer_code
+          ? { via: discountInfo.referrer_code }
+          : {}),
+      }
+    }
     let session: Stripe.Checkout.Session
     try {
       session = await stripe.checkout.sessions.create(

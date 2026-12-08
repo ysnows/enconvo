@@ -49,13 +49,18 @@ export function AffiliateOfferToast() {
     }
   }, [offer, onPage, router.asPath])
 
-  if (!offer || !onPage || pricingInView || dismissed === offer.code)
-    return null
+  const offerKey = offer
+    ? offer.kind === 'friend'
+      ? `friend:${offer.percentOff ?? 0}`
+      : offer.code
+    : ''
+
+  if (!offer || !onPage || pricingInView || dismissed === offerKey) return null
 
   const dismiss = () => {
-    setDismissed(offer.code)
+    setDismissed(offerKey)
     try {
-      localStorage.setItem(DISMISSED_KEY, offer.code)
+      localStorage.setItem(DISMISSED_KEY, offerKey)
     } catch {}
   }
 
@@ -72,15 +77,26 @@ export function AffiliateOfferToast() {
         />
         <div className="min-w-0 flex-1 py-0.5">
           <p className="text-sm font-medium text-content">
-            <I18nText
-              source={'Code {p0} is applied for you at checkout'}
-              values={{
-                p0: <span className="tracking-[0.02em]">{offer.code}</span>,
-              }}
-            />
+            {offer.kind === 'friend' && offer.percentOff ? (
+              <I18nText
+                source={'Friend discount −{p0}% applied at checkout'}
+                values={{ p0: offer.percentOff }}
+              />
+            ) : (
+              <I18nText
+                source={'Code {p0} is applied for you at checkout'}
+                values={{
+                  p0: <span className="tracking-[0.02em]">{offer.code}</span>,
+                }}
+              />
+            )}
           </p>
           <p className="mt-0.5 text-[13px] leading-[18px] text-content-muted">
-            {t(offerTerms(offer))}
+            {offer.kind === 'friend' && offer.percentOff
+              ? t(
+                  'Applies automatically to your first Lifetime license or Cloud plan.'
+                )
+              : t(offerTerms(offer))}
           </p>
           <Link
             href="/#pricing"

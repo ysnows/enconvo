@@ -1,16 +1,102 @@
 import type Stripe from 'stripe'
 import type { AffiliateOffer } from './affiliate-offer'
-import { isLifetimeKey, lifetimeSale, lifetimeSubtotal } from './lifetime-pricing'
+import { isLifetimeKey, lifetimePrices, lifetimeSale, lifetimeSubtotal } from './lifetime-pricing'
 import { checkoutPriceId, SUBSCRIPTION_CENTS } from './stripe-prices'
 
-// An Affiliate's promotion code, applied for the visitor its link brought (ADR 0090): the
-// Worker names the code of the Affiliate behind the visitor's latest recorded visit, and the
-// Checkout opens with it applied, as if the visitor had typed it. Stripe can't show the code
-// box next to an applied code, so a code that wouldn't take (inactive, used up, for other
-// products, above the order's minimum) is left out and the visitor gets the box instead.
-// The pricing section says so beforehand (`affiliateOffer`), from the same checks.
+// An Affiliate's promotion code or the Referral 2.0 automatic Friend first-purchase discount,
+// applied for a referred visitor/account (ADR 0090, Referral 2.0): the Worker names the
+// Affiliate's promotion code and/or Friend discount eligibility, and the Checkout opens with
+// the best single discount applied. Stripe can't show the code box next to an applied discount,
+// so if nothing applies the visitor gets the promotion code box instead.
 
 type PaymentClient = Pick<Stripe, 'prices' | 'promotionCodes'>
+type CouponClient = Pick<Stripe, 'coupons' | 'prices'>
+
+/** Plans eligible for the Referral 2.0 Friend first-purchase discount (never points packs or standalone teams_seat). */
+export const FRIEND_DISCOUNT_PLANS = new Set([
+    'standard',
+    'premium',
+    'teams',
+    'monthly',
+    'yearly',
+    'pro_monthly',
+    'pro_yearly',
+    'max_monthly',
+    'max_yearly',
+])
+
+export function isFriendDiscountEligiblePlan(lookupKey: string | null | undefined): boolean {
+    return Boolean(lookupKey && FRIEND_DISCOUNT_PLANS.has(lookupKey))
+}
+
+export function friendCouponId(percent: number): string {
+    return `FRIEND_REFERRAL_${percent}PCT`
+}
+
+const verifiedFriendCoupons = new Set<string>()
+
+/**
+ * Find or create the stable Stripe coupon for the Referral 2.0 Friend first-purchase discount
+ * (`percent_off`, `duration: once`, `applies_to` limited to the 9 lifetime & Cloud plan products).
+ */
+export async function ensureFriendDiscountCoupon(
+    stripe: CouponClient,
+    percent: number,
+    now = Date.now()
+): Promise<string | null> {
+    if (!Number.isInteger(percent) || percent <= 0 || percent > 50) return null
+    const id = friendCouponId(percent)
+    if (verifiedFriendCoupons.has(id)) return id
+    try {
+        const existing = await stripe.coupons.retrieve(id)
+        if (existing?.valid && existing.percent_off === percent && existing.duration === 'once') {
+            verifiedFriendCoupons.add(id)
+            return id
+        }
+    } catch (error) {
+        const code = (error as { statusCode?: number; code?: string })?.statusCode ?? (error as { code?: string })?.code
+        if (code !== 404 && code !== 'resource_missing') {
+            console.warn('Friend discount coupon retrieve failed:', (error as Error).message)
+            return null
+        }
+    }
+    try {
+        const lt = lifetimePrices(now)
+        const priceIds = [
+            lt.standard.id,
+            lt.premium.id,
+            lt.teams.id,
+            ...Object.keys(SUBSCRIPTION_CENTS).map((key) => checkoutPriceId(key, now)).filter((pid): pid is string => Boolean(pid)),
+        ]
+        const retrieved = await Promise.all(priceIds.map((pid) => stripe.prices.retrieve(pid).catch(() => null)))
+        const products = [
+            ...new Set(
+                retrieved
+                    .map((p) => (p ? (typeof p.product === 'string' ? p.product : p.product?.id) : null))
+                    .filter((pid): pid is string => Boolean(pid))
+            ),
+        ]
+        await stripe.coupons.create({
+            id,
+            name: `Friend discount (${percent}% off)`,
+            percent_off: percent,
+            duration: 'once',
+            ...(products.length ? { applies_to: { products } } : {}),
+        })
+        verifiedFriendCoupons.add(id)
+        return id
+    } catch (error) {
+        try {
+            const raced = await stripe.coupons.retrieve(id)
+            if (raced?.valid && raced.percent_off === percent) {
+                verifiedFriendCoupons.add(id)
+                return id
+            }
+        } catch {}
+        console.warn('Friend discount coupon create failed:', (error as Error).message)
+        return null
+    }
+}
 
 /** The active promotion code `code`, with its coupon's products, if a Checkout could take it now; else null. */
 export async function usablePromotion(stripe: PaymentClient, code: string, now = Date.now()): Promise<Stripe.PromotionCode | null> {
@@ -26,12 +112,59 @@ export async function usablePromotion(stripe: PaymentClient, code: string, now =
 
 type Discounts = Stripe.Checkout.SessionCreateParams.Discount[]
 
-/** An Affiliate's Checkout discount, with how much it takes off the order, in cents. */
+/** An Affiliate's or Friend Checkout discount, with how much it takes off the order, in cents. */
 export interface AffiliateDiscountQuote {
     discounts: Discounts
     off: number
     /** The code keeps taking off a subscription's renewals (its coupon isn't `duration: once`). */
     recurring?: boolean
+    /** Whether this quote came from a referrer's promotion code or the automatic Friend discount. */
+    source?: 'promo' | 'friend'
+    /** Percent off when `source === 'friend'`. */
+    percent?: number
+}
+
+/** The Referral 2.0 automatic Friend first-purchase discount quote, or null when ineligible. */
+export async function friendDiscountQuote(
+    stripe: CouponClient,
+    percent: number,
+    lookupKey: string,
+    lineItems: Stripe.Checkout.SessionCreateParams.LineItem[],
+    now = Date.now()
+): Promise<AffiliateDiscountQuote | null> {
+    if (!Number.isInteger(percent) || percent <= 0 || percent > 50) return null
+    if (!isFriendDiscountEligiblePlan(lookupKey)) return null
+    try {
+        const couponId = await ensureFriendDiscountCoupon(stripe, percent, now)
+        if (!couponId) return null
+        // Friend coupon applies only to the base plan product (never extra teams_seat lines).
+        const lt = lifetimePrices(now)
+        const baseCents =
+            lookupKey === 'standard'
+                ? lt.standard.cents
+                : lookupKey === 'premium'
+                ? lt.premium.cents
+                : lookupKey === 'teams'
+                ? lt.teams.cents
+                : (SUBSCRIPTION_CENTS[lookupKey] ?? 0) * (lineItems[0]?.quantity ?? 1)
+        const off = Math.round((baseCents * percent) / 100)
+        return { discounts: [{ coupon: couponId }], off, source: 'friend', percent }
+    } catch (error) {
+        console.warn('Friend discount left out:', (error as Error).message)
+        return null
+    }
+}
+
+/** Pick the larger single discount between a referrer's promotion code and the automatic Friend discount. */
+export function pickBestReferralQuote(
+    promo: AffiliateDiscountQuote | null,
+    friend: AffiliateDiscountQuote | null
+): AffiliateDiscountQuote | null {
+    if (promo && !friend) return promo
+    if (friend && !promo) return friend
+    if (!promo || !friend) return null
+    if (promo.recurring) return promo
+    return promo.off >= friend.off ? promo : friend
 }
 
 /** The Checkout discount for the Affiliate's `code`, or null to keep the promotion code box. */
@@ -67,11 +200,53 @@ export async function affiliateDiscountQuote(
         )
         const off = coupon.percent_off ? Math.round((eligible * coupon.percent_off) / 100) : Math.min(coupon.amount_off ?? 0, eligible)
         const recurring = coupon.duration === 'forever' || coupon.duration === 'repeating'
-        return { discounts: [{ promotion_code: promotion.id }], off, ...(recurring ? { recurring } : {}) }
+        return { discounts: [{ promotion_code: promotion.id }], off, source: 'promo', ...(recurring ? { recurring } : {}) }
     } catch (error) {
         console.warn('Affiliate promotion code left out:', (error as Error).message)
         return null
     }
+}
+
+export interface ResolvedCheckoutDiscount {
+    discounts: Discounts
+    source: 'promo' | 'friend' | 'sale'
+    friendPercent?: number
+}
+
+/**
+ * Resolves the winning single discount (sale vs referrer promotion code vs automatic Friend discount)
+ * along with its source so Checkout metadata can record `friend_discount`.
+ */
+export function resolveCheckoutDiscount(
+    lookupKey: string,
+    lineItems: Stripe.Checkout.SessionCreateParams.LineItem[],
+    affiliate: AffiliateDiscountQuote | null,
+    now = Date.now()
+): ResolvedCheckoutDiscount | null {
+    const lifetime = isLifetimeKey(lookupKey)
+    const cloud = Object.hasOwn(SUBSCRIPTION_CENTS, lookupKey)
+    const sale = lifetime || cloud ? lifetimeSale(now) : null
+    if (!sale) {
+        if (!affiliate) return null
+        return {
+            discounts: affiliate.discounts,
+            source: affiliate.source === 'friend' ? 'friend' : 'promo',
+            ...(affiliate.source === 'friend' && affiliate.percent ? { friendPercent: affiliate.percent } : {}),
+        }
+    }
+    if (cloud && affiliate?.recurring) {
+        return { discounts: affiliate.discounts, source: 'promo' }
+    }
+    const subtotal = lifetime ? lifetimeSubtotal(lineItems) : SUBSCRIPTION_CENTS[lookupKey] * (lineItems[0]?.quantity ?? 1)
+    const saleOff = Math.round((subtotal * sale.percentOff) / 100)
+    if (affiliate && affiliate.off >= saleOff) {
+        return {
+            discounts: affiliate.discounts,
+            source: affiliate.source === 'friend' ? 'friend' : 'promo',
+            ...(affiliate.source === 'friend' && affiliate.percent ? { friendPercent: affiliate.percent } : {}),
+        }
+    }
+    return { discounts: [{ coupon: sale.coupon }], source: 'sale' }
 }
 
 /**
@@ -87,14 +262,7 @@ export function checkoutDiscount(
     affiliate: AffiliateDiscountQuote | null,
     now = Date.now()
 ): Discounts | null {
-    const lifetime = isLifetimeKey(lookupKey)
-    const cloud = Object.hasOwn(SUBSCRIPTION_CENTS, lookupKey)
-    const sale = lifetime || cloud ? lifetimeSale(now) : null
-    if (!sale) return affiliate?.discounts ?? null
-    if (cloud && affiliate?.recurring) return affiliate.discounts
-    const subtotal = lifetime ? lifetimeSubtotal(lineItems) : SUBSCRIPTION_CENTS[lookupKey] * (lineItems[0]?.quantity ?? 1)
-    const saleOff = Math.round((subtotal * sale.percentOff) / 100)
-    return affiliate && affiliate.off >= saleOff ? affiliate.discounts : [{ coupon: sale.coupon }]
+    return resolveCheckoutDiscount(lookupKey, lineItems, affiliate, now)?.discounts ?? null
 }
 
 /** True for Stripe refusing a Checkout's parameters, which a Checkout without the discount may not hit. */

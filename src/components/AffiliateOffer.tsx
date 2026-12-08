@@ -15,6 +15,30 @@ export function AffiliateOffer() {
 
   const offer = useAffiliateOffer()
   if (!offer) return null
+  if (offer.kind === 'friend' && offer.percentOff) {
+    return (
+      <p className={styles.offerNote} role="status">
+        {offer.referrerName ? (
+          <I18nText
+            source={
+              '{p0} gave you {p1}% off your first Lifetime license or Cloud plan — applied automatically at checkout.'
+            }
+            values={{
+              p0: <strong dir="auto">{offer.referrerName}</strong>,
+              p1: offer.percentOff,
+            }}
+          />
+        ) : (
+          <I18nText
+            source={
+              'Friend discount −{p0}% is applied automatically at checkout on your first Lifetime license or Cloud plan.'
+            }
+            values={{ p0: offer.percentOff }}
+          />
+        )}
+      </p>
+    )
+  }
   return (
     <p className={styles.offerNote} role="status">
       <I18nText
