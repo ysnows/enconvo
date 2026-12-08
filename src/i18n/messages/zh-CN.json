@@ -2919,5 +2919,8 @@
   "You can't use your own invite code.": "不能使用自己的邀请码。",
   "You've already used an invite code.": "你已使用过邀请码。",
   "Your code is saved and counts when you upgrade to a higher plan.": "邀请码已保存，升级到更高方案时生效。",
-  "Enter an invite code and it counts when you upgrade to a higher plan.": "输入邀请码，升级到更高方案时生效。"
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "输入邀请码，升级到更高方案时生效。",
+  "About what the Cloud plans that renew earn you each month: each customer's latest payment at your current rate, a yearly plan spread over 12 months. Discounts, upgrades and cancellations change it.": "续订的 Cloud 方案每月预计为您带来的收益：按您当前比例计算每位客户的最近一次付款，年付方案均摊到 12 个月。折扣、升级和取消会影响此数值。",
+  "250,000 Cloud points bonus": "赠送 250,000 Cloud 积分",
+  "Payment Successful": "支付成功"
 }

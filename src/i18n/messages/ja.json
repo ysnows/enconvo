@@ -2919,5 +2919,8 @@
   "You can't use your own invite code.": "自分の招待コードは使用できません。",
   "You've already used an invite code.": "すでに招待コードを使用しています。",
   "Your code is saved and counts when you upgrade to a higher plan.": "コードは保存されました。上位プランにアップグレードすると適用されます。",
-  "Enter an invite code and it counts when you upgrade to a higher plan.": "招待コードを入力すると、上位プランへのアップグレード時に適用されます。"
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "招待コードを入力すると、上位プランへのアップグレード時に適用されます。",
+  "About what the Cloud plans that renew earn you each month: each customer's latest payment at your current rate, a yearly plan spread over 12 months. Discounts, upgrades and cancellations change it.": "更新される Cloud プランから毎月見込まれる収益の目安です。各顧客の直近の支払いを現在の料率で計算し、年額プランは12か月に按分します。割引、アップグレード、解約によって変動します。",
+  "250,000 Cloud points bonus": "250,000 クラウドポイント特典",
+  "Payment Successful": "お支払いが完了しました"
 }

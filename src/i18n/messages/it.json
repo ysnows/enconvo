@@ -2919,5 +2919,8 @@
   "You can't use your own invite code.": "Non puoi usare il tuo codice di invito.",
   "You've already used an invite code.": "Hai già usato un codice di invito.",
   "Your code is saved and counts when you upgrade to a higher plan.": "Il tuo codice è stato salvato e varrà quando passerai a un piano superiore.",
-  "Enter an invite code and it counts when you upgrade to a higher plan.": "Inserisci un codice invito e varrà quando passerai a un piano superiore."
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "Inserisci un codice invito e varrà quando passerai a un piano superiore.",
+  "About what the Cloud plans that renew earn you each month: each customer's latest payment at your current rate, a yearly plan spread over 12 months. Discounts, upgrades and cancellations change it.": "Stima dei guadagni mensili dai piani Cloud con rinnovo: ultimo pagamento di ciascun cliente alla tua tariffa attuale, con i piani annuali ripartiti su 12 mesi. Sconti, upgrade e cancellazioni modificano questo valore.",
+  "250,000 Cloud points bonus": "Bonus di 250.000 punti Cloud",
+  "Payment Successful": "Pagamento riuscito"
 }

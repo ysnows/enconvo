@@ -2919,5 +2919,8 @@
   "You can't use your own invite code.": "Je kunt je eigen uitnodigingscode niet gebruiken.",
   "You've already used an invite code.": "Je hebt al een uitnodigingscode gebruikt.",
   "Your code is saved and counts when you upgrade to a higher plan.": "Je code is opgeslagen en telt mee wanneer je naar een hoger abonnement upgradet.",
-  "Enter an invite code and it counts when you upgrade to a higher plan.": "Voer een uitnodigingscode in en deze telt mee wanneer je naar een hoger abonnement upgradet."
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "Voer een uitnodigingscode in en deze telt mee wanneer je naar een hoger abonnement upgradet.",
+  "About what the Cloud plans that renew earn you each month: each customer's latest payment at your current rate, a yearly plan spread over 12 months. Discounts, upgrades and cancellations change it.": "Geschatte maandelijkse inkomsten uit doorlopende Cloud-plannen: de laatste betaling van elke klant tegen je huidige tarief, waarbij een jaarplan over 12 maanden wordt gespreid. Kortingen, upgrades en opzeggingen wijzigen dit bedrag.",
+  "250,000 Cloud points bonus": "250.000 Cloud-punten bonus",
+  "Payment Successful": "Betaling geslaagd"
 }

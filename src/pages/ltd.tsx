@@ -775,7 +775,11 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
                   {[
                     plan.devices,
                     plan.updates,
-                    `${plan.bonusPoints} bonus`,
+                    plan.key === 'standard'
+                      ? '50,000 Cloud points bonus'
+                      : plan.key === 'premium'
+                      ? '150,000 Cloud points bonus'
+                      : '250,000 Cloud points bonus',
                   ].map((feature) => (
                     <li key={feature}>
                       <CheckIcon aria-hidden="true" />

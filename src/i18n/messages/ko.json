@@ -2919,5 +2919,8 @@
   "You can't use your own invite code.": "자신의 초대 코드는 사용할 수 없습니다.",
   "You've already used an invite code.": "이미 초대 코드를 사용했습니다.",
   "Your code is saved and counts when you upgrade to a higher plan.": "코드가 저장되었으며 상위 플랜으로 업그레이드할 때 적용됩니다.",
-  "Enter an invite code and it counts when you upgrade to a higher plan.": "초대 코드를 입력하면 상위 플랜으로 업그레이드할 때 적용됩니다."
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "초대 코드를 입력하면 상위 플랜으로 업그레이드할 때 적용됩니다.",
+  "About what the Cloud plans that renew earn you each month: each customer's latest payment at your current rate, a yearly plan spread over 12 months. Discounts, upgrades and cancellations change it.": "갱신되는 Cloud 플랜으로 매달 예상되는 수익입니다. 각 고객의 최근 결제 금액을 현재 수수료율로 계산하며, 연간 플랜은 12개월로 나누어 반영합니다. 할인, 업그레이드, 해지에 따라 달라집니다.",
+  "250,000 Cloud points bonus": "250,000 클라우드 포인트 보너스",
+  "Payment Successful": "결제 완료"
 }
