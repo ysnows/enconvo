@@ -16,7 +16,7 @@ export function InviteRedeemMessage({
 }) {
   const { t, locale } = useI18n()
 
-  const { title, body } = describeRedeemOutcome(result, locale)
+  const { title, body, retryNote } = describeRedeemOutcome(result, locale)
   const Icon = result.ok ? CheckCircle2 : AlertCircle
   return (
     <>
@@ -38,6 +38,7 @@ export function InviteRedeemMessage({
           )}
         >
           {t(body)}
+          {retryNote ? ` ${t(retryNote)}` : ''}
         </p>
       </div>
     </>

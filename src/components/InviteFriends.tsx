@@ -13,6 +13,7 @@ import {
   INVITE_DEVICE_COPY,
   INVITER_TERMS,
   inviteArrivalMessage,
+  inviteRefusalMessage,
   normalizeInviteCode,
   redeemInvite,
   sumRewardsUsd,
@@ -29,7 +30,7 @@ const STATE_LABEL: Record<InviterState, string> = {
   earned: 'Earned',
   refunded: 'Refunded',
   expired: 'No payment in time',
-  credited_to_affiliate: 'Went to another link',
+  credited_to_affiliate: 'Another link',
   revoked: 'Revoked',
 }
 
@@ -182,7 +183,7 @@ export default function InviteFriends({
     const result = await redeemInvite(accessToken, code, 'code')
     setRedeeming(false)
     if (!result.ok) {
-      setRedeemError(result.message)
+      setRedeemError(inviteRefusalMessage(result))
       return
     }
     clearInviteCookie()
@@ -387,6 +388,21 @@ export default function InviteFriends({
                       invitee.inviter_state && invitee.inviter_state in STATE_LABEL
                         ? invitee.inviter_state
                         : STATUS_STATE[invitee.status]
+                    const isOwnCommission =
+                      state === 'credited_to_affiliate' &&
+                      invitee.inviter_own_commission === true
+                    const commission =
+                      isOwnCommission &&
+                      typeof invitee.inviter_commission_usd === 'number' &&
+                      invitee.inviter_commission_usd > 0
+                        ? formatRewardUsd(invitee.inviter_commission_usd, locale)
+                        : null
+                    const paidAmount =
+                      isOwnCommission &&
+                      typeof invitee.inviter_payment_usd === 'number' &&
+                      invitee.inviter_payment_usd > 0
+                        ? formatRewardUsd(invitee.inviter_payment_usd, locale)
+                        : null
                     return (
                       <li
                         key={invitee.id}
@@ -396,12 +412,32 @@ export default function InviteFriends({
                           {invitee.email}
                         </span>
                         <span className="flex-none text-xs">
-                          <span className={STATE_CLASS[state]}>
-                            {t(STATE_LABEL[state])}
+                          <span
+                            className={
+                              isOwnCommission
+                                ? 'text-green-400'
+                                : STATE_CLASS[state]
+                            }
+                          >
+                            {isOwnCommission
+                              ? commission
+                                ? `${t('Commission')} · +${commission}`
+                                : t('Commission')
+                              : t(STATE_LABEL[state])}
                           </span>
+                          {paidAmount && (
+                            <span className="ml-2 text-gray-400">
+                              <I18nText
+                                source={'Paid {p0}'}
+                                values={{ p0: paidAmount }}
+                              />
+                            </span>
+                          )}
                           <span className="ml-2 text-gray-500">
                             {formatDate(
-                              invitee.qualified_at || invitee.redeemed_at,
+                              (isOwnCommission && invitee.inviter_paid_at) ||
+                                invitee.qualified_at ||
+                                invitee.redeemed_at,
                               locale
                             )}
                           </span>
@@ -486,7 +522,7 @@ export default function InviteFriends({
                   </div>
                   {redeemError ? (
                     <p className="mt-2 text-xs text-red-400" role="status">
-                      {redeemError}
+                      {t(redeemError)}
                     </p>
                   ) : (
                     redemption.window_ends_at && (

@@ -148,9 +148,10 @@ export async function reportAffiliateSignIn(accessToken: string | undefined, use
   } catch {
     // Storage blocked: report again; the Worker records each step once.
   }
-  const result = await workerPost<{ recorded: boolean; via?: string }>('/api/affiliate/sign_in', accessToken, { visitor: journey.visitor })
-  // No `via`: the Worker has no visit for this browser yet (one still waiting to be sent), so report again later.
-  if (!result.ok || !result.data.via) return
+  const result = await workerPost<{ recorded: boolean; via?: string; skipped?: string }>('/api/affiliate/sign_in', accessToken, { visitor: journey.visitor })
+  // No `via` and no `skipped`: the Worker has no visit for this browser yet (one still waiting to be sent), so report again later.
+  // A `skipped` marker (e.g. `top_plan`) means the account cannot be referred, so stop repeating the request this session.
+  if (!result.ok || (!result.data.via && !result.data.skipped)) return
   try {
     sessionStorage.setItem(key, '1')
   } catch {

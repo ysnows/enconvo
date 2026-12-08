@@ -77,6 +77,10 @@ export interface InviteSummary {
         redeemed_at: string | null
         qualified_at: string | null
         inviter_state?: InviterState
+        inviter_own_commission?: boolean
+        inviter_payment_usd?: number | null
+        inviter_commission_usd?: number | null
+        inviter_paid_at?: string | null
     }[]
     redemption: {
         redeemed: boolean
@@ -161,8 +165,40 @@ export function inviteArrivalMessage(rewards: InviteReward[], locale = 'en-US'):
 /** Where the Invitee's reward is paid out: the app, on a device new to Enconvo. */
 export const INVITE_DEVICE_COPY = "a Mac, Windows PC, Linux PC or iPhone that's new to Enconvo"
 
+/** Map a Worker invite refusal reason to a translatable website string, falling back to the Worker message. */
+export function inviteRefusalMessage(result: { reason?: string; message: string }): string {
+    switch (result.reason) {
+        case 'invalid_code':
+            return 'Enter a valid invite code.'
+        case 'already_redeemed':
+            return "You've already used an invite code."
+        case 'not_found':
+            return "This invite code doesn't exist."
+        case 'code_disabled':
+            return 'This invite code is no longer active.'
+        case 'own_code':
+            return "You can't use your own invite code."
+        case 'email_not_eligible':
+            return /alias/i.test(result.message)
+                ? "Invite codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
+                : "Invite codes can't be used with a temporary or agent email address. Sign in with the email you use every day."
+        case 'top_plan':
+            return 'Invite codes work for a first purchase or an upgrade, and this account already has the top plan.'
+        case 'first_purchase_only':
+            return "This account has already bought Enconvo, so a friend's invite no longer applies."
+        case 'window_closed':
+            return 'Invite codes can be used only within 7 days of creating your account.'
+        case 'inviter_newer':
+            return 'This invite code belongs to an account created after yours.'
+        case 'unauthorized':
+            return 'Please sign in first.'
+        default:
+            return result.message
+    }
+}
+
 /** The one wording for an automatic Redemption's outcome (site toast and landing page). */
-export function describeRedeemOutcome(result: RedeemResult, locale = 'en-US'): { title: string; body: string } {
+export function describeRedeemOutcome(result: RedeemResult, locale = 'en-US'): { title: string; body: string; retryNote?: string } {
     if (result.ok) {
         const reward = formatPoints(result.data.reward_points, locale)
         return {
@@ -174,7 +210,8 @@ export function describeRedeemOutcome(result: RedeemResult, locale = 'en-US'): {
     }
     return {
         title: "We couldn't add this invite",
-        body: result.terminal ? result.message : `${result.message} We'll try again the next time you sign in.`,
+        body: inviteRefusalMessage(result),
+        ...(result.terminal ? {} : { retryNote: "We'll try again the next time you sign in." }),
     }
 }
 

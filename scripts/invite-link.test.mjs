@@ -151,3 +151,23 @@ test('the website shares the same /i/ link as the apps', async () => {
   assert.equal(program.referralLink('ken_moo', 'youtube'), 'https://enconvo.com/i/ken_moo?sub=youtube')
   assert.equal(program.affiliateLink('ken_moo'), 'https://enconvo.com/?via=ken_moo')
 })
+
+test('invite refusal reasons map to translatable website strings and fall back to Worker text', async () => {
+  const { inviteRefusalMessage, describeRedeemOutcome } = await inviteLib()
+  assert.equal(
+    inviteRefusalMessage({ reason: 'top_plan', message: 'raw' }),
+    'Invite codes work for a first purchase or an upgrade, and this account already has the top plan.'
+  )
+  assert.equal(
+    inviteRefusalMessage({ reason: 'first_purchase_only', message: 'raw' }),
+    "This account has already bought Enconvo, so a friend's invite no longer applies."
+  )
+  assert.equal(
+    inviteRefusalMessage({ reason: 'email_not_eligible', message: 'an alias of an address' }),
+    "Invite codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
+  )
+  assert.equal(inviteRefusalMessage({ reason: 'custom_unknown', message: 'Custom server text.' }), 'Custom server text.')
+  const retryable = describeRedeemOutcome({ ok: false, status: 503, reason: 'unavailable', message: 'Temporarily busy.', terminal: false, code: 'AB2CDE3F' })
+  assert.equal(retryable.body, 'Temporarily busy.')
+  assert.equal(retryable.retryNote, "We'll try again the next time you sign in.")
+})
