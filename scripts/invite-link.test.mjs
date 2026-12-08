@@ -50,6 +50,8 @@ async function invitePage(codeInfo, router) {
   const invite = await inviteLib()
   const journey = await loadTs('../src/lib/affiliate-journey.ts', { './worker-api': workerApi })
   const translate = (source, values = {}) => String(source).replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`))
+  const lifetimePricing = await loadTs('../src/lib/lifetime-pricing.ts')
+  const stripePrices = await loadTs('../src/lib/stripe-prices.ts', { './lifetime-pricing': lifetimePricing })
   return loadTs('../src/pages/i/[code].tsx', {
     '@/i18n/I18nText': { I18nText: ({ source, values }) => translate(source, Object.fromEntries(Object.entries(values ?? {}).map(([k, v]) => [k, typeof v === 'object' ? renderToStaticMarkup(v) : v]))) },
     '@/i18n/locale': { localizePath: path => path, openGraphLocales: { en: 'en_US', pl: 'pl_PL' } },
@@ -59,16 +61,20 @@ async function invitePage(codeInfo, router) {
     'next/image': () => null,
     'next/link': ({ href, children }) => React.createElement('a', { href }, children),
     'next/router': { useRouter: () => router },
+    '@supabase/auth-helpers-nextjs': { createServerSupabaseClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }) },
+    'lucide-react': { ArrowRight: () => null, Check: () => null, Copy: () => null },
     '@/components/Footer': { Footer: () => null },
     '@/components/ByVisitorOs': await loadTs('../src/components/ByVisitorOs.tsx'),
     '@/lib/desktop-downloads': await loadTs('../src/lib/desktop-downloads.ts'),
     '@/components/PlatformIcons': await loadTs('../src/components/PlatformIcons.tsx'),
     '@/components/SiteNav': { SiteNav: () => null },
     '@/components/InviteRedeemMessage': { InviteRedeemMessage: () => null },
-    '@/components/landing-styles': { metaLabel: '', primaryButton: '', secondaryButton: '' },
     '@/data/iphoneApp': { IPHONE_APP_TESTFLIGHT_URL: 'https://testflight.test' },
     '@/data/siteMetadata': { SITE_URL: 'https://www.enconvo.com' },
     '@/lib/analytics': { trackEvent: () => {} },
+    '@/lib/auth-cookie': { authCookieOptions: {}, LEGACY_AUTH_COOKIE: 'sb-auth' },
+    '@/lib/lifetime-pricing': lifetimePricing,
+    '@/lib/stripe-prices': stripePrices,
     '@/lib/supabase': { supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } },
     '@/lib/invite-auto-redeem': { useInviteRedeemed: () => {} },
     '@/lib/affiliate-journey': journey,
@@ -77,7 +83,7 @@ async function invitePage(codeInfo, router) {
   })
 }
 
-const base = { valid: true, reward_points: 250000, reward_usd: 5 }
+const base = { valid: true, reward_points: 0, reward_usd: 0, friend_discount_percent: 10, window_days: 90 }
 
 async function serverProps(module, code) {
   const headers = {}
@@ -85,30 +91,33 @@ async function serverProps(module, code) {
   return { props: result.props, headers }
 }
 
-test("an Affiliate's link greets with the sign-in gift and starts their Affiliate journey", async () => {
+test("an Affiliate's link greets with the 10% friend discount and starts their Affiliate journey", async () => {
   const router = { isReady: true, pathname: '/i/[code]', query: { code: 'ken_moo' }, replace: async () => true }
-  const module = await invitePage({ ...base, code: '', tier: 'affiliate', affiliate_code: 'ken_moo' }, router)
+  const module = await invitePage({ ...base, code: '', tier: 'affiliate', affiliate_code: 'ken_moo', referrer_name: 'Minh' }, router)
   const { props, headers } = await serverProps(module, 'Ken_Moo')
   // The code goes to the Worker as typed; the Worker resolves its case and dashes.
   assert.equal(props.code, 'Ken_Moo')
   assert.equal(props.status, 'valid')
   assert.equal(props.affiliateVia, 'ken_moo')
+  assert.equal(props.friendDiscountPercent, 10)
+  assert.equal(props.referrerName, 'Minh')
   assert.match(headers['Set-Cookie'], /^enconvo_invite=Ken_Moo;/)
   const html = renderToStaticMarkup(React.createElement(module.default, props))
-  assert.match(html, /250,000 Cloud points \(\$5\)/)
-  assert.match(html, /the person who shared this link earns a commission/)
-  assert.doesNotMatch(html, /your friend gets 20%/)
+  assert.match(html, /Minh invited you to Enconvo — get 10% off your first purchase/)
+  assert.match(html, /Your friend prices/)
+  assert.doesNotMatch(html, /250,000 Cloud points|free Cloud points/i)
 })
 
-test('an Invite link promises the Inviter a share of the first payment, and starts no Affiliate journey', async () => {
+test('a paid visitor sees the paid-account variant without first-purchase discount prices', async () => {
   const router = { isReady: true, pathname: '/i/[code]', query: { code: 'AB2CDE3F' }, replace: async () => true }
-  const module = await invitePage({ ...base, code: 'AB2CDE3F', tier: 'invite', affiliate_code: null }, router)
+  const module = await invitePage({ ...base, code: 'AB2CDE3F', tier: 'affiliate', affiliate_code: 'ab2cde3f', referrer_name: 'Minh', already_paid: true, can_upgrade: true }, router)
   const { props } = await serverProps(module, 'AB2CDE3F')
-  assert.equal(props.affiliateVia, null)
+  assert.equal(props.alreadyPaid, true)
+  assert.equal(props.canUpgrade, true)
   const html = renderToStaticMarkup(React.createElement(module.default, props))
-  assert.match(html, /250,000 Cloud points \(\$5\)/)
-  assert.match(html, /your friend gets 20% of that first payment in Cloud points/)
-  assert.doesNotMatch(html, /you both get|You both get/i)
+  assert.match(html, /You already have Enconvo — the friend discount is for a first purchase/)
+  assert.match(html, /See upgrade options/)
+  assert.doesNotMatch(html, /Your friend prices/)
 })
 
 test("an Affiliate code from an Affiliate who isn't approved starts no journey", async () => {
@@ -156,11 +165,20 @@ test('invite refusal reasons map to translatable website strings and fall back t
   const { inviteRefusalMessage, describeRedeemOutcome, canShowRedeemForm } = await inviteLib()
   assert.equal(canShowRedeemForm({ redeemed: false, can_redeem: true, can_redeem_for_upgrade: false }), true)
   assert.equal(canShowRedeemForm({ redeemed: false, can_redeem: false, can_redeem_for_upgrade: true }), true)
+  assert.equal(canShowRedeemForm({ redeemed: true, can_redeem: false, can_redeem_for_upgrade: true, can_enter_code: true }), true)
   assert.equal(canShowRedeemForm({ redeemed: true, can_redeem: false, can_redeem_for_upgrade: true }), false)
   assert.equal(canShowRedeemForm({ redeemed: false, can_redeem: false, can_redeem_for_upgrade: false }), false)
   assert.equal(
     inviteRefusalMessage({ reason: 'top_plan', message: 'raw' }),
-    'Invite codes work for a first purchase or an upgrade, and this account already has the top plan.'
+    'Referral codes work for a first purchase or an upgrade, and this account already has the top plan.'
+  )
+  assert.equal(
+    inviteRefusalMessage({ reason: 'already_has_tier', message: 'raw' }),
+    'Your account already has this plan or a higher one.'
+  )
+  assert.equal(
+    inviteRefusalMessage({ reason: 'own_code', message: 'raw' }),
+    "You can't use your own code."
   )
   assert.equal(
     inviteRefusalMessage({ reason: 'first_purchase_only', message: 'raw' }),
@@ -168,7 +186,7 @@ test('invite refusal reasons map to translatable website strings and fall back t
   )
   assert.equal(
     inviteRefusalMessage({ reason: 'email_not_eligible', message: 'an alias of an address' }),
-    "Invite codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
+    "Referral codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
   )
   assert.equal(inviteRefusalMessage({ reason: 'custom_unknown', message: 'Custom server text.' }), 'Custom server text.')
   const retryable = describeRedeemOutcome({ ok: false, status: 503, reason: 'unavailable', message: 'Temporarily busy.', terminal: false, code: 'AB2CDE3F' })
@@ -178,7 +196,7 @@ test('invite refusal reasons map to translatable website strings and fall back t
     ok: true, status: 200, code: 'KENMOO',
     data: { redeemed: true, qualified: false, reward_points: 0, reward_usd: 0, inviter: 'ke***@enconvo.com', for_upgrade: true },
   })
-  assert.equal(zeroReward.title, 'Invite code redeemed')
+  assert.equal(zeroReward.title, 'Referral code saved')
   assert.equal(zeroReward.body, 'Your code is saved and counts when you upgrade to a higher plan.')
   assert.ok(!zeroReward.body.includes('0'))
 })

@@ -4,36 +4,31 @@ import { withI18nProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import { useEffect, useState } from 'react'
 import Head from 'next/head'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
-import { ArrowRight } from 'lucide-react'
+import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs'
+import { ArrowRight, Check, Copy } from 'lucide-react'
 import { Footer } from '@/components/Footer'
 import { InviteRedeemMessage } from '@/components/InviteRedeemMessage'
-import {
-  metaLabel,
-  primaryButton,
-  secondaryButton,
-} from '@/components/landing-styles'
 import { SiteNav } from '@/components/SiteNav'
 import { ByVisitorOs } from '@/components/ByVisitorOs'
 import { LinuxLogoIcon, WindowsLogoIcon } from '@/components/PlatformIcons'
 import { IPHONE_APP_TESTFLIGHT_URL } from '@/data/iphoneApp'
 import { SITE_URL } from '@/data/siteMetadata'
 import { affiliateCode } from '@/lib/affiliate-journey'
+import { authCookieOptions, LEGACY_AUTH_COOKIE } from '@/lib/auth-cookie'
 import { hasConsent, onCookieConsentChange } from '@/lib/cookie-consent'
 import { trackEvent } from '@/lib/analytics'
 import { desktopDownloadUrl, type BetaPlatform } from '@/lib/desktop-downloads'
+import { lifetimePrices, usd } from '@/lib/lifetime-pricing'
+import { SUBSCRIPTION_CENTS } from '@/lib/stripe-prices'
 import { supabase } from '@/lib/supabase'
 import { useInviteRedeemed } from '@/lib/invite-auto-redeem'
 import {
   clearInviteCookie,
   fetchInviteCode,
-  formatPoints,
-  formatRewardUsd,
   getLastRedeemOutcome,
-  INVITE_DEVICE_COPY,
   INVITER_TERMS,
   inviteCookieHeader,
   normalizeInviteCode,
@@ -42,7 +37,7 @@ import {
   type RedeemResult,
 } from '@/lib/invite'
 
-/** The Affiliate code to start a journey with, when the link belongs to an approved Affiliate. */
+/** The Affiliate code to start a journey with, when the link belongs to an approved Affiliate/referrer. */
 function affiliateLinkCode(info: InviteCodeInfo): string | null {
   return info.valid && info.tier === 'affiliate'
     ? affiliateCode(info.affiliate_code)
@@ -55,10 +50,13 @@ type InviteStatus = 'valid' | 'invalid' | 'unknown'
 interface InvitePageProps {
   code: string
   status: InviteStatus
-  rewardUsd: number | null
-  rewardPoints: number | null
-  /** An approved Affiliate's code when the link is theirs; the page starts their Affiliate journey with it. */
+  friendDiscountPercent: number
+  windowDays: number
+  referrerName: string | null
   affiliateVia: string | null
+  alreadyPaid: boolean
+  canUpgrade: boolean
+  renderedAt: number
 }
 
 const LOOKUP_TIMEOUT_MS = 3500
@@ -68,26 +66,63 @@ const DOWNLOAD_X64 =
   'https://api.enconvo.com/app/download?arch=x64&platform=darwin'
 const OG_IMAGE = `${SITE_URL}/og/enconvo-speak-select-ask-v2.jpg`
 
+const paperPrimary =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#1C1B19] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#33312D]'
+const paperSecondary =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-[10px] border border-[#1C1B19] bg-transparent px-5 text-[15px] font-semibold text-[#1C1B19] transition-colors hover:bg-[#1C1B19]/[0.05]'
+
+function hasAuthCookie(cookies: Partial<Record<string, string>> | undefined): boolean {
+  if (!cookies) return false
+  return Object.keys(cookies).some((name) =>
+    name.replace(/^__Host-/, '').startsWith(LEGACY_AUTH_COOKIE)
+  )
+}
+
 export const getServerSideProps: GetServerSideProps<InvitePageProps> =
-  withI18nProps(async ({ params, res }) => {
+  withI18nProps(async (ctx) => {
+    const { params, res } = ctx
     const code = normalizeInviteCode(
       typeof params?.code === 'string' ? params.code : ''
     )
     let status: InviteStatus = code ? 'unknown' : 'invalid'
-    let rewardUsd: number | null = null
-    let rewardPoints: number | null = null
+    let friendDiscountPercent = INVITER_TERMS.friendDiscountPercent
+    let windowDays = INVITER_TERMS.windowDays
+    let referrerName: string | null = null
     let affiliateVia: string | null = null
+    let alreadyPaid = false
+    let canUpgrade = false
+
+    let accessToken: string | undefined
+    if (ctx.req && hasAuthCookie(ctx.req.cookies)) {
+      try {
+        const serverSupabase = createServerSupabaseClient(
+          { req: ctx.req, res },
+          { cookieOptions: authCookieOptions }
+        )
+        const { data } = await serverSupabase.auth.getSession()
+        accessToken = data.session?.access_token
+      } catch {
+        // Anonymous fallback when auth cookies cannot be read.
+      }
+    }
 
     if (code) {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS)
-      const result = await fetchInviteCode(code, controller.signal)
+      const result = await fetchInviteCode(code, controller.signal, accessToken)
       clearTimeout(timer)
       if (result.ok) {
         status = result.data.valid ? 'valid' : 'invalid'
-        rewardUsd = result.data.reward_usd
-        rewardPoints = result.data.reward_points
+        if (typeof result.data.friend_discount_percent === 'number') {
+          friendDiscountPercent = result.data.friend_discount_percent
+        }
+        if (typeof result.data.window_days === 'number' && result.data.window_days > 0) {
+          windowDays = result.data.window_days
+        }
+        referrerName = result.data.referrer_name ?? null
         affiliateVia = affiliateLinkCode(result.data)
+        alreadyPaid = Boolean(result.data.already_paid)
+        canUpgrade = Boolean(result.data.can_upgrade)
       }
     }
 
@@ -96,7 +131,19 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
       res.setHeader('Set-Cookie', inviteCookieHeader(code))
     res.setHeader('Cache-Control', 'private, no-store')
 
-    return { props: { code, status, rewardUsd, rewardPoints, affiliateVia } }
+    return {
+      props: {
+        code,
+        status,
+        friendDiscountPercent,
+        windowDays,
+        referrerName,
+        affiliateVia,
+        alreadyPaid,
+        canUpgrade,
+        renderedAt: Date.now(),
+      },
+    }
   }, '/i/[code]')
 
 function AppleLogoIcon({ className }: { className?: string }) {
@@ -115,7 +162,7 @@ function AppleLogoIcon({ className }: { className?: string }) {
 /** The visitor's own app: the Mac app, or the Windows or Linux Beta on those systems. */
 function DownloadButton({ primary }: { primary: boolean }) {
   const { t, locale } = useI18n()
-  const className = primary ? primaryButton : secondaryButton
+  const className = primary ? paperPrimary : paperSecondary
   const beta = (platform: BetaPlatform) => (
     <a
       href={desktopDownloadUrl(platform)}
@@ -160,13 +207,13 @@ function DownloadButton({ primary }: { primary: boolean }) {
 }
 
 const noteLink =
-  'text-content-muted underline decoration-hairline-strong underline-offset-4 hover:text-content'
+  'text-[#3D3A35] underline decoration-[#C9C4B8] underline-offset-4 hover:text-[#1C1B19]'
 
 /** Under the download: the Intel build on a Mac, every download on Windows and Linux. */
 function DownloadNote() {
   const { t, locale } = useI18n()
   const allDownloads = (
-    <p className="mt-3 text-xs leading-5 text-content-ash">
+    <p className="mt-3 text-xs leading-5 text-[#77736B]">
       <I18nText
         source={'Free to start · {p0}'}
         values={{
@@ -183,7 +230,7 @@ function DownloadNote() {
   return (
     <ByVisitorOs
       mac={
-        <p className="mt-3 text-xs leading-5 text-content-ash">
+        <p className="mt-3 text-xs leading-5 text-[#77736B]">
           <I18nText
             source={'Free to start · macOS 14+ · {p0}'}
             values={{
@@ -211,13 +258,9 @@ function DownloadNote() {
   )
 }
 
-const phoneLink =
-  'text-content underline decoration-hairline-strong underline-offset-4'
-
-/** A visitor on a phone has no use for the Mac download: where the phone apps are. */
 function PhoneApps() {
   return (
-    <p className="mt-4 text-sm text-content-muted">
+    <p className="mt-3 text-sm text-[#77736B]">
       <I18nText
         source={'On your phone? Get Enconvo for {p0} or {p1}.'}
         values={{
@@ -229,7 +272,7 @@ function PhoneApps() {
               }
               target="_blank"
               rel="noreferrer"
-              className={phoneLink}
+              className={noteLink}
             >
               iPhone
             </a>
@@ -243,7 +286,7 @@ function PhoneApps() {
                   placement: 'invite',
                 })
               }
-              className={phoneLink}
+              className={noteLink}
             >
               Android
             </Link>
@@ -258,53 +301,83 @@ function RedeemNotice({ result }: { result: RedeemResult }) {
   return (
     <div
       role="status"
-      className="mt-8 flex max-w-xl items-start gap-3 rounded-lg border border-hairline bg-surface-card p-4"
+      className="mx-auto mt-6 flex max-w-xl items-start gap-3 rounded-2xl border border-[#E2DED5] bg-white p-4 text-start"
     >
       <InviteRedeemMessage result={result} />
     </div>
   )
 }
 
+function discountedCents(cents: number, percent: number): number {
+  if (percent <= 0) return cents
+  return Math.round((cents * (100 - percent)) / 100)
+}
+
 export default function InvitePage({
   code,
   status: initialStatus,
-  rewardUsd: initialRewardUsd,
-  rewardPoints: initialRewardPoints,
+  friendDiscountPercent: initialDiscount,
+  windowDays: initialWindowDays,
+  referrerName: initialReferrerName,
   affiliateVia: initialAffiliateVia,
+  alreadyPaid: initialAlreadyPaid,
+  canUpgrade: initialCanUpgrade,
+  renderedAt,
 }: InvitePageProps) {
   const { t, locale } = useI18n()
   const router = useRouter()
 
   const [status, setStatus] = useState(initialStatus)
-  const [rewardUsd, setRewardUsd] = useState(initialRewardUsd)
-  const [rewardPoints, setRewardPoints] = useState(initialRewardPoints)
+  const [discountPercent, setDiscountPercent] = useState(initialDiscount)
+  const [windowDays, setWindowDays] = useState(initialWindowDays)
+  const [referrerName, setReferrerName] = useState(initialReferrerName)
   const [affiliateVia, setAffiliateVia] = useState(initialAffiliateVia)
+  const [alreadyPaid, setAlreadyPaid] = useState(initialAlreadyPaid)
+  const [canUpgrade, setCanUpgrade] = useState(initialCanUpgrade)
   const [signedIn, setSignedIn] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [redeemResult, setRedeemResult] = useState<RedeemResult | null>(() => {
     const outcome = getLastRedeemOutcome()
     return outcome?.code === code ? outcome : null
   })
 
+  // Refresh code info on client when SSR timed out OR when signed in (so paid status is accurate).
   useEffect(() => {
-    if (initialStatus !== 'unknown') return
+    if (initialStatus === 'invalid') return
     let cancelled = false
-    void fetchInviteCode(code).then((result) => {
-      if (cancelled || !result.ok) return
-      setRewardUsd(result.data.reward_usd)
-      setRewardPoints(result.data.reward_points)
-      setAffiliateVia(affiliateLinkCode(result.data))
-      setStatus(result.data.valid ? 'valid' : 'invalid')
-      if (!result.data.valid) clearInviteCookie()
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled) return
+      const token = data.session?.access_token
+      if (token) setSignedIn(true)
+      if (initialStatus === 'unknown' || token) {
+        const result = await fetchInviteCode(code, undefined, token)
+        if (cancelled || !result.ok) return
+        if (typeof result.data.friend_discount_percent === 'number') {
+          setDiscountPercent(result.data.friend_discount_percent)
+        }
+        if (typeof result.data.window_days === 'number' && result.data.window_days > 0) {
+          setWindowDays(result.data.window_days)
+        }
+        if (result.data.referrer_name !== undefined) {
+          setReferrerName(result.data.referrer_name ?? null)
+        }
+        setAffiliateVia(affiliateLinkCode(result.data))
+        setStatus(result.data.valid ? 'valid' : 'invalid')
+        if (typeof result.data.already_paid === 'boolean') {
+          setAlreadyPaid(result.data.already_paid)
+        }
+        if (typeof result.data.can_upgrade === 'boolean') {
+          setCanUpgrade(result.data.can_upgrade)
+        }
+        if (!result.data.valid) clearInviteCookie()
+      }
     })
     return () => {
       cancelled = true
     }
   }, [code, initialStatus])
 
-  // An Affiliate's link counts as their `?via=` link too (ADR 0278): putting the code in the
-  // address lets `useAffiliateJourney` in `_app` record the visit, with the visitor's consent,
-  // so a purchase on the website is credited even without an app sign-in. A `?via=` the
-  // address already carries is left as it is.
+  // Start the referrer's `?via=` Affiliate journey so checkouts on this browser carry attribution.
   useEffect(() => {
     if (!affiliateVia || !router.isReady || router.query.via) return
     void router.replace(
@@ -314,10 +387,7 @@ export default function InvitePage({
     )
   }, [affiliateVia, router])
 
-  // A signed-in visitor's click on this link counts for last-click attribution across both tiers
-  // (the Worker's `/api/invite/click`), with the same consent to marketing cookies a `?via=` visit
-  // needs: once per page view, as soon as both hold. A visitor who isn't signed in sends nothing,
-  // and a failed call changes nothing on the page.
+  // Signed-in visitor click counts for last-click attribution when marketing consent is granted.
   useEffect(() => {
     if (status !== 'valid') return
     let cancelled = false
@@ -326,7 +396,7 @@ export default function InvitePage({
       if (sent || cancelled || !hasConsent('marketing')) return
       sent = true
       void import('@/lib/supabase')
-        .then(({ supabase }) => supabase.auth.getSession())
+        .then(({ supabase: client }) => client.auth.getSession())
         .then(({ data: { session } }) => {
           if (!cancelled && session?.access_token)
             void recordInviteClick(session.access_token, code)
@@ -341,41 +411,40 @@ export default function InvitePage({
     }
   }, [code, status])
 
-  // Already signed in: `useInviteAutoRedeem` in `_app` redeems the cookie this
-  // page set, and the page shows that outcome here instead of in the site toast.
-  useEffect(() => {
-    if (initialStatus === 'invalid') return
-    let cancelled = false
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled && data.session) setSignedIn(true)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [initialStatus])
-
   useInviteRedeemed((outcome) => {
     if (outcome.code !== code) return
     setRedeemResult(outcome)
     if (outcome.ok) setSignedIn(true)
   })
 
-  const points =
-    rewardPoints === null || rewardUsd === null
-      ? null
-      : {
-          points: formatPoints(rewardPoints, locale),
-          usd: formatRewardUsd(rewardUsd, locale),
-        }
-  const { ratePercent, windowDays } = INVITER_TERMS
-  const shareTitle = 'A friend invited you to Enconvo'
-  const shareDescription = points
+  const copyShareLink = async () => {
+    const shareUrl = `${SITE_URL}/i/${encodeURIComponent(code)}`
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopiedLink(true)
+      setTimeout(() => setCopiedLink(false), 2000)
+    } catch {}
+  }
+
+  const lt = lifetimePrices(renderedAt)
+  const validUntilDate = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(renderedAt + windowDays * 24 * 60 * 60 * 1000))
+
+  const hasDiscount = discountPercent > 0
+  const inviterInitial = (referrerName?.trim()[0] || 'E').toUpperCase()
+  const shareTitle = referrerName
+    ? t('{p0} invited you to Enconvo', { p0: referrerName })
+    : t('A friend invited you to Enconvo')
+  const shareDescription = hasDiscount
     ? t(
-        'Join Enconvo and get {p0} Cloud points to use on AI chat, images, video, speech and search.',
-        { p0: points.points }
+        'Get {p0}% off your first Lifetime license or Cloud plan within {p1} days, applied automatically at checkout.',
+        { p0: discountPercent, p1: windowDays }
       )
     : t(
-        'Join Enconvo and get free Cloud points to use on AI chat, images, video, speech and search.'
+        'Try Enconvo on Mac, Windows, Linux, and iPhone — AI productivity across every app.'
       )
 
   if (status === 'invalid') {
@@ -384,14 +453,16 @@ export default function InvitePage({
         <Head>
           <title>{t('Invite link not active - Enconvo')}</title>
         </Head>
-        <div className="min-h-screen bg-canvas text-content">
+        <div className="min-h-screen bg-[#F4F3EF] text-[#1C1B19]">
           <SiteNav />
-          <main className="mx-auto max-w-[1240px] px-6 pb-24 pt-36 lg:px-12">
-            <p className={metaLabel}>{t('Invite')}</p>
-            <h1 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl sm:leading-[1.1]">
+          <main className="mx-auto max-w-[1040px] px-6 pb-24 pt-36">
+            <p className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+              {t('Invitation')}
+            </p>
+            <h1 className="mt-4 max-w-2xl font-serif text-4xl font-semibold leading-tight sm:text-5xl">
               {t("This invite link isn't active")}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-content-body">
+            <p className="mt-5 max-w-xl text-base leading-7 text-[#3D3A35]">
               <I18nText
                 source={
                   '{p0} Ask your friend for a new link, or start with Enconvo for free.'
@@ -400,7 +471,7 @@ export default function InvitePage({
                   p0: code ? (
                     <>
                       {t('The code ')}
-                      <span className="font-mono text-content">
+                      <span dir="ltr" className="font-mono text-[#1C1B19]">
                         {code}
                       </span>{' '}
                       {t(" doesn't exist or is no longer in use.")}
@@ -413,7 +484,7 @@ export default function InvitePage({
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <DownloadButton primary />
-              <Link href="/" className={secondaryButton}>
+              <Link href="/" className={paperSecondary}>
                 {t('See what Enconvo does')}
               </Link>
             </div>
@@ -425,39 +496,23 @@ export default function InvitePage({
     )
   }
 
-  const steps = [
-    {
-      title: t('Create your account'),
-      body: t(
-        'Sign up from this page. The invite is added to your new account automatically.'
-      ),
-    },
-    {
-      title: points
-        ? t('Get {p0} Cloud points', { p0: points.points })
-        : t('Get your Cloud points'),
-      body: t(
-        'Download Enconvo and sign in on {p0}. The points come on top of your welcome bonus and never expire.',
-        { p0: t(INVITE_DEVICE_COPY) }
-      ),
-    },
-    {
-      title: t('Your friend earns when you pay'),
-      body: affiliateVia
-        ? t(
-            'If you buy a plan or a license, the person who shared this link earns a commission. You pay nothing extra.'
-          )
-        : t(
-            'If you buy a plan or a license within {p0} days of signing up, your friend gets {p1}% of that first payment in Cloud points. You pay nothing extra.',
-            { p0: windowDays, p1: ratePercent }
-          ),
-    },
+  const lifetimeCards = [
+    { name: 'Standard', cents: lt.standard.cents, cta: t('Buy Standard') },
+    { name: 'Premium', cents: lt.premium.cents, cta: t('Buy Premium') },
+    { name: 'Teams', cents: lt.teams.cents, cta: t('Buy Teams') },
   ]
+  const cloudCards = [
+    { name: 'Plus', cents: SUBSCRIPTION_CENTS.monthly, cta: t('Subscribe to Plus') },
+    { name: 'Pro', cents: SUBSCRIPTION_CENTS.pro_monthly, cta: t('Subscribe to Pro') },
+    { name: 'Max', cents: SUBSCRIPTION_CENTS.max_monthly, cta: t('Subscribe to Max') },
+  ]
+  const premiumDiscounted = discountedCents(lt.premium.cents, discountPercent)
+  const premiumSaved = lt.premium.cents - premiumDiscounted
 
   return (
     <>
       <Head>
-        <title>{t("You're invited to Enconvo")}</title>
+        <title>{shareTitle}</title>
         <meta name="description" content={shareDescription} />
         <meta property="og:type" content="website" key="og:type" />
         <meta property="og:site_name" content="Enconvo" key="og:site_name" />
@@ -471,7 +526,7 @@ export default function InvitePage({
           content={`${SITE_URL}/i/${code}`}
           key="og:url"
         />
-        <meta property="og:title" content={t(shareTitle)} key="og:title" />
+        <meta property="og:title" content={shareTitle} key="og:title" />
         <meta
           property="og:description"
           content={shareDescription}
@@ -486,11 +541,7 @@ export default function InvitePage({
           key="twitter:card"
         />
         <meta name="twitter:site" content="@enconvo_ai" key="twitter:site" />
-        <meta
-          name="twitter:title"
-          content={t(shareTitle)}
-          key="twitter:title"
-        />
+        <meta name="twitter:title" content={shareTitle} key="twitter:title" />
         <meta
           name="twitter:description"
           content={shareDescription}
@@ -498,137 +549,354 @@ export default function InvitePage({
         />
         <meta name="twitter:image" content={OG_IMAGE} key="twitter:image" />
       </Head>
-      <div className="min-h-screen bg-canvas text-content">
+      <div className="min-h-screen bg-[#F4F3EF] text-[#1C1B19]">
         <SiteNav />
-        <main>
-          <section className="mx-auto grid max-w-[1240px] gap-12 px-6 pb-20 pt-36 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-16 lg:px-12">
-            <div>
-              <div className="flex items-center gap-3">
-                <span className={metaLabel}>{t('Invite code')}</span>
-                <span className="rounded-md border border-hairline bg-surface-card px-2 py-1 font-mono text-sm tracking-[0.12em] text-content">
-                  {code}
+        <main className="mx-auto flex max-w-[1040px] flex-col gap-16 px-6 pb-20 pt-32 sm:pt-36">
+          {alreadyPaid ? (
+            <header className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E2DED5] text-[13px] font-semibold text-[#3D3A35]"
+                >
+                  {inviterInitial}
+                </span>
+                <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+                  {referrerName ? (
+                    <I18nText
+                      source={'Invitation from {p0}'}
+                      values={{ p0: <span dir="auto">{referrerName}</span> }}
+                    />
+                  ) : (
+                    t('Friend invitation')
+                  )}
                 </span>
               </div>
-              <h1 className="mt-6 max-w-xl text-4xl font-semibold leading-tight sm:text-5xl sm:leading-[1.1]">
-                {t('A friend invited you to Enconvo')}
-              </h1>
-              <p className="mt-5 max-w-xl text-lg leading-8 text-content-body">
-                {points ? (
-                  <I18nText
-                    source={
-                      'Sign up and get {p0} to use on AI chat, images, video, speech and search in Enconvo.'
-                    }
-                    values={{
-                      p0: (
-                        <span className="font-semibold text-content">
-                          {t('{p0} Cloud points ({p1})', {
-                            p0: points.points,
-                            p1: points.usd,
-                          })}
-                        </span>
-                      ),
-                    }}
-                  />
-                ) : (
-                  t(
-                    'Sign up and get free Cloud points to use on AI chat, images, video, speech and search in Enconvo.'
-                  )
+              <h1 className="font-serif text-4xl font-semibold leading-tight sm:text-[44px] sm:leading-[56px]">
+                {t(
+                  "You already have Enconvo — the friend discount is for a first purchase"
                 )}
+              </h1>
+              <p className="max-w-[600px] text-lg leading-7 text-[#3D3A35]">
+                {canUpgrade
+                  ? referrerName
+                    ? t(
+                        'You can still upgrade to a higher tier from your account, and {p0} will earn a referral reward on the upgrade.',
+                        { p0: referrerName }
+                      )
+                    : t(
+                        'You can still upgrade to a higher tier from your account, and your friend will earn a referral reward on the upgrade.'
+                      )
+                  : t(
+                      'You can pass this link along to a friend who is new to Enconvo, or share your own referral link from your account.'
+                    )}
               </p>
+              <div className="mt-1 flex flex-wrap justify-center gap-3">
+                <Link href="/account" className={paperPrimary}>
+                  {canUpgrade ? t('See upgrade options') : t('Go to your account')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void copyShareLink()}
+                  className={paperSecondary}
+                >
+                  {copiedLink ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {copiedLink ? t('Copied') : t('Share link with a friend')}
+                </button>
+              </div>
+            </header>
+          ) : (
+            <>
+              <header className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E2DED5] text-[13px] font-semibold text-[#3D3A35]"
+                  >
+                    {inviterInitial}
+                  </span>
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+                    {referrerName ? (
+                      <I18nText
+                        source={'Invitation from {p0}'}
+                        values={{ p0: <span dir="auto">{referrerName}</span> }}
+                      />
+                    ) : (
+                      t('Friend invitation')
+                    )}
+                  </span>
+                </div>
 
-              {redeemResult && <RedeemNotice result={redeemResult} />}
+                <h1 className="font-serif text-4xl font-semibold leading-tight sm:text-[52px] sm:leading-[62px]">
+                  {hasDiscount
+                    ? referrerName
+                      ? t(
+                          '{p0} invited you to Enconvo — get {p1}% off your first purchase',
+                          { p0: referrerName, p1: discountPercent }
+                        )
+                      : t(
+                          'A friend invited you to Enconvo — get {p0}% off your first purchase',
+                          { p0: discountPercent }
+                        )
+                    : shareTitle}
+                </h1>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                {signedIn ? (
-                  <>
-                    <DownloadButton primary />
-                    <Link href="/account" className={secondaryButton}>
+                <p className="max-w-[600px] text-lg leading-7 text-[#3D3A35]">
+                  {hasDiscount
+                    ? t(
+                        'Within {p0} days of opening this link, buy any Lifetime license or Cloud plan and {p1}% off is applied automatically at checkout — no code to type.',
+                        { p0: windowDays, p1: discountPercent }
+                      )
+                    : shareDescription}
+                </p>
+
+                {redeemResult && <RedeemNotice result={redeemResult} />}
+
+                <div className="mt-1 flex flex-wrap justify-center gap-3">
+                  <DownloadButton primary />
+                  {signedIn ? (
+                    <Link href="/account" className={paperSecondary}>
                       {t('Go to your account')}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link href="/register" className={primaryButton}>
-                      {t('Create your account')}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Link href="/register" className={paperSecondary}>
+                      {hasDiscount
+                        ? t('Create account, claim {p0}% off', {
+                            p0: discountPercent,
+                          })
+                        : t('Create your account')}
                     </Link>
-                    <DownloadButton primary={false} />
-                  </>
-                )}
-              </div>
-              {signedIn ? (
-                <DownloadNote />
-              ) : (
-                <p className="mt-4 text-sm text-content-muted">
-                  {t('Already have an account?')}{' '}
-                  <Link
-                    href="/login"
-                    className="text-content underline decoration-hairline-strong underline-offset-4"
-                  >
-                    {t('Sign in')}
-                  </Link>
+                  )}
+                </div>
+
+                <p className="text-[13px] leading-5 text-[#77736B]">
+                  {t(
+                    'Saved in this browser now and linked to your account when you sign up or sign in.'
+                  )}
+                  {!signedIn && (
+                    <>
+                      {' '}
+                      <Link href="/login" className={noteLink}>
+                        {t('Already have an account? Sign in')}
+                      </Link>
+                    </>
+                  )}
                 </p>
-              )}
-              <PhoneApps />
-            </div>
+                <DownloadNote />
+                <PhoneApps />
+              </header>
 
-            <div className="overflow-hidden rounded-[10px] border border-hairline-strong bg-surface-elevated">
-              <Image
-                src="/posters/app-sidebar.jpg"
-                alt={t('The Enconvo sidebar working next to Finder on a Mac')}
-                width={1120}
-                height={630}
-                priority
-                sizes="(min-width: 1024px) 600px, 100vw"
-                className="h-auto w-full"
-              />
-            </div>
-          </section>
-
-          <section className="border-t border-hairline">
-            <div className="mx-auto max-w-[1240px] px-6 py-20 lg:px-12">
-              <h2 className={metaLabel}>{t('How it works')}</h2>
-              <ol className="mt-6 grid gap-4 md:grid-cols-3">
-                {steps.map((step, index) => (
-                  <li
-                    key={step.title}
-                    className="rounded-lg border border-hairline bg-surface-card p-6"
-                  >
-                    <span className="font-mono text-xs text-content-ash">
-                      0{index + 1}
+              {hasDiscount && (
+                <section
+                  id="friend-pricing"
+                  aria-labelledby="friend-pricing-title"
+                  className="flex flex-col gap-7 rounded-[20px] border border-[#E2DED5] bg-white p-6 sm:p-10"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2
+                      id="friend-pricing-title"
+                      className="font-serif text-2xl font-semibold leading-9 sm:text-[28px]"
+                    >
+                      {t('Your friend prices')}
+                    </h2>
+                    <span className="inline-flex h-7 items-center rounded-full border border-[#E2DED5] px-3 text-[13px] text-[#3D3A35]">
+                      {t('{p0}% off · Valid until {p1}', {
+                        p0: discountPercent,
+                        p1: validUntilDate,
+                      })}
                     </span>
-                    <h3 className="mt-3 text-base font-semibold text-content">
-                      {step.title}
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    <div className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+                      {t('Lifetime licenses · One-time payment')}
+                    </div>
+                    <div className="grid grid-cols-1 border-t border-[#E2DED5] sm:grid-cols-3">
+                      {lifetimeCards.map((plan, idx) => {
+                        const finalCents = discountedCents(
+                          plan.cents,
+                          discountPercent
+                        )
+                        return (
+                          <div
+                            key={plan.name}
+                            className={`flex flex-col gap-1.5 py-5 ${
+                              idx > 0
+                                ? 'border-t border-[#E2DED5] sm:border-s sm:border-t-0 sm:ps-5'
+                                : 'sm:pe-5'
+                            }`}
+                          >
+                            <div className="text-[15px] font-semibold">
+                              {plan.name}
+                            </div>
+                            <div className="flex items-baseline gap-2.5 tabular-nums">
+                              <span className="font-serif text-[30px] font-semibold leading-9">
+                                {usd(finalCents)}
+                              </span>
+                              <s className="text-[15px] text-[#77736B]">
+                                {usd(plan.cents)}
+                              </s>
+                            </div>
+                            <Link
+                              href="/#pricing"
+                              className="text-sm text-[#1C1B19] underline decoration-[#C9C4B8] underline-offset-4 hover:text-[#3D3A35]"
+                            >
+                              {plan.cta}
+                            </Link>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    <div className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+                      {t('Cloud plans · First month')}
+                    </div>
+                    <div className="grid grid-cols-1 border-t border-[#E2DED5] sm:grid-cols-3">
+                      {cloudCards.map((plan, idx) => {
+                        const finalCents = discountedCents(
+                          plan.cents,
+                          discountPercent
+                        )
+                        return (
+                          <div
+                            key={plan.name}
+                            className={`flex flex-col gap-1.5 py-5 ${
+                              idx > 0
+                                ? 'border-t border-[#E2DED5] sm:border-s sm:border-t-0 sm:ps-5'
+                                : 'sm:pe-5'
+                            }`}
+                          >
+                            <div className="text-[15px] font-semibold">
+                              {plan.name}
+                            </div>
+                            <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
+                              <span className="font-serif text-[30px] font-semibold leading-9">
+                                {usd(finalCents)}
+                              </span>
+                              <s className="text-[15px] text-[#77736B]">
+                                {usd(plan.cents)}
+                              </s>
+                              <span className="text-[13px] text-[#77736B]">
+                                {t('first month, then {p0}/mo', {
+                                  p0: usd(plan.cents),
+                                })}
+                              </span>
+                            </div>
+                            <Link
+                              href="/#pricing"
+                              className="text-sm text-[#1C1B19] underline decoration-[#C9C4B8] underline-offset-4 hover:text-[#3D3A35]"
+                            >
+                              {plan.cta}
+                            </Link>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              <section
+                aria-labelledby="how-title"
+                className="flex flex-col gap-6"
+              >
+                <h2
+                  id="how-title"
+                  className="font-serif text-2xl font-semibold leading-9 sm:text-[28px]"
+                >
+                  {t('How it works')}
+                </h2>
+                <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+                  <div className="flex flex-col gap-2.5 border-t border-[#E2DED5] pt-4">
+                    <div className="font-mono text-xs tracking-[0.08em] text-[#77736B]">
+                      01
+                    </div>
+                    <h3 className="text-[17px] font-semibold leading-6">
+                      {t('Create an Enconvo account')}
                     </h3>
-                    <p className="mt-2 text-sm leading-6 text-content-muted">
-                      {step.body}
+                    <p className="text-[15px] leading-6 text-[#3D3A35]">
+                      {t(
+                        'Sign up or sign in in this browser and the invitation attaches to your account automatically.'
+                      )}
                     </p>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-6 max-w-3xl text-xs leading-5 text-content-ash">
-                <I18nText
-                  source={
-                    "Signing in on the website doesn't count. Each account can use one invite, within 7 days of signing up. If you create your account somewhere else, enter code {p0} in the Enconvo app."
-                  }
-                  values={{
-                    p0: (
-                      <span className="font-mono text-content-muted">
-                        {code}
-                      </span>
-                    ),
-                  }}
-                />{' '}
-                {t(
-                  "Signing in on an Android phone doesn't pay the reward yet: sign in on a computer or an iPhone as well to get it."
-                )}{' '}
-                {t(
-                  'Every Enconvo account has a link like this one to share: find yours under Settings > Account > Affiliate in the app, or on your account page.'
-                )}
-              </p>
-            </div>
-          </section>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5 border-t border-[#E2DED5] pt-4">
+                    <div className="font-mono text-xs tracking-[0.08em] text-[#77736B]">
+                      02
+                    </div>
+                    <h3 className="text-[17px] font-semibold leading-6">
+                      {t('Choose a plan within {p0} days', { p0: windowDays })}
+                    </h3>
+                    <p className="text-[15px] leading-6 text-[#3D3A35]">
+                      {t(
+                        'Applies to any Lifetime license or the first period of a Cloud plan. Cloud points packs are excluded.'
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5 border-t border-[#E2DED5] pt-4">
+                    <div className="font-mono text-xs tracking-[0.08em] text-[#77736B]">
+                      03
+                    </div>
+                    <h3 className="text-[17px] font-semibold leading-6">
+                      {hasDiscount
+                        ? t('Get {p0}% off at checkout', { p0: discountPercent })
+                        : t('Checkout automatically')}
+                    </h3>
+                    {hasDiscount && (
+                      <div className="flex flex-col gap-1.5 rounded-[14px] border border-[#E2DED5] bg-white px-4 py-3.5 text-[13px] leading-5 tabular-nums">
+                        <div className="flex justify-between gap-3 text-[#3D3A35]">
+                          <span>{t('Premium Lifetime')}</span>
+                          <span>{usd(lt.premium.cents)}</span>
+                        </div>
+                        <div className="flex justify-between gap-3 text-[#3D3A35]">
+                          <span>
+                            {t('Friend discount ({p0}%)', {
+                              p0: discountPercent,
+                            })}
+                          </span>
+                          <span>−{usd(premiumSaved)}</span>
+                        </div>
+                        <div className="flex justify-between gap-3 border-t border-[#E2DED5] pt-1.5 font-semibold">
+                          <span>{t('Total')}</span>
+                          <span>{usd(premiumDiscounted)}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2DED5] pt-5 text-[13px] leading-5 text-[#77736B]">
+            <span>
+              <I18nText
+                source={
+                  'The friend discount applies to your first purchase only, one discount per checkout; a larger code or sale wins. Referral code: {p0}'
+                }
+                values={{
+                  p0: (
+                    <span dir="ltr" className="font-mono text-[#1C1B19]">
+                      {code}
+                    </span>
+                  ),
+                }}
+              />
+            </span>
+            <Link href="/affiliate/terms" className={noteLink}>
+              {t('Referral rules')}
+            </Link>
+          </footer>
         </main>
         <Footer />
       </div>

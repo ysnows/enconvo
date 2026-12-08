@@ -19,19 +19,39 @@ export interface InviteCodeInfo {
     valid: boolean
     reward_points: number
     reward_usd: number
+    /** Friend first-purchase discount percent (Referral 2.0); older Workers leave it out. */
+    friend_discount_percent?: number
+    /** Attribution window in days (90 in Referral 2.0). */
+    window_days?: number
+    /** Display name of the referrer, or null if not set. */
+    referrer_name?: string | null
     /** Whose link it is (ADR 0278); a Worker from before it leaves both out. */
     tier?: 'invite' | 'affiliate' | null
     /** An approved Affiliate's current code, which starts their Affiliate journey; null for anyone else. */
     affiliate_code?: string | null
+    /** Signed-in viewer flags (when accessToken is passed). */
+    is_own?: boolean
+    already_paid?: boolean
+    can_upgrade?: boolean
 }
 
 export interface InviteRedemption {
-    redeemed: boolean
-    qualified: boolean
+    kind?: 'invite' | 'redeem_code'
+    redeemed?: boolean
+    qualified?: boolean
     reward_points: number
     reward_usd: number
-    inviter: string
+    inviter?: string
     for_upgrade?: boolean
+    friend_discount_percent?: number
+    window_days?: number
+    /** Present when `kind === 'redeem_code'` (owned multi-use or no-card Redeem code entered in the code box). */
+    redeem_kind?: 'cloud' | 'lifetime'
+    tier?: string
+    plan?: string
+    points?: number
+    ends_at?: string
+    owner_name?: string | null
 }
 
 /** A reward the account has not seen yet: the arrival notice announces it once. */
@@ -54,18 +74,106 @@ export type InviterState =
     | 'credited_to_affiliate'
     | 'revoked'
 
+export type ReferralPayoutMethod = 'points' | 'paypal' | 'wise'
+
+export interface ReferralFriendEvent {
+    at: string
+    kind: string
+    plan: string | null
+    amount_cents: number | null
+    commission_cents: number | null
+    status: string | null
+}
+
+export interface ReferralFriend {
+    id: string
+    email: string
+    initial: string
+    status: 'joined' | 'pending' | 'released' | 'refunded' | 'in_review' | 'expired'
+    joined_at: string | null
+    last_activity_at: string | null
+    window_ends_at: string | null
+    hold_ends_at: string | null
+    hold_days_total: number | null
+    hold_days_left: number | null
+    earned_cents: number
+    earned_points: number
+    pending_cents: number
+    pending_points: number
+    plan: string | null
+    via_redeem_code: string | null
+    events: ReferralFriendEvent[]
+}
+
+export interface OwnerRedeemCodeRedemption {
+    email: string
+    redeemed_at: string
+    grant_ends_at: string | null
+    grant_active: boolean
+    purchased_plan: string | null
+    earned_cents: number
+    pending_cents: number
+}
+
+export interface OwnerRedeemCode {
+    code: string
+    link: string
+    redeem_kind: 'cloud' | 'lifetime'
+    tier: 'plus' | 'pro' | 'max' | 'standard' | 'premium'
+    points: number
+    status: 'active' | 'used_up' | 'expired' | 'disabled'
+    max_uses: number
+    used_count: number
+    remaining: number
+    expires_at: string | null
+    disabled_at: string | null
+    created_at: string
+    redemptions: OwnerRedeemCodeRedemption[]
+}
+
 export interface InviteSummary {
     code: string
     link: string
     code_disabled: boolean
     reward_points: number
     reward_usd: number
+    /** Referral 2.0 terms; older Workers leave these out. */
+    friend_discount_percent?: number
+    commission_rate_percent?: number
+    window_days?: number
+    hold_days?: number
+    origin?: 'application' | 'automatic'
+    partner_status?: 'pending' | 'approved' | 'rejected' | null
+    code_changeable_at?: string | null
     /** The Inviter's share of the Invitee's first payment, in percent. */
     inviter_rate_percent?: number
     /** Days after the Invitee's registration in which their first payment counts. */
     inviter_window_days?: number
     /** Days a refundable (Lifetime) payment's share waits before it is credited. */
     inviter_hold_days?: number
+    rewards?: {
+        pending_cents: number
+        pending_points: number
+        released_cents: number
+        released_points: number
+        payable_cents: number
+        in_review_cents: number
+        in_review_count: number
+        this_month_cents: number
+        this_month_points: number
+        currency: string
+    }
+    payout?: {
+        method: ReferralPayoutMethod
+        account: string | null
+        billing_details: string | null
+        minimum_cents: number
+        terms_accepted: boolean
+        terms_version: string | null
+        points_per_usd: number
+    }
+    friends?: ReferralFriend[]
+    redeem_codes?: OwnerRedeemCode[]
     /** True totals, even when `invitees` holds only the newest rows. */
     stats: { invited: number; qualified: number; points_earned: number; usd_earned: number }
     /** The newest Invites (the Worker returns at most 100). */
@@ -87,12 +195,19 @@ export interface InviteSummary {
         redeemed: boolean
         can_redeem: boolean
         can_redeem_for_upgrade?: boolean
+        can_enter_code?: boolean
         window_ends_at: string | null
         inviter: string | null
         status: 'pending' | 'qualified' | 'revoked' | null
         reward_points: number
         reward_usd: number
+        historical_signup_reward_points?: number
         for_upgrade?: boolean
+        friend_discount?: {
+            eligible: boolean
+            percent: number
+            referrer_code: string | null
+        }
     }
     unseen: { count: number; points: number; usd: number; rewards: InviteReward[] }
 }
@@ -131,8 +246,8 @@ export async function recordInviteClick(accessToken: string, code: string): Prom
     await workerPost(INVITE_CLICK_PATH, accessToken, { code }, { keepalive: true }).catch(() => null)
 }
 
-/** What the Worker pays unless its summary says otherwise (ADR 0277). */
-export const INVITER_TERMS = { ratePercent: 20, windowDays: 30, holdDays: 30 }
+/** What the Worker pays unless its summary says otherwise (Referral 2.0). */
+export const INVITER_TERMS = { ratePercent: 20, windowDays: 90, holdDays: 30, friendDiscountPercent: 10 }
 
 /** `250000` → `250,000`. */
 export function formatPoints(points: number, locale = 'en-US'): string {
@@ -172,27 +287,37 @@ export const INVITE_DEVICE_COPY = "a Mac, Windows PC, Linux PC or iPhone that's 
 export function inviteRefusalMessage(result: { reason?: string; message?: string }): string {
     switch (result.reason) {
         case 'invalid_code':
-            return 'Enter a valid invite code.'
+            return 'Enter a valid code.'
         case 'already_redeemed':
-            return "You've already used an invite code."
+            return "You've already redeemed this code."
         case 'not_found':
-            return "This invite code doesn't exist."
+            return "This code doesn't exist."
         case 'code_disabled':
-            return 'This invite code is no longer active.'
+            return 'This code is no longer active.'
+        case 'code_used':
+            return 'All uses of this code have been claimed.'
+        case 'code_expired':
+            return 'This code has expired.'
         case 'own_code':
-            return "You can't use your own invite code."
+            return "You can't use your own code."
+        case 'already_has_tier':
+            return 'Your account already has this plan or a higher one.'
+        case 'already_subscribed':
+            return 'Your account already has an active Cloud subscription.'
+        case 'already_licensed':
+            return 'Your account already has this license or a higher one.'
         case 'email_not_eligible':
             return /alias/i.test(result.message ?? '')
-                ? "Invite codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
-                : "Invite codes can't be used with a temporary or agent email address. Sign in with the email you use every day."
+                ? "Referral codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
+                : "Referral codes can't be used with a temporary or agent email address. Sign in with the email you use every day."
         case 'top_plan':
-            return 'Invite codes work for a first purchase or an upgrade, and this account already has the top plan.'
+            return 'Referral codes work for a first purchase or an upgrade, and this account already has the top plan.'
         case 'first_purchase_only':
             return "This account has already bought Enconvo, so a friend's invite no longer applies."
         case 'window_closed':
-            return 'Invite codes can be used only within 7 days of creating your account.'
+            return 'Referral codes can be used only within the referral window.'
         case 'inviter_newer':
-            return 'This invite code belongs to an account created after yours.'
+            return 'This referral code belongs to an account created after yours.'
         case 'unauthorized':
             return 'Please sign in first.'
         default:
@@ -200,32 +325,44 @@ export function inviteRefusalMessage(result: { reason?: string; message?: string
     }
 }
 
-/** Whether the account invite section should show the code input (7-day window or upgrade-only). */
+/** Whether the account referral section should show the code input (accepts referral codes and Redeem codes). */
 export function canShowRedeemForm(
-    redemption: Pick<InviteSummary['redemption'], 'redeemed' | 'can_redeem' | 'can_redeem_for_upgrade'>
+    redemption: Pick<InviteSummary['redemption'], 'redeemed' | 'can_redeem' | 'can_redeem_for_upgrade' | 'can_enter_code'>
 ): boolean {
+    if (redemption.can_enter_code) return true
     return !redemption.redeemed && Boolean(redemption.can_redeem || redemption.can_redeem_for_upgrade)
 }
 
 /** The one wording for an automatic Redemption's outcome (site toast and landing page). */
-export function describeRedeemOutcome(result: RedeemResult, locale = 'en-US'): { title: string; body: string; retryNote?: string } {
+export function describeRedeemOutcome(result: RedeemResult, _locale = 'en-US'): { title: string; body: string; retryNote?: string } {
     if (result.ok) {
-        if (!(result.data.reward_points > 0)) {
+        if (result.data.kind === 'redeem_code') {
             return {
-                title: 'Invite code redeemed',
+                title: 'Code redeemed',
+                body:
+                    result.data.redeem_kind === 'cloud'
+                        ? 'Your Cloud month is now active on your account.'
+                        : 'Your lifetime license has been added to your account.',
+            }
+        }
+        if (result.data.for_upgrade) {
+            return {
+                title: 'Referral code saved',
                 body: 'Your code is saved and counts when you upgrade to a higher plan.',
             }
         }
-        const reward = formatPoints(result.data.reward_points, locale)
+        const pct = result.data.friend_discount_percent ?? INVITER_TERMS.friendDiscountPercent
+        const days = result.data.window_days ?? INVITER_TERMS.windowDays
         return {
-            title: 'Invite code redeemed',
-            body: result.data.qualified
-                ? `You got ${reward} Cloud points.`
-                : `Sign in to the Enconvo app on ${INVITE_DEVICE_COPY} to get ${reward} Cloud points.`,
+            title: 'Referral code saved',
+            body:
+                pct > 0
+                    ? `You get ${pct}% off your first Lifetime license or Cloud plan within ${days} days, applied automatically at checkout.`
+                    : 'Your referral code is saved on your account.',
         }
     }
     return {
-        title: "We couldn't add this invite",
+        title: "We couldn't add this code",
         body: inviteRefusalMessage(result),
         ...(result.terminal ? {} : { retryNote: "We'll try again the next time you sign in." }),
     }
@@ -254,9 +391,12 @@ export function clearInviteCookie() {
     document.cookie = `${INVITE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
 }
 
-/** Public: is this code live, and what is the reward? */
-export function fetchInviteCode(code: string, signal?: AbortSignal) {
-    return workerRequest<InviteCodeInfo>(`/api/invite/code/${encodeURIComponent(code)}`, { signal })
+/** Public (optionally signed-in): is this referral code live, and what is the friend discount? */
+export function fetchInviteCode(code: string, signal?: AbortSignal, accessToken?: string) {
+    return workerRequest<InviteCodeInfo>(`/api/invite/code/${encodeURIComponent(code)}`, {
+        signal,
+        ...(accessToken ? { headers: { accessToken } } : {}),
+    })
 }
 
 export function redeemInvite(accessToken: string, code: string, source: InviteSource) {
@@ -265,6 +405,25 @@ export function redeemInvite(accessToken: string, code: string, source: InviteSo
 
 export function getInviteSummary(accessToken: string) {
     return workerPost<InviteSummary>('/api/invite/summary', accessToken)
+}
+
+export function updateReferralPayoutMethod(
+    accessToken: string,
+    payload: {
+        payout_method: ReferralPayoutMethod
+        payout_account?: string
+        billing_details?: string
+        accept_terms?: boolean
+        terms_version?: string
+    }
+) {
+    return workerPost<{
+        payout_method: ReferralPayoutMethod
+        payout_account: string | null
+        billing_details: string | null
+        terms_accepted: boolean
+        converted_payout?: { amount: number; points: number } | null
+    }>('/api/affiliate/payout_method', accessToken, payload)
 }
 
 /**
