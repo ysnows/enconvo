@@ -10,7 +10,7 @@ import { Footer } from '@/components/Footer'
 import { metaLabel } from '@/components/landing-styles'
 import { SiteNav } from '@/components/SiteNav'
 import {
-  AFFILIATE_TERMS_VERSION,
+  AFFILIATE_TERMS_UPDATED,
   DEFAULT_TERMS,
   fetchProgramTerms,
   formatCents,
@@ -21,7 +21,8 @@ import { INVITER_TERMS } from '@/lib/invite'
 
 // The Affiliate program terms that /affiliate links to and every applicant accepts.
 // Numbers come from the Worker's program terms so the page never drifts from the ledger.
-// Any change to this page's terms moves AFFILIATE_TERMS_VERSION, which dates it.
+// AFFILIATE_TERMS_UPDATED dates the page; bump AFFILIATE_TERMS_VERSION only when existing
+// Affiliates must accept the terms again.
 
 function sections(terms: ProgramTerms, locale: string) {
   const minimum = formatCents(terms.minimum_payout, { cents: false, locale })
@@ -48,14 +49,14 @@ function sections(terms: ProgramTerms, locale: string) {
       body: [
         `A visitor becomes your referral when they open your link and then pay within ${terms.cookie_days} days on the same browser. If they open another person's link before paying, the last link they opened gets the referral. A promotion code entered at checkout takes precedence over any link.`,
         `Someone who signs up or signs in to Enconvo after opening your link also stays your referral for ${terms.cookie_days} days from their latest sign-up or sign-in through it, so a purchase in the app or on another device still counts, unless they come through another Affiliate's link in between. Your dashboard shows until when each sign-up can still earn you commission.`,
-        "A customer who buys through your link or your promotion code stays yours: their renewals, upgrades and later purchases on enconvo.com, such as a license bought months later, earn you commission for as long as they keep paying. A link opened by someone who has already paid counts only for a purchase that moves them to a higher plan: a higher lifetime license (Standard, Premium, Teams) or a higher Cloud plan (Plus, Pro, Max). A later purchase through another Affiliate's promotion code, or such an upgrade through another Affiliate's link, moves the customer to that Affiliate.",
+        "A customer who buys through your link or your promotion code stays yours: their renewals, upgrades and later purchases on enconvo.com, such as a license bought months later, earn you commission for as long as they keep paying. A link opened by someone who has already paid counts only for a purchase that moves them to a higher plan in a line they already have: a higher lifetime license (Standard, Premium, Teams) or a higher Cloud plan (Plus, Pro, Max). A later purchase through another Affiliate's promotion code, or such an upgrade through another Affiliate's link, moves the customer to that Affiliate.",
         'Tracking relies on a first-party cookie. Visits from search engines, crawlers and other automated tools are not counted, so your visitor count can be lower than a click counter of your own. Purchases we cannot connect to your link, for example by a visitor who never signed in and then clears their browser data or switches devices, are not credited automatically. If you can show us that such a customer came from you, write to us: we may, at our discretion, credit their subscription to you, and its payments from then on earn you commission. Payments made before then and one-time purchases are not credited this way.',
       ],
     },
     {
       title: 'Refunds and holds',
       body: [
-        `Commissions on subscription payments (Cloud plans and their renewals and upgrades) become payable as soon as the payment is made. Commissions on lifetime licenses and extra seats are held for ${terms.hold_days} days after the payment, which covers our refund window. After that they become payable.`,
+        `Commissions on subscription payments (Cloud plans and their renewals and upgrades) and stand-alone extra Teams seats become payable as soon as the payment is made. Commissions on lifetime licenses (including seats bought with a new Teams license) are held for ${terms.hold_days} days after the payment, which covers our refund window. After that they become payable.`,
         'If a payment is refunded, its commission is reversed in proportion to the refunded amount. If the customer disputes a payment with their bank, its commission is reversed while the dispute is open and restored if the dispute is decided in our favor. A reversal of a commission that was already paid is subtracted from your next payouts.',
       ],
     },
@@ -139,7 +140,7 @@ export default function AffiliateTermsPage() {
                 p0: new Intl.DateTimeFormat(locale, {
                   dateStyle: 'long',
                   timeZone: 'UTC',
-                }).format(new Date(`${AFFILIATE_TERMS_VERSION}T00:00:00Z`)),
+                }).format(new Date(`${AFFILIATE_TERMS_UPDATED}T00:00:00Z`)),
               }}
             />
           </p>

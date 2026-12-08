@@ -36,12 +36,18 @@ export interface ProgramTerms {
 }
 
 /**
- * The day the program terms on /affiliate/terms last changed (`YYYY-MM-DD`, UTC). Applying and
- * accepting send it, so the Worker records which terms each Affiliate accepted, and an Affiliate
- * that accepted an earlier day is asked to accept again. Change it with any change to the terms
- * text or to the Worker's PROGRAM_TERMS numbers the page shows.
+ * The acceptance version of the program terms (`YYYY-MM-DD`, UTC). Applying and accepting send
+ * it, so the Worker records which terms each Affiliate accepted, and bumping it asks existing
+ * Affiliates to accept again.
  */
 export const AFFILIATE_TERMS_VERSION = '2026-11-19'
+
+/**
+ * The day the text on /affiliate/terms was last updated (`YYYY-MM-DD`, UTC), shown on the page
+ * independently of AFFILIATE_TERMS_VERSION when an update clarifies or adjusts rules without
+ * requiring existing Affiliates to re-accept.
+ */
+export const AFFILIATE_TERMS_UPDATED = '2026-12-08'
 
 /** What the Worker answers before its terms arrive; kept equal to PROGRAM_TERMS there. */
 export const DEFAULT_TERMS: ProgramTerms = {
