@@ -1,7 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { i18nStaticProps } from '@/i18n/server'
-import { localizePath } from '@/i18n/locale'
-import { canonicalUrl } from '@/i18n/locale'
+import { localizePath, canonicalUrl } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import { useEffect, useState } from 'react'
 import Head from 'next/head'
@@ -17,12 +16,10 @@ import {
   SUPPORT_EMAIL,
   type ProgramTerms,
 } from '@/lib/affiliate-program'
-import { INVITER_TERMS } from '@/lib/invite'
 
-// The Affiliate program terms that /affiliate links to and every applicant accepts.
-// Numbers come from the Worker's program terms so the page never drifts from the ledger.
-// AFFILIATE_TERMS_UPDATED dates the page; bump AFFILIATE_TERMS_VERSION only when existing
-// Affiliates must accept the terms again.
+// Unified Referral & Affiliate terms that /affiliate, /i/<code>, /redeem/<code>, and the app
+// invite page link to. AFFILIATE_TERMS_VERSION stays unchanged so existing Affiliates do not have
+// to re-accept; AFFILIATE_TERMS_UPDATED dates the visible page.
 
 function sections(terms: ProgramTerms, locale: string) {
   const minimum = formatCents(terms.minimum_payout, { cents: false, locale })
@@ -30,65 +27,74 @@ function sections(terms: ProgramTerms, locale: string) {
     {
       title: 'Joining',
       body: [
-        'You apply with an Enconvo account on enconvo.com/affiliate. We review every application and may approve or decline it at our discretion.',
-        'Once approved you get a personal link, enconvo.com/?via=yourcode, that works on any enconvo.com page. Your dashboard, balance and payouts belong to the account you applied with.',
-        `Each person has one link. Every Enconvo account already has an invite link, enconvo.com/i/yourcode, which earns ${INVITER_TERMS.ratePercent}% of an invited friend's first payment within ${INVITER_TERMS.windowDays} days of their sign-up, in Cloud points. Once you are approved, that link, your ?via= link and your promotion code all count as you and earn cash commissions under these terms instead. Cloud points you earned before approval stay yours. A single payment never earns both a commission and Cloud points.`,
-        'If we decline your application, you may apply again 60 days later.',
+        'Every Enconvo account — free or paid — is automatically a referrer with a personal link (enconvo.com/i/yourcode) and referral code. No application is required to share your link and earn rewards.',
+        'Applying on enconvo.com/affiliate is optional and is only needed if you want a custom Stripe promotion code, a custom link code, or a higher commission rate. We review every partner application and may approve or decline it at our discretion. If declined, your standard referral link keeps working and you may apply again 60 days later.',
+        'Each person has one referral account. Your /i/yourcode link, your ?via=yourcode link, and any linked promotion code all belong to the same account and never pay twice on the same payment.',
       ],
     },
     {
-      title: 'What you earn',
+      title: 'Friend discount and what you earn',
       body: [
-        `You earn ${terms.commission_rate}% of each payment made on enconvo.com by a customer you referred, unless we agreed a different rate with you; your dashboard shows your rate. This covers licenses, extra seats, and Cloud plans and their renewals and upgrades. Cloud points packs do not earn a commission.`,
-        'The commission is calculated on what the customer actually paid, after discounts and before taxes. Payments in currencies other than US dollars, purchases made outside enconvo.com and gifts or credits we hand out do not earn a commission.',
-        'A rate change applies to payments made after the change. Commissions already recorded keep the rate they were recorded at.',
+        'Friends who open your link or enter your code get 10% off their first real purchase of a Lifetime license (Standard, Premium, or Teams) or the first billing period of a Cloud plan (first month on monthly, first year on yearly), applied automatically at checkout. The discount never applies to Cloud points packs or standalone extra Teams seats. One discount applies per checkout: if your account has a larger promotion code or a larger sale is running, that larger discount is used with no stacking.',
+        `You earn ${terms.commission_rate}% of what a referred friend pays (unless we agreed a different rate with you). This covers Lifetime licenses, Cloud plans, Cloud renewals, and later upgrades. Cloud points packs and standalone extra Teams seat add-ons do not earn a commission.`,
+        'The commission is calculated on what the customer actually paid, after discounts and before taxes. Payments in currencies other than US dollars, purchases made outside enconvo.com, and free grants or Redeem codes do not earn a commission.',
+        'A rate change applies to payments made after the change. Rewards already recorded keep the rate they were recorded at.',
       ],
     },
     {
       title: 'Who counts as your referral',
       body: [
-        `A visitor becomes your referral when they open your link and then pay within ${terms.cookie_days} days on the same browser. If they open another person's link before paying, the last link they opened gets the referral. A promotion code entered at checkout takes precedence over any link.`,
-        `Someone who signs up or signs in to Enconvo after opening your link also stays your referral for ${terms.cookie_days} days from their latest sign-up or sign-in through it, so a purchase in the app or on another device still counts, unless they come through another Affiliate's link in between. Your dashboard shows until when each sign-up can still earn you commission.`,
-        "A customer who buys through your link or your promotion code stays yours: their renewals, upgrades and later purchases on enconvo.com, such as a license bought months later, earn you commission for as long as they keep paying. A link opened by someone who has already paid counts only for a purchase that moves them to a higher plan in a line they already have: a higher lifetime license (Standard, Premium, Teams) or a higher Cloud plan (Plus, Pro, Max). A later purchase through another Affiliate's promotion code, or such an upgrade through another Affiliate's link, moves the customer to that Affiliate.",
-        'Tracking relies on a first-party cookie. Visits from search engines, crawlers and other automated tools are not counted, so your visitor count can be lower than a click counter of your own. Purchases we cannot connect to your link, for example by a visitor who never signed in and then clears their browser data or switches devices, are not credited automatically. If you can show us that such a customer came from you, write to us: we may, at our discretion, credit their subscription to you, and its payments from then on earn you commission. Payments made before then and one-time purchases are not credited this way.',
+        `A visitor becomes your referral when they open your link, enter your code, or redeem one of your Redeem codes and pay within ${terms.cookie_days} days. If they open another person's link before paying, the last link they opened gets the referral. A promotion code entered at checkout takes precedence over any link.`,
+        `Someone who signs up or signs in to Enconvo after opening your link stays your referral for ${terms.cookie_days} days from their latest link open or code entry, so a purchase in the app or on another device still counts unless they open another referrer's link in between.`,
+        "A customer who buys through your link or promotion code stays yours: their Cloud renewals, upgrades, and later qualifying purchases on enconvo.com earn you rewards for as long as they keep paying. A link opened or code entered after someone has already made a real payment counts only for a positive upgrade to a higher tier in a line they already hold (Standard to Premium or Teams; Plus to Pro or Max). Code-granted licenses and no-card trial months do not count as a prior paid purchase.",
+        'Tracking relies on a first-party cookie and account attribution. Automated traffic and crawlers are excluded. If you can show us that a subscribing customer came from you without automated tracking, write to us: we may, at our discretion, credit their subscription going forward.',
       ],
     },
     {
-      title: 'Refunds and holds',
+      title: 'Release, refunds and disputes',
       body: [
-        `Commissions on subscription payments (Cloud plans and their renewals and upgrades) and stand-alone extra Teams seats become payable as soon as the payment is made. Commissions on lifetime licenses (including seats bought with a new Teams license) are held for ${terms.hold_days} days after the payment, which covers our refund window. After that they become payable.`,
-        'If a payment is refunded, its commission is reversed in proportion to the refunded amount. If the customer disputes a payment with their bank, its commission is reversed while the dispute is open and restored if the dispute is decided in our favor. A reversal of a commission that was already paid is subtracted from your next payouts.',
+        `Rewards on Cloud plan payments (first purchase, renewals, and upgrades) release the same day. Rewards on Lifetime licenses are held for ${terms.hold_days} days after payment to cover our refund window, then release automatically.`,
+        'If a payment is refunded, its reward is reversed in proportion to the refunded amount. If a customer disputes a payment with their bank, its reward is reversed while the dispute is open and restored if the dispute is decided in our favor. For Cloud points payouts, reversals deduct from your points balance down to a floor of 0; for cash payouts, reversals of already-paid rewards are subtracted from future payouts.',
       ],
     },
     {
       title: 'Payouts',
       body: [
-        `On the 1st of each month we pay every payable balance of ${minimum} or more, in US dollars, by PayPal or Wise to the account you saved in your dashboard. Smaller balances carry over to the next month.`,
-        'You are responsible for the account details being correct, for any fees your payment provider charges you, and for declaring and paying any taxes on your earnings. We may ask for the information we need to make or report payments before paying.',
-        'To protect your earnings, if you change your payout account after a payout, we may confirm the change with you before sending the next payout to the new account.',
+        'By default, released rewards are credited automatically as Enconvo Cloud points at $1 = 50,000 points (1 cent = 500 points), with no minimum balance and no payout forms.',
+        `You may switch your payout method to PayPal or Wise in your account or the Enconvo app after accepting these terms and entering your payout details. Cash balances of ${minimum} or more are paid in US dollars on the 1st of each month; smaller balances carry over to the next month.`,
+        'Switching from cash to Cloud points converts any unpaid payable cash balance to Cloud points immediately. Switching from Cloud points to cash applies only to rewards released afterwards; Cloud points already credited never convert back into cash.',
+        'You are responsible for keeping your payout details accurate, for any fees your payment provider charges, and for declaring and paying any taxes on your earnings. To protect your earnings, if you change your cash payout account after a payout, we may confirm the change with you before sending the next payout.',
+      ],
+    },
+    {
+      title: 'Redeem codes',
+      body: [
+        'Enconvo may issue multi-use Redeem codes to selected referrers to share with friends for a no-card month of Cloud (Plus, Pro, or Max) or a Lifetime license (Standard or Premium).',
+        'A Redeem code is for sharing with other people only: the owner of a Redeem code can never redeem their own code. Each account may redeem a given code at most once, and accounts that already hold that tier or higher in the same line cannot redeem it (a refused attempt never spends a use).',
+        'Redeeming a code links the referral to the code owner without counting as a paid purchase, so the friend still qualifies for the first-purchase friend discount if they buy later. Enconvo may adjust uses, update expiry, or disable a Redeem code at any time; disabling stops new redemptions immediately while grants already claimed remain active.',
       ],
     },
     {
       title: 'Promoting Enconvo',
       body: [
-        'Describe Enconvo honestly. Do not invent features, prices, discounts or deadlines, and make clear that you earn a commission when you recommend it, as the laws where you and your audience live may require.',
-        'You may not send spam or unsolicited messages, bid on search ads for "Enconvo" or close variants, run ads or sites that impersonate Enconvo, use misleading coupon or deal sites, use cookie stuffing, forced clicks or hidden links, or buy through your own link. Your own purchases never earn a commission.',
+        'Describe Enconvo honestly. Do not invent features, prices, discounts, or deadlines, and disclose that you earn a reward when recommending Enconvo as required by law.',
+        'You may not send spam or unsolicited messages, bid on search ads for "Enconvo" or close variants, run ads or sites that impersonate Enconvo, use misleading coupon or deal sites, use cookie stuffing, forced clicks or hidden links, or buy through your own link. Your own purchases never earn a reward.',
         'You may use the Enconvo name and logo only to refer to Enconvo, without changing them or implying that Enconvo endorses you.',
       ],
     },
     {
       title: 'Pausing and ending',
       body: [
-        "We may pause your link or close your Affiliate account if you break these terms or if we see fraud or abuse. We review referrals that look like your own purchases. Commissions from a referral that broke these terms are voided, for every purchase of that customer: they are not paid, any already paid come off your next payout, and the customer's later payments earn you nothing. While your link is paused, new payments do not earn a commission.",
-        'You can leave the program at any time by emailing us. Unless your account was closed for breaking these terms, we pay your remaining payable balance once it reaches the minimum.',
-        'We may change or end the program. Changes take effect when we publish them on this page; commissions already recorded are paid under the terms in place when they were earned. If we end the program we will pay every balance that becomes payable, regardless of the minimum.',
+        "We may pause your referral code or suspend your referral account if you break these terms or if we see fraud or abuse. Referrals that look like self-referrals are held for review. Rewards from a referral that broke these terms are voided across all purchases of that customer.",
+        'You can opt out at any time by emailing us. Unless your account was closed for breaking these terms, we pay your remaining payable cash balance once it reaches the minimum.',
+        'We may change or end the referral program. Changes take effect when published on this page; rewards already recorded follow the terms in place when they were earned.',
       ],
     },
     {
       title: 'Everything else',
       body: [
-        'You are an independent partner, not an employee, agent or representative of Enconvo. The Enconvo terms of use and privacy policy also apply.',
-        'Customer data shown in your dashboard is masked. Do not try to identify, contact or market to customers through it.',
+        'You are an independent referrer or partner, not an employee, agent, or representative of Enconvo. The Enconvo terms of use and privacy policy also apply.',
+        'Customer emails shown in your referral dashboard are masked. Do not try to identify, contact, or market to customers through them.',
       ],
     },
   ]
@@ -111,11 +117,11 @@ export default function AffiliateTermsPage() {
   return (
     <>
       <Head>
-        <title>{t('Affiliate program terms - Enconvo')}</title>
+        <title>{t('Referral terms - Enconvo')}</title>
         <meta
           name="description"
           content={t(
-            'The rules of the Enconvo Affiliate program: commissions, attribution, refunds, payouts and promotion.'
+            'The rules of Enconvo referrals and the Affiliate program: friend discount, commissions, Cloud points and cash payouts, Redeem codes, and promotion.'
           )}
         />
         <link
@@ -127,14 +133,14 @@ export default function AffiliateTermsPage() {
       <div className="min-h-screen bg-canvas text-content">
         <SiteNav />
         <main className="mx-auto max-w-3xl px-6 pb-24 pt-36">
-          <p className={metaLabel}>{t('Affiliate program')}</p>
+          <p className={metaLabel}>{t('Referral program')}</p>
           <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl sm:leading-[1.1]">
-            {t('Affiliate program terms')}
+            {t('Referral terms')}
           </h1>
           <p className="mt-5 text-base leading-7 text-content-body">
             <I18nText
               source={
-                'These terms apply to everyone in the Enconvo Affiliate program. By applying you agree to them. Last updated {p0}.'
+                'These terms apply to everyone sharing Enconvo referral links, Redeem codes, or participating as an Affiliate partner. Last updated {p0}.'
               }
               values={{
                 p0: new Intl.DateTimeFormat(locale, {
@@ -148,12 +154,12 @@ export default function AffiliateTermsPage() {
             {sections(terms, locale).map((section, index) => (
               <section key={section.title}>
                 <h2 className="text-xl font-semibold text-content">
-                  <span className="mr-3 text-content-ash">{index + 1}.</span>
+                  <span className="me-3 text-content-ash">{index + 1}.</span>
                   {t(section.title)}
                 </h2>
                 <div className="mt-4 space-y-4 text-[15px] leading-7 text-content-body">
                   {section.body.map((paragraph) => (
-                    <p key={t(paragraph)}>{t(paragraph)}</p>
+                    <p key={paragraph}>{t(paragraph)}</p>
                   ))}
                 </div>
               </section>
@@ -161,11 +167,18 @@ export default function AffiliateTermsPage() {
           </div>
           <div className="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-hairline pt-6 text-sm text-content-muted">
             <Link
+              href="/account"
+              prefetch={false}
+              className="text-signal-blue hover:underline"
+            >
+              {t('Go to your account')}
+            </Link>
+            <Link
               href="/affiliate"
               prefetch={false}
               className="text-signal-blue hover:underline"
             >
-              {t('Back to the Affiliate program')}
+              {t('Partner program')}
             </Link>
             <a
               href={localizePath(`mailto:${SUPPORT_EMAIL}`, locale)}
