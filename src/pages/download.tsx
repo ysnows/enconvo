@@ -1,7 +1,7 @@
 import { I18nText } from '@/i18n/I18nText'
 import { i18nStaticProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
-import { canonicalUrl } from '@/i18n/locale'
+import { canonicalUrl, localizeDocsUrl } from '@/i18n/locale'
 import Head from 'next/head'
 import Link from 'next/link'
 import { BookOpen, Download } from 'lucide-react'
@@ -175,7 +175,7 @@ export default function DownloadPage() {
                 )}
               </p>
               <a
-                href={WINDOWS_GUIDE_URL}
+                href={localizeDocsUrl(WINDOWS_GUIDE_URL, locale)}
                 target="_blank"
                 rel="noreferrer"
                 className={guideLink}
@@ -230,7 +230,7 @@ export default function DownloadPage() {
                   : t('Newest Beta · 64-bit')}
               </p>
               <a
-                href={LINUX_GUIDE_URL}
+                href={localizeDocsUrl(LINUX_GUIDE_URL, locale)}
                 target="_blank"
                 rel="noreferrer"
                 className={guideLink}

@@ -1,5 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import { useState, type FormEvent } from 'react'
 import { Loader2, Pencil } from 'lucide-react'
 import {
@@ -217,10 +218,17 @@ export function BillingDetails({
             }`}
           >
             {tooMany
-              ? t('{p0} lines; keep it to {p1}.', {
-                  p0: lines,
-                  p1: BILLING_MAX_LINES,
-                })
+              ? t(
+                  countKey(locale, lines, {
+                    one: '{p0} line; keep it to {p1}.',
+                    few: '{p0} lines; keep it to {p1}. (2–4)',
+                    other: '{p0} lines; keep it to {p1}.',
+                  }),
+                  {
+                    p0: lines,
+                    p1: BILLING_MAX_LINES,
+                  }
+                )
               : t(
                   '{p0} of {p1} characters. Leave it empty to show your name instead.',
                   { p0: next.length, p1: BILLING_MAX_LENGTH }

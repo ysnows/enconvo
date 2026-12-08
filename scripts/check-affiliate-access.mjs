@@ -232,6 +232,7 @@ console.log('PASS: existing-session portal login, native companion handoff, nati
 
 const { GettingStarted } = await load('components/affiliate/GettingStarted.tsx', {
   '@/i18n/I18nProvider': { useI18n: () => ({ t: s => typeof s === 'string' ? s : String(s), locale: 'en' }) },
+  '@/i18n/locale': await load('i18n/locale.ts', {}),
   '@/lib/affiliate-program': { formatCents: () => '$50', PAYOUT_METHOD_LABEL: { paypal: 'PayPal', wise: 'Wise' } },
   './ui': { card: '' },
 })

@@ -1,5 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import auroraBloom from '@/images/hero-aurora-bloom.webp'
 import styles from '@/styles/Home.module.css'
 import compare from '@/styles/PlanComparison.module.css'
@@ -1687,10 +1688,17 @@ function LicenseCard({
         {isTeams ? (
           <>
             <span>
-              {t('{p0} seats · {p1} / seat', {
-                p0: seats,
-                p1: `$${(payCents / seats / 100).toFixed(2)}`,
-              })}
+              {t(
+                countKey(locale, seats, {
+                  one: '{p0} seat · {p1} / seat',
+                  few: '{p0} seats · {p1} / seat (2–4)',
+                  other: '{p0} seats · {p1} / seat',
+                }),
+                {
+                  p0: seats,
+                  p1: `$${(payCents / seats / 100).toFixed(2)}`,
+                }
+              )}
             </span>
             <SeatStepper seats={seats} onChange={setSeats} />
           </>

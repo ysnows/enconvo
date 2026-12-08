@@ -438,8 +438,8 @@ export function CancelledPayoutNotice({ data }: { data: Dashboard }) {
     <Notice
       tone="warn"
       title={t('We cancelled your {p0} payout of {p1}', {
-        p0: formatCents(payout.amount),
-        p1: formatDay(payout.paid_at),
+        p0: formatCents(payout.amount, { locale }),
+        p1: formatDay(payout.paid_at, locale),
       })}
       action={
         <a
@@ -567,8 +567,8 @@ function Balances({
   )
 }
 
-const utcDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+const utcDay = (day: string, locale: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
@@ -618,7 +618,7 @@ function Releases({ data }: { data: Dashboard }) {
             className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-3 text-sm sm:gap-x-4"
           >
             <span className="w-14 flex-none text-content-body sm:w-16">
-              {utcDay(row.day)}
+              {utcDay(row.day, locale)}
             </span>
             <span
               className={`w-20 flex-none text-right font-medium tabular-nums sm:w-24 ${
@@ -626,8 +626,8 @@ function Releases({ data }: { data: Dashboard }) {
               }`}
             >
               {row.amount < 0
-                ? t('−{p0}', { p0: formatCents(-row.amount) })
-                : t('+{p0}', { p0: formatCents(row.amount) })}
+                ? t('−{p0}', { p0: formatCents(-row.amount, { locale }) })
+                : t('+{p0}', { p0: formatCents(row.amount, { locale }) })}
             </span>
             <span className="min-w-0 flex-1 whitespace-nowrap text-content-muted">
               <I18nText
@@ -657,8 +657,8 @@ function Releases({ data }: { data: Dashboard }) {
             ? t(
                 'Even with all of it, your balance stays {p0} short of the {p1} minimum. It carries over until it gets there.',
                 {
-                  p0: formatCents(short),
-                  p1: formatCents(minimum, { cents: false }),
+                  p0: formatCents(short, { locale }),
+                  p1: formatCents(minimum, { cents: false, locale }),
                 }
               )
             : t(
@@ -673,7 +673,14 @@ function Releases({ data }: { data: Dashboard }) {
           >
             {expanded
               ? t('Show fewer')
-              : t('Show all {p0} days', { p0: rows.length })}
+              : t(
+                  countKey(locale, rows.length, {
+                    one: 'Show {p0} day',
+                    few: 'Show all {p0} days (2–4)',
+                    other: 'Show all {p0} days',
+                  }),
+                  { p0: rows.length }
+                )}
           </button>
         )}
       </div>
@@ -738,7 +745,8 @@ function Activity({ data }: { data: Dashboard }) {
     },
     {
       label: 'Earned per visitor',
-      value: earningsPerVisitor(results.visitors, results.commission) ?? '—',
+      value:
+        earningsPerVisitor(results.visitors, results.commission, locale) ?? '—',
     },
     period
       ? {
@@ -780,7 +788,16 @@ function Activity({ data }: { data: Dashboard }) {
                     : 'text-content-muted hover:text-content'
                 }`}
               >
-                {option ? t('{p0} days', { p0: option }) : t('All time')}
+                {option
+                  ? t(
+                      countKey(locale, option, {
+                        one: '{p0} day',
+                        few: '{p0} days (2–4)',
+                        other: '{p0} days',
+                      }),
+                      { p0: option }
+                    )
+                  : t('All time')}
               </button>
             ))}
           </div>
@@ -805,8 +822,14 @@ function Activity({ data }: { data: Dashboard }) {
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-medium text-content">
-          {t('Last ')}
-          {days.length} {t(' days')}
+          {t(
+            countKey(locale, days.length, {
+              one: 'Last {p0} day',
+              few: 'Last {p0} days (2–4)',
+              other: 'Last {p0} days',
+            }),
+            { p0: days.length }
+          )}
         </h3>
         <div className="flex flex-wrap gap-x-4 gap-y-1 whitespace-nowrap text-xs text-content-muted">
           <span className="inline-flex items-center gap-1.5">
@@ -862,7 +885,7 @@ function Activity({ data }: { data: Dashboard }) {
             key={d.day}
             className="relative flex h-full min-w-0 flex-1 flex-col justify-end"
             title={t('{p0}: {p1} visitors, {p2} sign-ups, {p3} purchases', {
-              p0: utcDay(d.day),
+              p0: utcDay(d.day, locale),
               p1: d.visitors,
               p2: d.signups,
               p3: d.purchases,
@@ -900,8 +923,8 @@ function Activity({ data }: { data: Dashboard }) {
       </div>
       {days.length > 0 && (
         <div className="mt-2 flex justify-between text-xs text-content-ash">
-          <span>{utcDay(days[0].day)}</span>
-          <span>{utcDay(days[days.length - 1].day)}</span>
+          <span>{utcDay(days[0].day, locale)}</span>
+          <span>{utcDay(days[days.length - 1].day, locale)}</span>
         </div>
       )}
     </section>

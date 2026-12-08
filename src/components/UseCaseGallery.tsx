@@ -1,6 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
-import { localizePath } from '@/i18n/locale'
+import { countKey, localizeDocsUrl, localizePath } from '@/i18n/locale'
 import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Play, Search, X } from 'lucide-react'
@@ -133,10 +133,22 @@ export function UseCaseGallery({
         aria-atomic="true"
       >
         {shown.length < filtered.length
-          ? t('{p0} of ', { p0: shown.length })
-          : ''}
-        {filtered.length}{' '}
-        {filtered.length === 1 ? t('walkthrough') : t('walkthroughs')}
+          ? t(
+              countKey(locale, filtered.length, {
+                one: '{p0} of {p1} walkthrough',
+                few: '{p0} of {p1} walkthroughs (2–4)',
+                other: '{p0} of {p1} walkthroughs',
+              }),
+              { p0: shown.length, p1: filtered.length }
+            )
+          : t(
+              countKey(locale, filtered.length, {
+                one: '{p0} walkthrough',
+                few: '{p0} walkthroughs (2–4)',
+                other: '{p0} walkthroughs',
+              }),
+              { p0: filtered.length }
+            )}
         {category !== ALL_USE_CASES ? t(' in {p0}', { p0: t(category) }) : ''}
         {query.trim() ? t(' matching “{p0}”', { p0: query.trim() }) : ''}
       </p>
@@ -182,7 +194,7 @@ export function UseCaseGallery({
             {item.docsUrl && (
               <a
                 className={styles.guide}
-                href={localizePath(item.docsUrl, locale)}
+                href={localizeDocsUrl(item.docsUrl, locale)}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -196,8 +208,14 @@ export function UseCaseGallery({
       {shown.length < filtered.length && (
         <div className={styles.more}>
           <Link href="/use-cases" className={styles.allLink}>
-            {t('See all ')}
-            {filtered.length} {t(' walkthroughs')}{' '}
+            {t(
+              countKey(locale, filtered.length, {
+                one: 'See all {p0} walkthrough',
+                few: 'See all {p0} walkthroughs (2–4)',
+                other: 'See all {p0} walkthroughs',
+              }),
+              { p0: filtered.length }
+            )}{' '}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>

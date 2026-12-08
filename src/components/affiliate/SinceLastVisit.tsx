@@ -1,5 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import { useEffect, useState } from 'react'
 import {
   formatCents,
@@ -102,8 +103,8 @@ export function visitNews(
 
 type Item = { key: string; value: string; label: string; tone?: string }
 
-const when = (value: string) =>
-  new Date(value).toLocaleString('en-US', {
+const when = (value: string, locale: string) =>
+  new Date(value).toLocaleString(locale, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -122,29 +123,44 @@ export function SinceLastVisit({ data }: { data: AffiliateDashboard }) {
       news.referrals > 0 && {
         key: 'referrals',
         value: `${news.referrals.toLocaleString(locale)}${plus}`,
-        label: news.referrals === 1 && !plus ? 'new referral' : 'new referrals',
+        label: t(
+          countKey(locale, plus ? 5 : news.referrals, {
+            one: 'new referral',
+            few: 'new referrals (2–4)',
+            other: 'new referrals',
+          })
+        ),
       },
       news.earned.count > 0 && {
         key: 'earned',
         value: `+${formatCents(news.earned.amount, { ...{}, locale })}`,
-        label: `from ${news.earned.count.toLocaleString(locale)}${plus} ${
-          news.earned.count === 1 && !plus ? 'commission' : 'commissions'
-        }`,
+        label: t(
+          countKey(locale, plus ? 5 : news.earned.count, {
+            one: 'from {p0} commission',
+            few: 'from {p0} commissions (2–4)',
+            other: 'from {p0} commissions',
+          }),
+          { p0: `${news.earned.count.toLocaleString(locale)}${plus}` }
+        ),
         tone: 'text-signal-green',
       },
       news.taken_back < 0 && {
         key: 'taken_back',
         value: `−${formatCents(-news.taken_back, { ...{}, locale })}`,
-        label: 'taken back by refunds, disputes or deductions',
+        label: t('taken back by refunds, disputes or deductions'),
         tone: 'text-signal-red',
       },
       news.paid_out.count > 0 && {
         key: 'paid_out',
         value: formatCents(news.paid_out.amount, { ...{}, locale }),
-        label:
-          news.paid_out.count === 1
-            ? 'paid out to you'
-            : `paid out in ${news.paid_out.count} payouts`,
+        label: t(
+          countKey(locale, news.paid_out.count, {
+            one: 'paid out to you',
+            few: 'paid out in {p0} payouts (2–4)',
+            other: 'paid out in {p0} payouts',
+          }),
+          { p0: news.paid_out.count.toLocaleString(locale) }
+        ),
       },
     ] as (Item | false)[]
   ).filter((item): item is Item => !!item)
@@ -157,7 +173,7 @@ export function SinceLastVisit({ data }: { data: AffiliateDashboard }) {
             p0: (
               <span className="font-normal text-content-muted">
                 {t('on ')}
-                {t(when(since))}
+                {when(since, locale)}
               </span>
             ),
           }}
@@ -173,7 +189,7 @@ export function SinceLastVisit({ data }: { data: AffiliateDashboard }) {
             >
               {item.value}
             </dd>
-            <dt className="text-sm text-content-muted">{t(item.label)}</dt>
+            <dt className="text-sm text-content-muted">{item.label}</dt>
           </div>
         ))}
       </dl>

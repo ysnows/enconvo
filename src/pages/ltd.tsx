@@ -1,6 +1,10 @@
 import { I18nText } from '@/i18n/I18nText'
-import { localizePath } from '@/i18n/locale'
-import { canonicalUrl, openGraphLocales } from '@/i18n/locale'
+import {
+  canonicalUrl,
+  localizeDocsUrl,
+  localizePath,
+  openGraphLocales,
+} from '@/i18n/locale'
 import { withI18nProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import Head from 'next/head'
@@ -955,7 +959,9 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         <nav aria-label={t('Footer')}>
           <Link href="/terms">{t('Terms')}</Link>
           <Link href="/privacy">{t('Privacy')}</Link>
-          <a href="https://docs.enconvo.ai">{t('Help')}</a>
+          <a href={localizeDocsUrl('https://docs.enconvo.ai', locale)}>
+            {t('Help')}
+          </a>
         </nav>
       </footer>
     </div>

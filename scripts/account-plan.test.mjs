@@ -35,6 +35,7 @@ async function load(path, mock) {
 
 async function accountPlan(plan) {
   const lib = await load('../src/lib/account-plan.ts', {})
+  const localeTools = await load('../src/i18n/locale.ts', {})
   // The plan is the only state that starts null: hand it over as if loaded.
   const react = { ...React, useState: (initial) => (initial === null ? [plan, () => {}] : React.useState(initial)) }
   return {
@@ -42,6 +43,7 @@ async function accountPlan(plan) {
     component: await load('../src/components/AccountPlan.tsx', {
       react,
       '@/i18n/I18nProvider': { useI18n: () => ({ t: translate, locale: 'en-US' }) },
+      '@/i18n/locale': localeTools,
       '@/lib/account-plan': lib,
       'next/link': ({ href, children, ...props }) => React.createElement('a', { href, ...props }, children),
     }),

@@ -1,5 +1,5 @@
-import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import { useState } from 'react'
 import { type AffiliateVisit } from '@/lib/affiliate-program'
 import { card, Pill } from './ui'
@@ -117,17 +117,15 @@ export function LatestVisits({ visits }: { visits: AffiliateVisit[] }) {
         </button>
       )}
       <p className="mt-4 text-xs leading-5 text-content-ash">
-        <I18nText
-          source={
-            'The last {p0} through your link. Open your link yourself and reload this page to check that it works: your own visit shows up here too. Only the site and the page are kept, never who it was.'
-          }
-          values={{
-            p0:
-              visits.length === 1
-                ? t('visit')
-                : t('{p0} visits', { p0: visits.length }),
-          }}
-        />
+        {t(
+          countKey(locale, visits.length, {
+            one: 'The last visit through your link. Open your link yourself and reload this page to check that it works: your own visit shows up here too. Only the site and the page are kept, never who it was.',
+            few: 'The last {p0} visits through your link. Open your link yourself and reload this page to check that it works: your own visit shows up here too. Only the site and the page are kept, never who it was. (2–4)',
+            other:
+              'The last {p0} visits through your link. Open your link yourself and reload this page to check that it works: your own visit shows up here too. Only the site and the page are kept, never who it was.',
+          }),
+          { p0: visits.length }
+        )}
       </p>
     </section>
   )

@@ -13,8 +13,13 @@ async function page() {
   const source = await readFile(url, 'utf8')
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2020 } })
   const translate = (source, values = {}) => source.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`))
+  const localeUrl = new URL('../src/i18n/locale.ts', import.meta.url)
+  const localeOut = ts.transpileModule(await readFile(localeUrl, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2020 } }).outputText
+  const localeMod = { exports: {} }
+  new Function('require', 'module', 'exports', localeOut)(createRequire(localeUrl), localeMod, localeMod.exports)
   const mock = {
     '@/i18n/I18nText': { I18nText: ({ source, values }) => translate(source, values) },
+    '@/i18n/locale': localeMod.exports,
     '@/i18n/server': { withI18nProps: fn => fn },
     '@/i18n/I18nProvider': { useI18n: () => ({ t: translate, locale: 'en' }) },
     'next/head': () => null,

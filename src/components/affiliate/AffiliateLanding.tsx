@@ -1,5 +1,5 @@
 import { I18nText } from '@/i18n/I18nText'
-import { localizePath } from '@/i18n/locale'
+import { countKey, localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -144,7 +144,14 @@ export function TermsCards({ terms }: { terms: ProgramTerms }) {
       ),
     },
     {
-      big: t('{p0} days', { p0: terms.cookie_days }),
+      big: t(
+        countKey(locale, terms.cookie_days, {
+          one: '{p0} day',
+          few: '{p0} days (2–4)',
+          other: '{p0} days',
+        }),
+        { p0: terms.cookie_days }
+      ),
       title: 'To make up their mind',
       body: t(
         'Someone who opens your link and buys within {p0} days is yours. If they open another link before buying, the last one they opened wins.',
@@ -152,7 +159,14 @@ export function TermsCards({ terms }: { terms: ProgramTerms }) {
       ),
     },
     {
-      big: t('{p0} days', { p0: terms.hold_days }),
+      big: t(
+        countKey(locale, terms.hold_days, {
+          one: '{p0} day',
+          few: '{p0} days (2–4)',
+          other: '{p0} days',
+        }),
+        { p0: terms.hold_days }
+      ),
       title: 'Hold on lifetime licenses',
       body: t(
         'Subscription commissions are payable at once. Lifetime license commissions wait out the {p0}-day refund window. Refunds take a commission back.',
@@ -285,9 +299,14 @@ export function EarningsCalculator({
               step={1}
               value={customers}
               onChange={(event) => setCustomers(Number(event.target.value))}
-              aria-valuetext={t('{p0} new customers each month', {
-                p0: customers,
-              })}
+              aria-valuetext={t(
+                countKey(locale, customers, {
+                  one: '{p0} new customer each month',
+                  few: '{p0} new customers each month (2–4)',
+                  other: '{p0} new customers each month',
+                }),
+                { p0: customers }
+              )}
               className="mt-3 w-full accent-signal-green"
             />
             <span

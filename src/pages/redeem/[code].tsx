@@ -1,4 +1,5 @@
 import { I18nText } from '@/i18n/I18nText'
+import { countKey } from '@/i18n/locale'
 import { withI18nProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import { useEffect, useState } from 'react'
@@ -354,7 +355,14 @@ export default function RedeemCodePage(props: RedeemPageProps) {
     else setError(result.message)
   }
 
-  const trialPeriod = `${trialDays} days`
+  const trialPeriod = t(
+    countKey(locale, trialDays, {
+      one: '{p0} day',
+      few: '{p0} days (2–4)',
+      other: '{p0} days',
+    }),
+    { p0: trialDays }
+  )
   const price = `$${priceUsd}/month`
   const license = LICENSES[tier]
   const isLicense = kind === 'license'
@@ -456,7 +464,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                             {t('Plus Cloud plan')}
                           </span>
                         ),
-                        p1: t(trialPeriod),
+                        p1: trialPeriod,
                       }}
                     />
                   </p>
@@ -611,7 +619,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                     <div className="flex items-baseline justify-between gap-4 py-4">
                       <dt className="text-content-muted">
                         {t('First ')}
-                        {t(trialPeriod)}
+                        {trialPeriod}
                       </dt>
                       <dd className="text-content">
                         {t('Plus Cloud plan, free')}
@@ -632,7 +640,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                       source="Stripe asks for a payment method but charges nothing today. The plan renews at {price} when the free {period} end, unless you cancel before then from your {account}. One trial code per account; accounts that already have a Cloud plan can't redeem one."
                       values={{
                         price,
-                        period: t(trialPeriod),
+                        period: trialPeriod,
                         account: (
                           <Link
                             href="/account"

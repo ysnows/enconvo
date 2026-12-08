@@ -26,8 +26,8 @@ const th = `whitespace-nowrap px-4 py-3 text-left text-xs font-medium uppercase 
 const td = `whitespace-nowrap px-4 py-3 text-sm ${body} print:px-2 print:py-2`
 const num = 'text-right tabular-nums'
 
-function monthName(month: string): string {
-  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', {
+function monthName(month: string, locale: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
     month: 'long',
     timeZone: 'UTC',
   })
@@ -39,9 +39,9 @@ function runningUnpaid(data: AffiliateYearStatement): number[] {
   return data.months.map((m) => (unpaid += m.net - m.paid))
 }
 
-function endLabel(data: AffiliateYearStatement): string {
+function endLabel(data: AffiliateYearStatement, locale: string): string {
   return data.complete
-    ? `Unpaid on ${formatUtcDay(`${data.year}-12-31`)}`
+    ? `Unpaid on ${formatUtcDay(`${data.year}-12-31`, locale)}`
     : 'Unpaid now'
 }
 
@@ -129,11 +129,11 @@ export function YearStatement({ data }: { data: AffiliateYearStatement }) {
           <p className={`mt-2 text-sm ${muted}`}>
             {data.complete
               ? t('{p0} to {p1}, UTC', {
-                  p0: formatUtcDay(`${year}-01-01`),
-                  p1: formatUtcDay(`${year}-12-31`),
+                  p0: formatUtcDay(`${year}-01-01`, locale),
+                  p1: formatUtcDay(`${year}-12-31`, locale),
                 })
               : t('Year to date: {p0} to today, UTC', {
-                  p0: formatUtcDay(`${year}-01-01`),
+                  p0: formatUtcDay(`${year}-01-01`, locale),
                 })}
           </p>
         </div>
@@ -160,7 +160,7 @@ export function YearStatement({ data }: { data: AffiliateYearStatement }) {
             {formatCents(totals.net, { ...{}, locale })}
           </span>
         </Fact>
-        <Fact label={endLabel(data)}>
+        <Fact label={t(endLabel(data, locale))}>
           <span className={big}>
             {formatCents(data.unpaid_at_end, { ...{}, locale })}
           </span>
@@ -210,7 +210,7 @@ export function YearStatement({ data }: { data: AffiliateYearStatement }) {
             {months.map((m, i) => (
               <tr key={m.month} className="break-inside-avoid">
                 <td className={`${td} pl-5 print:pl-0 sm:pl-0 ${ink}`}>
-                  {t(monthName(m.month))}
+                  {monthName(m.month, locale)}
                   {!data.complete && i === months.length - 1 && (
                     <span className={`ml-2 text-xs ${muted}`}>
                       {t('so far')}
@@ -331,7 +331,7 @@ export function YearStatement({ data }: { data: AffiliateYearStatement }) {
           <dt className={body}>{t('Net earned')}</dt>
           <dd className={`whitespace-nowrap tabular-nums ${ink}`}>
             {totals.net !== 0
-              ? signed(totals.net)
+              ? signed(totals.net, locale)
               : formatCents(0, { ...{}, locale })}
           </dd>
         </div>
@@ -339,14 +339,14 @@ export function YearStatement({ data }: { data: AffiliateYearStatement }) {
           <dt className={body}>{t('Paid out')}</dt>
           <dd className={`whitespace-nowrap tabular-nums ${ink}`}>
             {totals.paid !== 0
-              ? signed(-totals.paid)
+              ? signed(-totals.paid, locale)
               : formatCents(0, { ...{}, locale })}
           </dd>
         </div>
         <div
           className={`mt-2 flex justify-between gap-6 border-t pt-3 ${rule}`}
         >
-          <dt className={`font-semibold ${ink}`}>{t(endLabel(data))}</dt>
+          <dt className={`font-semibold ${ink}`}>{t(endLabel(data, locale))}</dt>
           <dd
             className={`whitespace-nowrap text-base font-semibold tabular-nums ${ink}`}
           >

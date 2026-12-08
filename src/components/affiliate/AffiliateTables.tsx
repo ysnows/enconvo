@@ -1,5 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight, Download, FileText, Loader2 } from 'lucide-react'
@@ -66,7 +67,10 @@ export const KIND_LABEL: Record<AffiliateCommission['kind'], string> = {
   adjustment: 'Adjustment',
 }
 
-function commissionStatus(entry: AffiliateCommission): {
+function commissionStatus(
+  entry: AffiliateCommission,
+  locale: string
+): {
   label: string
   tone: PillTone
 } {
@@ -78,7 +82,7 @@ function commissionStatus(entry: AffiliateCommission): {
   switch (entry.status) {
     case 'pending':
       return {
-        label: `Pending until ${formatDay(entry.available_at)}`,
+        label: `Pending until ${formatDay(entry.available_at, locale)}`,
         tone: 'gray',
       }
     case 'payable':
@@ -93,8 +97,10 @@ function commissionStatus(entry: AffiliateCommission): {
   }
 }
 
-export const signed = (amount: number) =>
-  amount < 0 ? `−${formatCents(-amount)}` : `+${formatCents(amount)}`
+export const signed = (amount: number, locale = 'en') =>
+  amount < 0
+    ? `−${formatCents(-amount, { locale })}`
+    : `+${formatCents(amount, { locale })}`
 export const dollars = (amount: number) =>
   ((Number(amount) || 0) / 100).toFixed(2)
 export const isoDay = (value: string) =>
@@ -409,7 +415,7 @@ export function AffiliateSources({ data }: { data: AffiliateDashboard }) {
                 </td>
                 <td className={`${std} ${num}`}>
                   {(!row.promotion_code &&
-                    earningsPerVisitor(row.visitors, row.commission)) ||
+                    earningsPerVisitor(row.visitors, row.commission, locale)) ||
                     '—'}
                 </td>
                 <td className={`${std} ${num}`}>
@@ -445,9 +451,11 @@ export function AffiliateSources({ data }: { data: AffiliateDashboard }) {
 }
 
 /** A signed correction: what was taken back shows as a minus, a dispute won that outweighs it as a plus. */
-function takenBack(amount: number): string {
-  if (amount === 0) return formatCents(0)
-  return amount < 0 ? `+${formatCents(-amount)}` : formatCents(-amount)
+function takenBack(amount: number, locale: string): string {
+  if (amount === 0) return formatCents(0, { locale })
+  return amount < 0
+    ? `+${formatCents(-amount, { locale })}`
+    : formatCents(-amount, { locale })
 }
 
 export function AffiliateMonths({ data }: { data: AffiliateDashboard }) {
@@ -546,7 +554,7 @@ export function AffiliateMonths({ data }: { data: AffiliateDashboard }) {
                     m.taken_back > 0 ? 'text-signal-red' : ''
                   }`}
                 >
-                  {takenBack(m.taken_back)}
+                  {takenBack(m.taken_back, locale)}
                 </td>
                 <td className={`${td} ${num} font-medium text-content`}>
                   {formatCents(m.net, { ...{}, locale })}
@@ -561,7 +569,14 @@ export function AffiliateMonths({ data }: { data: AffiliateDashboard }) {
             <tfoot className="border-t border-hairline">
               <tr>
                 <td className={`${tfoot} pl-6`}>
-                  {months.length} {t(' months')}
+                  {t(
+                    countKey(locale, months.length, {
+                      one: '{p0} month',
+                      few: '{p0} months (2–4)',
+                      other: '{p0} months',
+                    }),
+                    { p0: months.length }
+                  )}
                 </td>
                 <td className={`${tfoot} ${num}`}>
                   {total.visitors.toLocaleString(locale)}
@@ -573,7 +588,7 @@ export function AffiliateMonths({ data }: { data: AffiliateDashboard }) {
                   {formatCents(total.earned, { ...{}, locale })}
                 </td>
                 <td className={`${tfoot} ${num}`}>
-                  {takenBack(total.taken_back)}
+                  {takenBack(total.taken_back, locale)}
                 </td>
                 <td className={`${tfoot} ${num}`}>
                   {formatCents(total.net, { ...{}, locale })}
@@ -729,28 +744,28 @@ const creditWindowLabel = (row: AffiliateReferral) =>
     ? row.credit_until ?? ''
     : 'ended'
 
-const openWindowsNote = (count: number) =>
+const openWindowsNote = (count: number, locale: string) =>
   count > 0
     ? `${
         count === 1
           ? 'One sign-up'
-          : `${count.toLocaleString('en-US')} sign-ups`
+          : `${count.toLocaleString(locale)} sign-ups`
       } can still earn you commission if they buy by the day shown, unless they come through another Affiliate's link first. `
     : ''
 
-const renewingNote = (count: number, recurring: number) =>
+const renewingNote = (count: number, recurring: number, locale: string) =>
   count > 0
     ? `${
         count === 1
           ? 'One customer has a Cloud plan that renews'
           : `${count.toLocaleString(
-              'en-US'
+              locale
             )} customers have a Cloud plan that renews`
       }${
         recurring > 0
-          ? `, about ${formatCents(
-              recurring
-            )} a month in commission going by their latest payments`
+          ? `, about ${formatCents(recurring, {
+              locale,
+            })} a month in commission going by their latest payments`
           : ''
       }; each renewal of a plan bought through you earns commission. `
     : ''
@@ -1033,7 +1048,7 @@ export function AffiliateTables({
               </thead>
               <tbody className="divide-y divide-hairline">
                 {commissions.map((row) => {
-                  const status = commissionStatus(row)
+                  const status = commissionStatus(row, locale)
                   const adjustment = row.kind === 'adjustment'
                   return (
                     <tr key={row.id}>
@@ -1075,7 +1090,7 @@ export function AffiliateTables({
                             : 'text-signal-green'
                         }`}
                       >
-                        {signed(row.amount)}
+                        {signed(row.amount, locale)}
                         {!adjustment && (
                           <span className="ml-1 text-xs font-normal text-content-ash">
                             {row.rate}%
@@ -1184,9 +1199,10 @@ export function AffiliateTables({
             : '') +
             renewingNote(
               data.totals?.renewing ?? 0,
-              data.totals?.recurring ?? 0
+              data.totals?.recurring ?? 0,
+              locale
             ) +
-            openWindowsNote(data.totals?.open_windows ?? 0) +
+            openWindowsNote(data.totals?.open_windows ?? 0, locale) +
             "Emails are masked to protect your referrals' privacy. Sign-ups show up even before they buy."}
         {tab === 'commissions' &&
           (data.commissions_truncated

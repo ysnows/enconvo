@@ -1,4 +1,5 @@
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey, type Values } from '@/i18n/locale'
 import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import {
@@ -25,7 +26,8 @@ const ACTION = 'font-medium text-signal-blue hover:underline'
 export function startSteps(
   data: AffiliateDashboard,
   termsAccepted: boolean,
-  t: (source: string) => string = (source) => source
+  t: (source: string, values?: Values) => string = (source) => source,
+  locale = 'en'
 ): Step[] | null {
   const affiliate = data.affiliate
   if (!affiliate) return null
@@ -54,6 +56,7 @@ export function startSteps(
           PAYOUT_METHOD_LABEL[method]
         } account once ${formatCents(terms.minimum_payout, {
           cents: false,
+          locale,
         })} is payable.`
       ) : (
         <>
@@ -70,9 +73,14 @@ export function startSteps(
       done: totals.visitors > 0,
       detail:
         totals.visitors > 0 ? (
-          `${totals.visitors.toLocaleString('en-US')} ${
-            totals.visitors === 1 ? 'person has' : 'people have'
-          } opened it so far.`
+          t(
+            countKey(locale, totals.visitors, {
+              one: '{p0} person has opened it so far.',
+              few: '{p0} people have opened it so far. (2–4)',
+              other: '{p0} people have opened it so far.',
+            }),
+            { p0: totals.visitors.toLocaleString(locale) }
+          )
         ) : (
           <>
             {t(
@@ -102,7 +110,7 @@ export function GettingStarted({
 }) {
   const { t, locale } = useI18n()
 
-  const steps = startSteps(data, termsAccepted, t)
+  const steps = startSteps(data, termsAccepted, t, locale)
   if (!steps) return null
   const done = steps.filter((step) => step.done).length
   return (

@@ -23,17 +23,8 @@ import { INVITER_TERMS } from '@/lib/invite'
 // Numbers come from the Worker's program terms so the page never drifts from the ledger.
 // Any change to this page's terms moves AFFILIATE_TERMS_VERSION, which dates it.
 
-const LAST_UPDATED = new Date(
-  `${AFFILIATE_TERMS_VERSION}T00:00:00Z`
-).toLocaleDateString('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-function sections(terms: ProgramTerms) {
-  const minimum = formatCents(terms.minimum_payout, { cents: false })
+function sections(terms: ProgramTerms, locale: string) {
+  const minimum = formatCents(terms.minimum_payout, { cents: false, locale })
   return [
     {
       title: 'Joining',
@@ -153,7 +144,7 @@ export default function AffiliateTermsPage() {
             />
           </p>
           <div className="mt-12 space-y-12">
-            {sections(terms).map((section, index) => (
+            {sections(terms, locale).map((section, index) => (
               <section key={section.title}>
                 <h2 className="text-xl font-semibold text-content">
                   <span className="mr-3 text-content-ash">{index + 1}.</span>

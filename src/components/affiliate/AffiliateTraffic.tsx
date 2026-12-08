@@ -1,4 +1,5 @@
 import { useI18n } from '@/i18n/I18nProvider'
+import { countKey } from '@/i18n/locale'
 import {
   type AffiliateDashboard,
   type AffiliateTrafficRow,
@@ -79,7 +80,7 @@ function TrafficList({
       </ol>
       {rest && (
         <p className="border-t border-hairline pt-2.5 text-xs text-content-muted">
-          {t(rest)}
+          {rest}
         </p>
       )}
     </div>
@@ -93,14 +94,10 @@ export function AffiliateTraffic({ data }: { data: AffiliateDashboard }) {
   const traffic = data.traffic
   const visitors = data.totals?.visitors ?? 0
   if (!traffic || visitors === 0 || traffic.referrers.length === 0) return null
-  const rest = (rows: AffiliateTrafficRow[], from: string) => {
-    const count = visitors - rows.reduce((sum, row) => sum + row.visitors, 0)
-    return count > 0
-      ? `${count.toLocaleString(locale)} more ${
-          count === 1 ? 'visitor' : 'visitors'
-        } from ${from}`
-      : ''
-  }
+  const restCount = (rows: AffiliateTrafficRow[]) =>
+    visitors - rows.reduce((sum, row) => sum + row.visitors, 0)
+  const restSites = restCount(traffic.referrers)
+  const restPages = restCount(traffic.landing_pages)
   return (
     <section className={`${card} p-6`}>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -114,14 +111,36 @@ export function AffiliateTraffic({ data }: { data: AffiliateDashboard }) {
           title={t('Referring sites')}
           column="Site"
           unknown="Direct or unknown"
-          rest={rest(traffic.referrers, 'other sites')}
+          rest={
+            restSites > 0
+              ? t(
+                  countKey(locale, restSites, {
+                    one: '{p0} more visitor from other sites',
+                    few: '{p0} more visitors from other sites (2–4)',
+                    other: '{p0} more visitors from other sites',
+                  }),
+                  { p0: restSites.toLocaleString(locale) }
+                )
+              : ''
+          }
           rows={traffic.referrers}
         />
         <TrafficList
           title={t('Landing pages')}
           column="Page"
           unknown="Unknown page"
-          rest={rest(traffic.landing_pages, 'other pages')}
+          rest={
+            restPages > 0
+              ? t(
+                  countKey(locale, restPages, {
+                    one: '{p0} more visitor from other pages',
+                    few: '{p0} more visitors from other pages (2–4)',
+                    other: '{p0} more visitors from other pages',
+                  }),
+                  { p0: restPages.toLocaleString(locale) }
+                )
+              : ''
+          }
           rows={traffic.landing_pages}
         />
       </div>

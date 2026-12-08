@@ -49,9 +49,9 @@ const STATUS_STATE = {
   revoked: 'revoked',
 } as const
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, locale: string) {
   if (!value) return ''
-  return new Date(value).toLocaleDateString('en-US', {
+  return new Date(value).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -232,7 +232,7 @@ export default function InviteFriends({
 
       {summary &&
         (() => {
-          const inviteePoints = formatPoints(summary.reward_points)
+          const inviteePoints = formatPoints(summary.reward_points, locale)
           const ratePercent =
             summary.inviter_rate_percent ?? INVITER_TERMS.ratePercent
           const windowDays =
@@ -254,11 +254,11 @@ export default function InviteFriends({
                     <p className="font-medium">
                       <I18nText
                         source={'+{p0} in Cloud points'}
-                        values={{ p0: formatRewardUsd(sumRewardsUsd(arrival)) }}
+                        values={{ p0: formatRewardUsd(sumRewardsUsd(arrival), locale) }}
                       />
                     </p>
                     <p className="mt-0.5 text-gray-400">
-                      {t(inviteArrivalMessage(arrival))}
+                      {t(inviteArrivalMessage(arrival, locale))}
                     </p>
                   </div>
                   <button
@@ -365,7 +365,7 @@ export default function InviteFriends({
                   { label: 'Paid', value: String(summary.stats.qualified) },
                   {
                     label: 'Earned',
-                    value: formatRewardUsd(summary.stats.usd_earned),
+                    value: formatRewardUsd(summary.stats.usd_earned, locale),
                   },
                 ].map((stat) => (
                   <div
@@ -401,7 +401,8 @@ export default function InviteFriends({
                           </span>
                           <span className="ml-2 text-gray-500">
                             {formatDate(
-                              invitee.qualified_at || invitee.redeemed_at
+                              invitee.qualified_at || invitee.redeemed_at,
+                              locale
                             )}
                           </span>
                         </span>
@@ -434,7 +435,7 @@ export default function InviteFriends({
                       p1:
                         redemption.status === 'qualified' &&
                         t('You got {p0} Cloud points.', {
-                          p0: formatPoints(redemption.reward_points),
+                          p0: formatPoints(redemption.reward_points, locale),
                         }),
                       p2:
                         redemption.status === 'pending' &&
@@ -442,7 +443,7 @@ export default function InviteFriends({
                           'Sign in to the Enconvo app on {p0} to get your {p1} Cloud points.',
                           {
                             p0: t(INVITE_DEVICE_COPY),
-                            p1: formatPoints(redemption.reward_points),
+                            p1: formatPoints(redemption.reward_points, locale),
                           }
                         ),
                       p3:
@@ -492,7 +493,9 @@ export default function InviteFriends({
                       <p className="mt-2 text-xs text-gray-500">
                         <I18nText
                           source={'You can use one invite code until {p0}.'}
-                          values={{ p0: formatDate(redemption.window_ends_at) }}
+                          values={{
+                            p0: formatDate(redemption.window_ends_at, locale),
+                          }}
                         />
                       </p>
                     )

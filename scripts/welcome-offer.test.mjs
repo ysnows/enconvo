@@ -724,6 +724,7 @@ test('every popup step renders its copy and actions', async () => {
   const workerApi = await loadTs('../src/lib/worker-api.ts')
   const invite = await loadTs('../src/lib/invite.ts', { '@/lib/codes': { normalizeCode: (v) => v }, '@/lib/worker-api': workerApi })
   const offer = await loadOffer([])
+  const localeTools = await loadTs('../src/i18n/locale.ts')
   const { default: WelcomeOfferDialog } = await loadTs('../src/components/WelcomeOfferDialog.tsx', {
     // The popup renders only in the browser; its layout effect (the height morph) has no server form.
     react: { ...React, useLayoutEffect() {} },
@@ -731,6 +732,7 @@ test('every popup step renders its copy and actions', async () => {
     'next/link': { __esModule: true, default: React.forwardRef(({ href, children, ...props }, ref) => React.createElement('a', { href, ref, ...props }, children)) },
     '@/i18n/I18nProvider': i18n,
     '@/i18n/I18nText': await loadTs('../src/i18n/I18nText.tsx', { './I18nProvider': i18n }),
+    '@/i18n/locale': localeTools,
     '@/components/landing-styles': await loadTs('../src/components/landing-styles.ts'),
     '@/lib/analytics': { trackEvent() {} },
     '@/lib/desktop-downloads': await loadTs('../src/lib/desktop-downloads.ts'),

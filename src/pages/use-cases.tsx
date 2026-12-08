@@ -1,8 +1,6 @@
-import { I18nText } from '@/i18n/I18nText'
 import { i18nStaticProps } from '@/i18n/server'
-import { localizePath } from '@/i18n/locale'
+import { canonicalUrl, countKey, localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
-import { canonicalUrl } from '@/i18n/locale'
 import { useEffect, useState } from 'react'
 import Head from 'next/head'
 import { Dialog } from '@headlessui/react'
@@ -103,10 +101,14 @@ export default function UseCasesPage() {
         <main id="walkthroughs" tabIndex={-1}>
           <div className={`${styles.container} ${styles.pageHero}`}>
             <p className={styles.eyebrow}>
-              <I18nText
-                source={'{p0} video walkthroughs for Mac and desktop'}
-                values={{ p0: all.length }}
-              />
+              {t(
+                countKey(locale, all.length, {
+                  one: '{p0} video walkthrough for Mac and desktop',
+                  few: '{p0} video walkthroughs for Mac and desktop (2–4)',
+                  other: '{p0} video walkthroughs for Mac and desktop',
+                }),
+                { p0: all.length }
+              )}
             </p>
             <h1>
               {t('Enconvo use cases')}
