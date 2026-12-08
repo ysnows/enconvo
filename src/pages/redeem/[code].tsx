@@ -7,7 +7,8 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
-import { AlertCircle, ArrowRight, BadgeCheck, Loader2 } from 'lucide-react'
+import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs'
+import { AlertCircle, ArrowRight, BadgeCheck, Check, Copy, Gift, Loader2 } from 'lucide-react'
 import { Footer } from '@/components/Footer'
 import {
   metaLabel,
@@ -15,13 +16,18 @@ import {
   secondaryButton,
 } from '@/components/landing-styles'
 import { SiteNav } from '@/components/SiteNav'
+import { SITE_URL } from '@/data/siteMetadata'
+import { authCookieOptions, LEGACY_AUTH_COOKIE } from '@/lib/auth-cookie'
 import { supabase } from '@/lib/supabase'
 import { trackEvent } from '@/lib/analytics'
 import {
+  CLOUD_TIER_NAMES,
   fetchRedeemCode,
   LICENSES,
   redeemCode,
   type LicenseCodeTier,
+  type OwnedRedeemTier,
+  type OwnedViewerState,
   type RedeemCodeInfo,
 } from '@/lib/redeem-code'
 import {
@@ -36,6 +42,21 @@ type PageStatus = TrialCodeStatus | 'unknown'
 
 type CodeKind = RedeemCodeInfo['kind']
 
+interface OwnedMeta {
+  redeemKind: 'cloud' | 'lifetime'
+  tier: OwnedRedeemTier
+  viewerState: OwnedViewerState
+  ownerName: string | null
+  maxUses: number
+  usedCount: number
+  remaining: number
+  expiresAt: string | null
+  friendDiscountPercent: number
+  currentPlan: string | null
+  redeemedAt: string | null
+  grantEndsAt: string | null
+}
+
 interface RedeemPageProps {
   code: string
   kind: CodeKind
@@ -47,6 +68,7 @@ interface RedeemPageProps {
   /** A Teams code's Seats, 0 for any other code */
   seats: number
   requiresCard: boolean
+  owned: OwnedMeta | null
 }
 
 const LOOKUP_TIMEOUT_MS = 3500
@@ -54,7 +76,12 @@ const DEFAULT_TRIAL_DAYS = 30
 const DEFAULT_PRICE_USD = 10
 const DEFAULT_LICENSE_POINTS = 50_000
 
-/** Refusals that mean the code itself can't be redeemed any more. */
+const paperPrimary =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#1C1B19] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#33312D] disabled:opacity-60'
+const paperSecondary =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-[10px] border border-[#1C1B19] bg-transparent px-5 text-[15px] font-semibold text-[#1C1B19] transition-colors hover:bg-[#1C1B19]/[0.05]'
+
+/** Refusals that mean a single-use code itself can't be redeemed any more. */
 const STATUS_BY_REASON: Record<string, TrialCodeStatus> = {
   code_used: 'used',
   code_disabled: 'disabled',
@@ -62,8 +89,27 @@ const STATUS_BY_REASON: Record<string, TrialCodeStatus> = {
   not_found: 'not_found',
 }
 
+/** Refusals that map directly to an owned Redeem code viewer state. */
+const OWNED_VIEWER_BY_REASON: Record<string, OwnedViewerState> = {
+  own_code: 'own',
+  already_redeemed: 'redeemed',
+  already_has_tier: 'has_plan',
+  already_subscribed: 'has_plan',
+  code_used: 'used_up',
+  code_expired: 'expired',
+  code_disabled: 'disabled',
+}
+
+function hasAuthCookie(cookies: Partial<Record<string, string>> | undefined): boolean {
+  if (!cookies) return false
+  return Object.keys(cookies).some((name) =>
+    name.replace(/^__Host-/, '').startsWith(LEGACY_AUTH_COOKIE)
+  )
+}
+
 export const getServerSideProps: GetServerSideProps<RedeemPageProps> =
-  withI18nProps(async ({ params, res }) => {
+  withI18nProps(async (ctx) => {
+    const { params, res } = ctx
     const code = normalizeTrialCode(
       typeof params?.code === 'string' ? params.code : ''
     )
@@ -77,12 +123,25 @@ export const getServerSideProps: GetServerSideProps<RedeemPageProps> =
       points: DEFAULT_LICENSE_POINTS,
       seats: 0,
       requiresCard: true,
+      owned: null,
+    }
+
+    let accessToken: string | undefined
+    if (ctx.req && hasAuthCookie(ctx.req.cookies)) {
+      try {
+        const serverSupabase = createServerSupabaseClient(
+          { req: ctx.req, res },
+          { cookieOptions: authCookieOptions }
+        )
+        const { data } = await serverSupabase.auth.getSession()
+        accessToken = data.session?.access_token
+      } catch {}
     }
 
     if (code) {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS)
-      const result = await fetchRedeemCode(code, controller.signal)
+      const result = await fetchRedeemCode(code, controller.signal, accessToken)
       clearTimeout(timer)
       if (result.ok) Object.assign(props, describe(result.data))
     }
@@ -93,6 +152,33 @@ export const getServerSideProps: GetServerSideProps<RedeemPageProps> =
 
 /** The page props a lookup answer sets. */
 function describe(info: RedeemCodeInfo): Partial<RedeemPageProps> {
+  if (info.owned) {
+    const isLifetime = info.redeem_kind === 'lifetime'
+    return {
+      kind: isLifetime ? 'license' : 'trial',
+      status: info.status,
+      trialDays: info.trial_days ?? info.duration_days ?? DEFAULT_TRIAL_DAYS,
+      priceUsd: DEFAULT_PRICE_USD,
+      tier: isLifetime ? (info.tier as LicenseCodeTier) : 'standard',
+      points: info.points,
+      seats: 0,
+      requiresCard: false,
+      owned: {
+        redeemKind: info.redeem_kind,
+        tier: info.tier,
+        viewerState: info.viewer_state,
+        ownerName: info.owner_name ?? null,
+        maxUses: info.max_uses,
+        usedCount: info.used_count,
+        remaining: info.remaining,
+        expiresAt: info.expires_at ?? null,
+        friendDiscountPercent: info.friend_discount_percent ?? 10,
+        currentPlan: info.current_plan ?? null,
+        redeemedAt: info.redeemed_at ?? null,
+        grantEndsAt: info.grant_ends_at ?? null,
+      },
+    }
+  }
   return info.kind === 'license'
     ? {
         kind: 'license',
@@ -100,6 +186,7 @@ function describe(info: RedeemCodeInfo): Partial<RedeemPageProps> {
         tier: info.tier,
         points: info.points,
         seats: info.seats ?? 0,
+        owned: null,
       }
     : {
         kind: 'trial',
@@ -108,7 +195,24 @@ function describe(info: RedeemCodeInfo): Partial<RedeemPageProps> {
         priceUsd: info.price_usd,
         points: info.points ?? 500_000,
         requiresCard: info.requires_card ?? true,
+        owned: null,
       }
+}
+
+function tierDisplayName(tier: OwnedRedeemTier): string {
+  if (tier === 'plus' || tier === 'pro' || tier === 'max') {
+    return CLOUD_TIER_NAMES[tier]
+  }
+  return LICENSES[tier].name
+}
+
+function formatShortDate(value: string | null | undefined, locale: string): string {
+  if (!value) return ''
+  return new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(value))
 }
 
 function Notice({
@@ -120,7 +224,7 @@ function Notice({
   title: string
   children: React.ReactNode
 }) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
 
   return (
     <div
@@ -152,7 +256,7 @@ function UnavailableCode({
   kind: CodeKind
   status: TrialCodeStatus
 }) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
 
   const copy = unavailableCopy(status, kind)
   return (
@@ -170,7 +274,7 @@ function UnavailableCode({
       <p className="mt-5 max-w-xl text-base leading-7 text-content-body">
         {code && (
           <>
-            <span className="font-mono text-content">{code}</span>
+            <span dir="ltr" className="font-mono text-content">{code}</span>
             {' · '}
           </>
         )}
@@ -255,14 +359,493 @@ function LicenseRedeemed({
   )
 }
 
+/** Paper-and-ink GiftRedeem card for owned multi-use Redeem codes (Referral 2.0). */
+function OwnedRedeemView({
+  code,
+  owned,
+  trialDays,
+  points,
+  email,
+  sessionChecked,
+  opening,
+  granted,
+  endsAt,
+  error,
+  returnUrl,
+  onRedeem,
+  onSwitchAccount,
+}: {
+  code: string
+  owned: OwnedMeta
+  trialDays: number
+  points: number
+  email: string | null
+  sessionChecked: boolean
+  opening: boolean
+  granted: boolean
+  endsAt: string | null
+  error: string | null
+  returnUrl: string
+  onRedeem: () => void
+  onSwitchAccount: () => void
+}) {
+  const { t, locale } = useI18n()
+  const [copied, setCopied] = useState(false)
+
+  const tierName = tierDisplayName(owned.tier)
+  const isCloud = owned.redeemKind === 'cloud'
+  const licenseInfo = !isCloud ? LICENSES[owned.tier as LicenseCodeTier] : null
+  const shareUrl = `${SITE_URL}/redeem/${encodeURIComponent(code)}`
+  const expiryText = owned.expiresAt ? formatShortDate(owned.expiresAt, locale) : null
+  const activeUntilText = formatShortDate(endsAt ?? owned.grantEndsAt, locale)
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {}
+  }
+
+  const headline = isCloud
+    ? owned.ownerName
+      ? t('{p0} sent you 1 month of Enconvo {p1}', {
+          p0: owned.ownerName,
+          p1: tierName,
+        })
+      : t('1 month of Enconvo {p0} Cloud', { p0: tierName })
+    : owned.ownerName
+    ? t('{p0} sent you a lifetime Enconvo {p1} license', {
+        p0: owned.ownerName,
+        p1: tierName,
+      })
+    : t('Lifetime Enconvo {p0} license', { p0: tierName })
+
+  return (
+    <div className="min-h-screen bg-[#F4F3EF] text-[#1C1B19]">
+      <SiteNav />
+      <div className="mx-auto flex max-w-[1040px] flex-col gap-16 px-6 pb-20 pt-32 sm:pt-36">
+        <main className="mx-auto flex w-full max-w-[640px] flex-col items-center gap-5 rounded-[20px] border border-[#E2DED5] bg-white px-6 py-10 text-center sm:px-10 sm:py-12">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#E2DED5]">
+            <Gift className="h-6 w-6 text-[#1C1B19]" aria-hidden="true" />
+          </div>
+
+          <div className="font-mono text-xs uppercase tracking-[0.08em] text-[#77736B]">
+            {owned.ownerName ? (
+              <I18nText
+                source={'Redeem code from {p0}'}
+                values={{ p0: <span dir="auto">{owned.ownerName}</span> }}
+              />
+            ) : (
+              t('Redeem code')
+            )}
+          </div>
+
+          <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-[40px] sm:leading-[50px]">
+            {granted
+              ? isCloud
+                ? t('Your month of {p0} Cloud is ready', { p0: tierName })
+                : t('Enconvo {p0} is yours', { p0: tierName })
+              : headline}
+          </h1>
+
+          <div className="inline-flex h-10 items-center gap-2.5 rounded-[10px] border border-dashed border-[#C9C4B8] bg-[#FAF9F6] px-4">
+            <span className="text-[13px] text-[#77736B]">{t('Code')}</span>
+            <span
+              dir="ltr"
+              className="font-mono text-base font-semibold tracking-[0.08em] tabular-nums"
+            >
+              {code}
+            </span>
+          </div>
+
+          {granted ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] bg-[#FAF9F6] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {isCloud
+                  ? t(
+                      '{p0} AI points and {p1} Cloud features are active on your account until {p2}. No card, no renewal, no charge.',
+                      {
+                        p0: points.toLocaleString(locale),
+                        p1: tierName,
+                        p2: activeUntilText,
+                      }
+                    )
+                  : t(
+                      'Your lifetime {p0} license and {p1} Cloud points have been added to your account. Open Enconvo and sign in to start using it.',
+                      {
+                        p0: tierName,
+                        p1: points.toLocaleString(locale),
+                      }
+                    )}
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link href="/download" className={paperPrimary}>
+                  {t('Download Enconvo')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link href="/account" className={paperSecondary}>
+                  {t('Go to your account')}
+                </Link>
+              </div>
+            </div>
+          ) : owned.viewerState === 'used_up' ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {t('All uses of this code have been claimed ({p0} of {p1}).', {
+                  p0: owned.usedCount,
+                  p1: owned.maxUses,
+                })}
+              </div>
+              {owned.friendDiscountPercent > 0 && (
+                <p className="text-[15px] leading-6 text-[#3D3A35]">
+                  {owned.ownerName
+                    ? t(
+                        'You can still create an Enconvo account for {p0}% off your first purchase within 90 days, or ask {p1} for a new code.',
+                        { p0: owned.friendDiscountPercent, p1: owned.ownerName }
+                      )
+                    : t(
+                        'You can still create an Enconvo account for {p0}% off your first purchase within 90 days.',
+                        { p0: owned.friendDiscountPercent }
+                      )}
+                </p>
+              )}
+              <div className="flex flex-wrap justify-center gap-3">
+                {email ? (
+                  <Link href="/#pricing" className={paperPrimary}>
+                    {t('See plans')}
+                  </Link>
+                ) : (
+                  <Link href="/register" className={paperPrimary}>
+                    {owned.friendDiscountPercent > 0
+                      ? t('Create account, claim {p0}% off', {
+                          p0: owned.friendDiscountPercent,
+                        })
+                      : t('Create your account')}
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : owned.viewerState === 'has_plan' ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {owned.currentPlan
+                  ? t(
+                      'Your account already has {p0}, so this {p1} code cannot be applied — no use was spent. Share the link with a friend who is new to Enconvo.',
+                      { p0: owned.currentPlan, p1: tierName }
+                    )
+                  : t(
+                      'Your account already has this plan or a higher one, so no use was spent. Share the link with a friend who is new to Enconvo.'
+                    )}
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void copyLink()}
+                  className={paperPrimary}
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {copied ? t('Copied') : t('Copy redeem link')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onSwitchAccount}
+                  className={paperSecondary}
+                >
+                  {t('Use another account')}
+                </button>
+              </div>
+            </div>
+          ) : owned.viewerState === 'redeemed' ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {isCloud && activeUntilText
+                  ? t(
+                      'You have already redeemed this code — your {p0} month runs until {p1}. Each account can redeem a code once.',
+                      { p0: tierName, p1: activeUntilText }
+                    )
+                  : t(
+                      'You have already redeemed this code. Each account can redeem a code once.'
+                    )}
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link href="/account" className={paperPrimary}>
+                  {t('Go to your account')}
+                </Link>
+                <Link href="/download" className={paperSecondary}>
+                  {t('Download Enconvo')}
+                </Link>
+              </div>
+            </div>
+          ) : owned.viewerState === 'own' ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {t(
+                  "This is your own Redeem code — it's for sharing with friends and can't be redeemed on your own account. Send the link to a friend who hasn't tried Enconvo yet."
+                )}
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void copyLink()}
+                  className={paperPrimary}
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {copied ? t('Copied') : t('Copy redeem link')}
+                </button>
+              </div>
+            </div>
+          ) : owned.viewerState === 'expired' ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {expiryText
+                  ? t('This Redeem code expired on {p0}.', { p0: expiryText })
+                  : t('This code has expired')}
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link href="/redeem" className={paperPrimary}>
+                  {t('Enter another code')}
+                </Link>
+                <Link href="/#pricing" className={paperSecondary}>
+                  {t('See plans')}
+                </Link>
+              </div>
+            </div>
+          ) : owned.viewerState === 'disabled' ? (
+            <div className="flex w-full max-w-[460px] flex-col items-center gap-5">
+              <div
+                role="status"
+                className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
+              >
+                {t(
+                  'This Redeem code is no longer active. Grants already claimed stay active.'
+                )}
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link href="/redeem" className={paperPrimary}>
+                  {t('Enter another code')}
+                </Link>
+                <Link href="/#pricing" className={paperSecondary}>
+                  {t('See plans')}
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="flex w-full flex-col items-center gap-5">
+              <ul className="flex w-full max-w-[420px] flex-col gap-2.5 text-start text-[15px] leading-6 text-[#3D3A35]">
+                {isCloud ? (
+                  <>
+                    <li className="flex gap-2.5">
+                      <Check
+                        className="mt-1 h-[18px] w-[18px] flex-none text-[#1C1B19]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {t(
+                          '{p0} days of {p1} Cloud with {p2} AI points — no API keys needed',
+                          {
+                            p0: trialDays,
+                            p1: tierName,
+                            p2: points.toLocaleString(locale),
+                          }
+                        )}
+                      </span>
+                    </li>
+                    <li className="flex gap-2.5">
+                      <Check
+                        className="mt-1 h-[18px] w-[18px] flex-none text-[#1C1B19]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {t(
+                          'No card required — ends automatically with no renewal or charge'
+                        )}
+                      </span>
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li className="flex gap-2.5">
+                      <Check
+                        className="mt-1 h-[18px] w-[18px] flex-none text-[#1C1B19]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {t(
+                          'Lifetime {p0} license ({p1}, {p2}) with {p3} one-time Cloud points',
+                          {
+                            p0: tierName,
+                            p1: t(licenseInfo?.devices ?? '2 computers'),
+                            p2: t(licenseInfo?.updates ?? '1 year of free updates'),
+                            p3: points.toLocaleString(locale),
+                          }
+                        )}
+                      </span>
+                    </li>
+                    <li className="flex gap-2.5">
+                      <Check
+                        className="mt-1 h-[18px] w-[18px] flex-none text-[#1C1B19]"
+                        aria-hidden="true"
+                      />
+                      <span>{t('Nothing to pay and no card required')}</span>
+                    </li>
+                  </>
+                )}
+                {owned.friendDiscountPercent > 0 && (
+                  <li className="flex gap-2.5">
+                    <Check
+                      className="mt-1 h-[18px] w-[18px] flex-none text-[#1C1B19]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t(
+                        'If you buy later, you still get {p0}% off your first purchase within 90 days',
+                        { p0: owned.friendDiscountPercent }
+                      )}
+                    </span>
+                  </li>
+                )}
+              </ul>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="w-full max-w-[460px] rounded-[14px] border border-[#E2DED5] bg-[#FAF9F6] px-4 py-3 text-start text-sm text-[#1C1B19]"
+                >
+                  {t(error)}
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-center gap-3">
+                {email ? (
+                  <button
+                    type="button"
+                    onClick={onRedeem}
+                    disabled={opening}
+                    className={paperPrimary}
+                  >
+                    {opening ? (
+                      <>
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        {t('Redeeming…')}
+                      </>
+                    ) : (
+                      <>
+                        {t('Redeem now')}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <>
+                    <Link
+                      href={`/login?returnUrl=${returnUrl}`}
+                      className={paperPrimary}
+                    >
+                      {t('Sign in to redeem')}
+                    </Link>
+                    <Link
+                      href={`/register?returnUrl=${returnUrl}`}
+                      className={paperSecondary}
+                    >
+                      {t('Create your account')}
+                    </Link>
+                  </>
+                )}
+              </div>
+
+              <p className="text-[13px] leading-5 text-[#77736B] tabular-nums">
+                {expiryText
+                  ? t(
+                      '{p0} of {p1} uses left · One per account · Valid until {p2}',
+                      {
+                        p0: owned.remaining,
+                        p1: owned.maxUses,
+                        p2: expiryText,
+                      }
+                    )
+                  : t('{p0} of {p1} uses left · One per account', {
+                      p0: owned.remaining,
+                      p1: owned.maxUses,
+                    })}
+              </p>
+
+              {sessionChecked && email && (
+                <p className="text-[13px] text-[#77736B]">
+                  {t('Redeeming as ')}{' '}
+                  <span dir="ltr" className="text-[#1C1B19]">
+                    {email}
+                  </span>
+                  .{' '}
+                  <button
+                    type="button"
+                    onClick={onSwitchAccount}
+                    className="text-[#1C1B19] underline decoration-[#C9C4B8] underline-offset-4"
+                  >
+                    {t('Use another account')}
+                  </button>
+                </p>
+              )}
+            </div>
+          )}
+        </main>
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2DED5] pt-5 text-[13px] leading-5 text-[#77736B]">
+          <span>
+            {t(
+              'Redeem codes are issued by Enconvo to referrers to share with friends. Redeeming agrees to Enconvo terms.'
+            )}
+          </span>
+          <Link
+            href="/affiliate/terms"
+            className="text-[#1C1B19] underline decoration-[#C9C4B8] underline-offset-4 hover:text-[#3D3A35]"
+          >
+            {t('Referral rules')}
+          </Link>
+        </footer>
+      </div>
+      <Footer />
+    </div>
+  )
+}
+
 export default function RedeemCodePage(props: RedeemPageProps) {
   const { t, locale } = useI18n()
 
   const { code, status: initialStatus } = props
   const router = useRouter()
-  // A lookup the server couldn't make is made again here, and may change the kind.
+  // A lookup the server couldn't make is made again here, and may change the kind or viewer state.
   const [info, setInfo] = useState(props)
-  const { kind, trialDays, priceUsd, tier, points, seats, requiresCard } = info
+  const { kind, trialDays, priceUsd, tier, points, seats, requiresCard, owned } = info
   const [status, setStatus] = useState<PageStatus>(initialStatus)
   const [granted, setGranted] = useState(false)
   const [endsAt, setEndsAt] = useState<string | null>(null)
@@ -274,41 +857,41 @@ export default function RedeemCodePage(props: RedeemPageProps) {
   const returnUrl = encodeURIComponent(`/redeem/${code}`)
 
   useEffect(() => {
-    if (status === 'available' && kind === 'trial') {
+    if (status === 'available' && kind === 'trial' && !owned) {
       trackEvent('trial_code_viewed', { requires_card: requiresCard, days: trialDays }, { includePagePath: false })
     }
-  }, [status, kind, requiresCard, trialDays])
+  }, [status, kind, requiresCard, trialDays, owned])
 
+  // Refresh code info on client if SSR timed out OR whenever auth state changes (for owned viewer_state).
   useEffect(() => {
-    if (initialStatus !== 'unknown') return
     let cancelled = false
-    void fetchRedeemCode(normalizeTrialCode(code)).then((result) => {
+    const refresh = async (accessToken?: string) => {
+      const normalized = normalizeTrialCode(code)
+      if (!normalized) return
+      const result = await fetchRedeemCode(normalized, undefined, accessToken)
       if (cancelled || !result.ok) return
       setInfo((current) => ({ ...current, ...describe(result.data) }))
       setStatus(result.data.status)
-    })
-    return () => {
-      cancelled = true
     }
-  }, [code, initialStatus])
-
-  useEffect(() => {
-    let cancelled = false
     void supabase.auth.getSession().then(({ data }) => {
       if (cancelled) return
       setEmail(data.session?.user.email ?? null)
       setSessionChecked(true)
+      if (initialStatus === 'unknown' || data.session?.access_token) {
+        void refresh(data.session?.access_token)
+      }
     })
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setEmail(session?.user.email ?? null)
+        void refresh(session?.access_token)
       }
     )
     return () => {
       cancelled = true
       listener.subscription.unsubscribe()
     }
-  }, [])
+  }, [code, initialStatus])
 
   async function redeem() {
     setError(null)
@@ -338,11 +921,19 @@ export default function RedeemCodePage(props: RedeemPageProps) {
         return
       }
       if (answer.kind === 'trial') {
-        setInfo((current) => ({ ...current, kind: 'trial', requiresCard: false, points: answer.points, trialDays: answer.trial_days }))
+        setInfo((current) => ({
+          ...current,
+          kind: 'trial',
+          requiresCard: false,
+          points: answer.points,
+          trialDays: answer.trial_days,
+        }))
         setEndsAt(answer.ends_at)
         setOpening(false)
         setGranted(true)
-        trackEvent('trial_code_redeemed', { requires_card: false, days: answer.trial_days, points: answer.points }, { includePagePath: false })
+        if (!owned) {
+          trackEvent('trial_code_redeemed', { requires_card: false, days: answer.trial_days, points: answer.points }, { includePagePath: false })
+        }
         return
       }
       // Keep the button busy while the browser leaves for Stripe.
@@ -350,9 +941,57 @@ export default function RedeemCodePage(props: RedeemPageProps) {
       return
     }
     setOpening(false)
+    if (owned) {
+      const nextViewer = OWNED_VIEWER_BY_REASON[result.reason]
+      if (nextViewer) {
+        setInfo((current) =>
+          current.owned
+            ? { ...current, owned: { ...current.owned, viewerState: nextViewer } }
+            : current
+        )
+        return
+      }
+    }
     const unavailable = STATUS_BY_REASON[result.reason]
     if (unavailable) setStatus(unavailable)
     else setError(result.message)
+  }
+
+  if (owned) {
+    const ownedTitle =
+      owned.redeemKind === 'cloud'
+        ? t('Redeem 1 month of Enconvo {p0} Cloud', {
+            p0: tierDisplayName(owned.tier),
+          })
+        : t('Redeem your Enconvo {p0} license', {
+            p0: tierDisplayName(owned.tier),
+          })
+    return (
+      <>
+        <Head>
+          <title>{ownedTitle}</title>
+          <meta
+            name="description"
+            content={t('Redeem an Enconvo code shared by a friend.')}
+          />
+        </Head>
+        <OwnedRedeemView
+          code={code}
+          owned={owned}
+          trialDays={trialDays}
+          points={points}
+          email={email}
+          sessionChecked={sessionChecked}
+          opening={opening}
+          granted={granted}
+          endsAt={endsAt}
+          error={error}
+          returnUrl={returnUrl}
+          onRedeem={() => void redeem()}
+          onSwitchAccount={() => void supabase.auth.signOut({ scope: 'local' })}
+        />
+      </>
+    )
   }
 
   const trialPeriod = t(
@@ -411,7 +1050,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                   <span className={metaLabel}>
                     {isLicense ? t('License code') : t('Trial code')}
                   </span>
-                  <span className="rounded-md border border-hairline bg-surface-card px-2 py-1 font-mono text-sm tracking-[0.12em] text-content">
+                  <span dir="ltr" className="rounded-md border border-hairline bg-surface-card px-2 py-1 font-mono text-sm tracking-[0.12em] text-content">
                     {code}
                   </span>
                 </div>
@@ -494,7 +1133,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                   {email ? (
                     <button
                       type="button"
-                      onClick={redeem}
+                      onClick={() => void redeem()}
                       disabled={opening}
                       className={primaryButton}
                     >

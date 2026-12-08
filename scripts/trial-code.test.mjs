@@ -25,12 +25,22 @@ async function page() {
     'next/head': () => null,
     'next/link': ({ href, children, ...props }) => React.createElement('a', { href, ...props }, children),
     'next/router': { useRouter: () => ({ query: {} }) },
+    '@supabase/auth-helpers-nextjs': { createServerSupabaseClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }) },
     '@/components/Footer': { Footer: () => null },
     '@/components/SiteNav': { SiteNav: () => null },
     '@/components/landing-styles': { metaLabel: '', primaryButton: '', secondaryButton: '' },
+    '@/data/siteMetadata': { SITE_URL: 'https://www.enconvo.com' },
+    '@/lib/auth-cookie': { authCookieOptions: {}, LEGACY_AUTH_COOKIE: 'sb-auth' },
     '@/lib/supabase': { supabase: {} },
     '@/lib/analytics': { trackEvent: () => {} },
-    '@/lib/redeem-code': { LICENSES: { standard: { name: 'Standard', devices: '2 computers', updates: '1 year of free updates' }, teams: { name: 'Teams', devices: '1 per Seat', updates: 'Lifetime free updates' } } },
+    '@/lib/redeem-code': {
+      CLOUD_TIER_NAMES: { plus: 'Plus', pro: 'Pro', max: 'Max' },
+      LICENSES: {
+        standard: { name: 'Standard', devices: '2 computers', updates: '1 year of free updates' },
+        premium: { name: 'Premium', devices: 'Up to 3 computers', updates: 'Lifetime free updates' },
+        teams: { name: 'Teams', devices: '1 per Seat', updates: 'Lifetime free updates' },
+      },
+    },
     '@/lib/trial-code': { normalizeTrialCode: value => value, formatTrialCode: value => value },
   }
   const module = { exports: {} }
@@ -71,6 +81,41 @@ test('a Teams License code page shows its Seats and the Team admin terms', async
   const standard = renderToStaticMarkup(React.createElement(Page, { ...props, tier: 'standard', seats: 0, points: 50000 }))
   assert.match(standard, /Computers<\/dt><dd[^>]*>2 computers</)
   assert.doesNotMatch(standard, /Team admin|Seats/)
+})
+
+test('owned multi-use Redeem code renders owner name, uses left, and all refusal variants', async () => {
+  const Page = await page()
+  const baseOwned = {
+    redeemKind: 'cloud',
+    tier: 'plus',
+    viewerState: 'ok',
+    ownerName: 'Minh',
+    maxUses: 10,
+    usedCount: 3,
+    remaining: 7,
+    expiresAt: '2027-03-08T00:00:00Z',
+    friendDiscountPercent: 10,
+    currentPlan: null,
+    redeemedAt: null,
+    grantEndsAt: null,
+  }
+  const props = { code: 'K7Q2-M9XA-TR4P', kind: 'trial', status: 'available', trialDays: 30, priceUsd: 10, points: 500000, tier: 'standard', seats: 0, requiresCard: false, owned: baseOwned }
+  const ok = renderToStaticMarkup(React.createElement(Page, props))
+  assert.match(ok, /Minh sent you 1 month of Enconvo Plus/)
+  assert.match(ok, /7 of 10 uses left/)
+  assert.match(ok, /10% off your first purchase within 90 days/)
+  const usedUp = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...baseOwned, viewerState: 'used_up', usedCount: 10, remaining: 0 } }))
+  assert.match(usedUp, /All uses of this code have been claimed \(10 of 10\)/)
+  const hasPlan = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...baseOwned, viewerState: 'has_plan', currentPlan: 'Pro Cloud' } }))
+  assert.match(hasPlan, /already has Pro Cloud.*no use was spent/)
+  const redeemed = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...baseOwned, viewerState: 'redeemed', grantEndsAt: '2027-01-07T00:00:00Z' } }))
+  assert.match(redeemed, /already redeemed this code/)
+  const own = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...baseOwned, viewerState: 'own' } }))
+  assert.match(own, /your own Redeem code/)
+  const expired = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...baseOwned, viewerState: 'expired' } }))
+  assert.match(expired, /expired on/)
+  const disabled = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...baseOwned, viewerState: 'disabled' } }))
+  assert.match(disabled, /no longer active/)
 })
 
 test('Teams code terms exist in every locale with intact placeholders', async () => {
