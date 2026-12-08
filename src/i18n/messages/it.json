@@ -2917,5 +2917,7 @@
   "This invite code is no longer active.": "Questo codice di invito non è più attivo.",
   "We'll try again the next time you sign in.": "Riproveremo al tuo prossimo accesso.",
   "You can't use your own invite code.": "Non puoi usare il tuo codice di invito.",
-  "You've already used an invite code.": "Hai già usato un codice di invito."
+  "You've already used an invite code.": "Hai già usato un codice di invito.",
+  "Your code is saved and counts when you upgrade to a higher plan.": "Il tuo codice è stato salvato e varrà quando passerai a un piano superiore.",
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "Inserisci un codice invito e varrà quando passerai a un piano superiore."
 }

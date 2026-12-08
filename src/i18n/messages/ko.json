@@ -2917,5 +2917,7 @@
   "This invite code is no longer active.": "이 초대 코드는 더 이상 유효하지 않습니다.",
   "We'll try again the next time you sign in.": "다음에 로그인할 때 다시 시도할게요.",
   "You can't use your own invite code.": "자신의 초대 코드는 사용할 수 없습니다.",
-  "You've already used an invite code.": "이미 초대 코드를 사용했습니다."
+  "You've already used an invite code.": "이미 초대 코드를 사용했습니다.",
+  "Your code is saved and counts when you upgrade to a higher plan.": "코드가 저장되었으며 상위 플랜으로 업그레이드할 때 적용됩니다.",
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "초대 코드를 입력하면 상위 플랜으로 업그레이드할 때 적용됩니다."
 }

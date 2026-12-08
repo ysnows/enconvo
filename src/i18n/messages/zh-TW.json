@@ -2917,5 +2917,7 @@
   "This invite code is no longer active.": "此邀請碼已失效。",
   "We'll try again the next time you sign in.": "我們會在你下次登入時重試。",
   "You can't use your own invite code.": "不能使用自己的邀請碼。",
-  "You've already used an invite code.": "你已使用過邀請碼。"
+  "You've already used an invite code.": "你已使用過邀請碼。",
+  "Your code is saved and counts when you upgrade to a higher plan.": "邀請碼已儲存，升級至更高方案時生效。",
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "輸入邀請碼，升級至更高方案時生效。"
 }

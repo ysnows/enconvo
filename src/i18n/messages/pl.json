@@ -2917,5 +2917,7 @@
   "This invite code is no longer active.": "Ten kod zaproszenia nie jest już aktywny.",
   "We'll try again the next time you sign in.": "Spróbujemy ponownie przy następnym logowaniu.",
   "You can't use your own invite code.": "Nie możesz użyć własnego kodu zaproszenia.",
-  "You've already used an invite code.": "Kod zaproszenia został już wykorzystany."
+  "You've already used an invite code.": "Kod zaproszenia został już wykorzystany.",
+  "Your code is saved and counts when you upgrade to a higher plan.": "Twój kod został zapisany i zostanie uwzględniony po przejściu na wyższy plan.",
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "Wpisz kod zaproszenia, a zostanie uwzględniony po przejściu na wyższy plan."
 }

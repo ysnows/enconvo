@@ -462,31 +462,41 @@ export default function InviteFriends({
 
               {redemption.redeemed && (
                 <p className="text-sm text-gray-400" role="status">
-                  <I18nText
-                    source={
-                      'You joined with an invite from {p0}. {p1} {p2} {p3}'
-                    }
-                    values={{
-                      p0: redemption.inviter,
-                      p1:
-                        redemption.status === 'qualified' &&
-                        t('You got {p0} Cloud points.', {
-                          p0: formatPoints(redemption.reward_points, locale),
-                        }),
-                      p2:
-                        redemption.status === 'pending' &&
-                        t(
-                          'Sign in to the Enconvo app on {p0} to get your {p1} Cloud points.',
-                          {
-                            p0: t(INVITE_DEVICE_COPY),
-                            p1: formatPoints(redemption.reward_points, locale),
-                          }
-                        ),
-                      p3:
-                        redemption.status === 'revoked' &&
-                        t('This invite was revoked.'),
-                    }}
-                  />
+                  {redemption.status !== 'revoked' &&
+                  !(redemption.reward_points > 0) ? (
+                    t(
+                      'Your code is saved and counts when you upgrade to a higher plan.'
+                    )
+                  ) : (
+                    <I18nText
+                      source={
+                        'You joined with an invite from {p0}. {p1} {p2} {p3}'
+                      }
+                      values={{
+                        p0: redemption.inviter,
+                        p1:
+                          redemption.status === 'qualified' &&
+                          t('You got {p0} Cloud points.', {
+                            p0: formatPoints(redemption.reward_points, locale),
+                          }),
+                        p2:
+                          redemption.status === 'pending' &&
+                          t(
+                            'Sign in to the Enconvo app on {p0} to get your {p1} Cloud points.',
+                            {
+                              p0: t(INVITE_DEVICE_COPY),
+                              p1: formatPoints(
+                                redemption.reward_points,
+                                locale
+                              ),
+                            }
+                          ),
+                        p3:
+                          redemption.status === 'revoked' &&
+                          t('This invite was revoked.'),
+                      }}
+                    />
+                  )}
                 </p>
               )}
 
@@ -524,18 +534,22 @@ export default function InviteFriends({
                     <p className="mt-2 text-xs text-red-400" role="status">
                       {t(redeemError)}
                     </p>
-                  ) : (
-                    redemption.window_ends_at && (
-                      <p className="mt-2 text-xs text-gray-500">
-                        <I18nText
-                          source={'You can use one invite code until {p0}.'}
-                          values={{
-                            p0: formatDate(redemption.window_ends_at, locale),
-                          }}
-                        />
-                      </p>
-                    )
-                  )}
+                  ) : redemption.window_ends_at ? (
+                    <p className="mt-2 text-xs text-gray-500">
+                      <I18nText
+                        source={'You can use one invite code until {p0}.'}
+                        values={{
+                          p0: formatDate(redemption.window_ends_at, locale),
+                        }}
+                      />
+                    </p>
+                  ) : redemption.for_upgrade ? (
+                    <p className="mt-2 text-xs text-gray-500">
+                      {t(
+                        'Enter an invite code and it counts when you upgrade to a higher plan.'
+                      )}
+                    </p>
+                  ) : null}
                 </form>
               )}
             </div>

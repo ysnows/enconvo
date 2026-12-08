@@ -2917,5 +2917,7 @@
   "This invite code is no longer active.": "Deze uitnodigingscode is niet meer actief.",
   "We'll try again the next time you sign in.": "We proberen het opnieuw zodra je weer inlogt.",
   "You can't use your own invite code.": "Je kunt je eigen uitnodigingscode niet gebruiken.",
-  "You've already used an invite code.": "Je hebt al een uitnodigingscode gebruikt."
+  "You've already used an invite code.": "Je hebt al een uitnodigingscode gebruikt.",
+  "Your code is saved and counts when you upgrade to a higher plan.": "Je code is opgeslagen en telt mee wanneer je naar een hoger abonnement upgradet.",
+  "Enter an invite code and it counts when you upgrade to a higher plan.": "Voer een uitnodigingscode in en deze telt mee wanneer je naar een hoger abonnement upgradet."
 }

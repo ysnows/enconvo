@@ -31,6 +31,7 @@ export interface InviteRedemption {
     reward_points: number
     reward_usd: number
     inviter: string
+    for_upgrade?: boolean
 }
 
 /** A reward the account has not seen yet: the arrival notice announces it once. */
@@ -90,6 +91,7 @@ export interface InviteSummary {
         status: 'pending' | 'qualified' | 'revoked' | null
         reward_points: number
         reward_usd: number
+        for_upgrade?: boolean
     }
     unseen: { count: number; points: number; usd: number; rewards: InviteReward[] }
 }
@@ -200,6 +202,12 @@ export function inviteRefusalMessage(result: { reason?: string; message?: string
 /** The one wording for an automatic Redemption's outcome (site toast and landing page). */
 export function describeRedeemOutcome(result: RedeemResult, locale = 'en-US'): { title: string; body: string; retryNote?: string } {
     if (result.ok) {
+        if (!(result.data.reward_points > 0)) {
+            return {
+                title: 'Invite code redeemed',
+                body: 'Your code is saved and counts when you upgrade to a higher plan.',
+            }
+        }
         const reward = formatPoints(result.data.reward_points, locale)
         return {
             title: 'Invite code redeemed',

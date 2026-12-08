@@ -170,4 +170,11 @@ test('invite refusal reasons map to translatable website strings and fall back t
   const retryable = describeRedeemOutcome({ ok: false, status: 503, reason: 'unavailable', message: 'Temporarily busy.', terminal: false, code: 'AB2CDE3F' })
   assert.equal(retryable.body, 'Temporarily busy.')
   assert.equal(retryable.retryNote, "We'll try again the next time you sign in.")
+  const zeroReward = describeRedeemOutcome({
+    ok: true, status: 200, code: 'KENMOO',
+    data: { redeemed: true, qualified: false, reward_points: 0, reward_usd: 0, inviter: 'ke***@enconvo.com', for_upgrade: true },
+  })
+  assert.equal(zeroReward.title, 'Invite code redeemed')
+  assert.equal(zeroReward.body, 'Your code is saved and counts when you upgrade to a higher plan.')
+  assert.ok(!zeroReward.body.includes('0'))
 })
