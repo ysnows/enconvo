@@ -1,3 +1,4 @@
+import { openGraphLocales } from '@/i18n/locale'
 import { notFoundPage, withI18nProps } from '@/i18n/server'
 import NotFoundView from '@/components/NotFoundView'
 import { useI18n } from '@/i18n/I18nProvider'
@@ -347,7 +348,7 @@ export default function SharedChatRoute(props: SharePageProps) {
 }
 
 function SharedChatPage({ share, id }: SharePageProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const theme = useSystemTheme()
   const [unlockedHtml, setUnlockedHtml] = useState<string | null>(null)
   const [unlockToken, setUnlockToken] = useState<string | null>(null)
@@ -429,6 +430,7 @@ function SharedChatPage({ share, id }: SharePageProps) {
         <meta name="referrer" content="no-referrer" />
         <meta property="og:type" content="website" key="og:type" />
         <meta property="og:site_name" content="Enconvo" key="og:site_name" />
+        <meta property="og:locale" content={openGraphLocales[locale]} key="og:locale" />
         <meta property="og:title" content={share?.title || t('Shared chat')} key="og:title" />
         <meta property="og:description" content={t('Shared from Enconvo')} key="og:description" />
         <meta name="twitter:card" content="summary" key="twitter:card" />

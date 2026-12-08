@@ -1,5 +1,5 @@
 import { I18nText } from '@/i18n/I18nText'
-import { localizePath } from '@/i18n/locale'
+import { localizePath, openGraphLocales } from '@/i18n/locale'
 import { withI18nProps } from '@/i18n/server'
 import { useI18n } from '@/i18n/I18nProvider'
 import { useEffect, useState } from 'react'
@@ -458,6 +458,11 @@ export default function InvitePage({
         <meta name="description" content={shareDescription} />
         <meta property="og:type" content="website" key="og:type" />
         <meta property="og:site_name" content="Enconvo" key="og:site_name" />
+        <meta
+          property="og:locale"
+          content={openGraphLocales[locale]}
+          key="og:locale"
+        />
         <meta
           property="og:url"
           content={`${SITE_URL}/i/${code}`}

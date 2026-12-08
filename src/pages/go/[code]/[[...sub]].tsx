@@ -1,4 +1,4 @@
-import { localizePath } from '@/i18n/locale'
+import { localizePath, openGraphLocales } from '@/i18n/locale'
 import { notFoundPage, withI18nProps } from '@/i18n/server'
 import NotFoundView from '@/components/NotFoundView'
 import { useI18n } from '@/i18n/I18nProvider'
@@ -96,7 +96,11 @@ function ShortLinkCard({
         <meta name="robots" content="noindex" />
         <meta property="og:type" content="website" key="og:type" />
         <meta property="og:site_name" content="Enconvo" key="og:site_name" />
-        <meta property="og:locale" content="en_US" key="og:locale" />
+        <meta
+          property="og:locale"
+          content={openGraphLocales[locale]}
+          key="og:locale"
+        />
         <meta property="og:url" content={url} key="og:url" />
         <meta property="og:title" content={t(title)} key="og:title" />
         <meta

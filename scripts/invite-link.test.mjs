@@ -52,7 +52,7 @@ async function invitePage(codeInfo, router) {
   const translate = (source, values = {}) => String(source).replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`))
   return loadTs('../src/pages/i/[code].tsx', {
     '@/i18n/I18nText': { I18nText: ({ source, values }) => translate(source, Object.fromEntries(Object.entries(values ?? {}).map(([k, v]) => [k, typeof v === 'object' ? renderToStaticMarkup(v) : v]))) },
-    '@/i18n/locale': { localizePath: path => path },
+    '@/i18n/locale': { localizePath: path => path, openGraphLocales: { en: 'en_US', pl: 'pl_PL' } },
     '@/i18n/server': { withI18nProps: fn => fn },
     '@/i18n/I18nProvider': { useI18n: () => ({ t: translate, locale: 'en' }) },
     'next/head': () => null,
