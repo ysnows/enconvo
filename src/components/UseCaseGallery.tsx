@@ -1,6 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
-import { localizePath } from '@/i18n/locale'
+import { localizeDocsUrl, localizePath } from '@/i18n/locale'
 import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Play, Search, X } from 'lucide-react'
@@ -182,7 +182,7 @@ export function UseCaseGallery({
             {item.docsUrl && (
               <a
                 className={styles.guide}
-                href={localizePath(item.docsUrl, locale)}
+                href={localizeDocsUrl(item.docsUrl, locale)}
                 target="_blank"
                 rel="noreferrer"
               >

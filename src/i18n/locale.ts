@@ -97,6 +97,54 @@ export function canonicalUrl(path: string, locale: Locale): string {
   return `https://www.enconvo.com${localizePath(path.split(/[?#]/)[0], locale)}`
 }
 
+const DOCS_ORIGIN = 'https://docs.enconvo.ai'
+const docsFolders: Record<Locale, string | null> = {
+  en: null,
+  'zh-CN': 'zh',
+  'zh-TW': 'zh-hant',
+  ja: 'ja',
+  ko: 'ko',
+  es: 'es',
+  de: 'de',
+  fr: 'fr',
+  it: 'it',
+  pt: 'pt',
+  nl: null,
+  pl: 'pl',
+}
+const allDocsFolders = new Set(
+  Object.values(docsFolders).filter((folder): folder is string => Boolean(folder))
+)
+const DOCS_ENGLISH_ONLY =
+  /^\/(?:changelog|extensions\/(?:plugin-formats|provider-plugins|extension-api-reference|validation-codes))(?:\/|$)/
+
+/** Point a docs.enconvo.ai link at the reader's language folder, leaving English-only docs pages in English. */
+export function localizeDocsUrl(url: string, locale: Locale): string {
+  if (typeof url !== 'string' || !url.startsWith(DOCS_ORIGIN)) return url
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return url
+  }
+  if (parsed.origin !== DOCS_ORIGIN) return url
+  let pathname = parsed.pathname
+  const firstSegment = pathname.split('/')[1]
+  let hadFolder = false
+  if (allDocsFolders.has(firstSegment)) {
+    pathname = pathname.slice(firstSegment.length + 1) || '/'
+    hadFolder = true
+  }
+  const folder = docsFolders[getLocale(locale)]
+  if (!folder || DOCS_ENGLISH_ONLY.test(pathname)) {
+    return hadFolder
+      ? `${parsed.origin}${pathname}${parsed.search}${parsed.hash}`
+      : url
+  }
+  const nextPath = pathname === '/' ? `/${folder}` : `/${folder}${pathname}`
+  return `${parsed.origin}${nextPath}${parsed.search}${parsed.hash}`
+}
+
 export type Messages = Record<string, string>
 export type Values = Record<string, string | number>
 

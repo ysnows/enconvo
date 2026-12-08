@@ -1,5 +1,5 @@
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { localizePath } from '@/i18n/locale'
+import { localizeDocsUrl, localizePath } from '@/i18n/locale'
 import { useI18n } from '@/i18n/I18nProvider'
 import { useEffect, useState } from 'react'
 import { Dialog } from '@headlessui/react'
@@ -138,7 +138,11 @@ export function SiteNav({
               {navigation.map((item) => (
                 <a
                   key={item.name}
-                  href={localizePath(item.href, locale)}
+                  href={
+                    item.href.startsWith('http')
+                      ? localizeDocsUrl(item.href, locale)
+                      : localizePath(item.href, locale)
+                  }
                   target={item.href.startsWith('http') ? '_blank' : '_self'}
                   className="text-sm font-medium leading-6 text-content-body transition-colors hover:text-content"
                   rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
@@ -201,7 +205,11 @@ export function SiteNav({
                   {navigation.map((item) => (
                     <a
                       key={item.name}
-                      href={localizePath(item.href, locale)}
+                      href={
+                        item.href.startsWith('http')
+                          ? localizeDocsUrl(item.href, locale)
+                          : localizePath(item.href, locale)
+                      }
                       target={
                         item.href.startsWith('http') ? '_blank' : undefined
                       }

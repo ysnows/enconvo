@@ -1,6 +1,6 @@
 import { I18nText } from '@/i18n/I18nText'
 import { useI18n } from '@/i18n/I18nProvider'
-import { localizePath } from '@/i18n/locale'
+import { localizeDocsUrl, localizePath } from '@/i18n/locale'
 import Link from 'next/link'
 
 import { Container } from '@/components/Container'
@@ -119,7 +119,7 @@ export function Footer() {
                     <li key={link.href}>
                       {link.href.startsWith('http') ? (
                         <a
-                          href={link.href}
+                          href={localizeDocsUrl(link.href, locale)}
                           target="_blank"
                           rel="noreferrer"
                           className={linkClass}
