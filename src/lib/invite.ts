@@ -166,7 +166,7 @@ export function inviteArrivalMessage(rewards: InviteReward[], locale = 'en-US'):
 export const INVITE_DEVICE_COPY = "a Mac, Windows PC, Linux PC or iPhone that's new to Enconvo"
 
 /** Map a Worker invite refusal reason to a translatable website string, falling back to the Worker message. */
-export function inviteRefusalMessage(result: { reason?: string; message: string }): string {
+export function inviteRefusalMessage(result: { reason?: string; message?: string }): string {
     switch (result.reason) {
         case 'invalid_code':
             return 'Enter a valid invite code.'
@@ -179,7 +179,7 @@ export function inviteRefusalMessage(result: { reason?: string; message: string 
         case 'own_code':
             return "You can't use your own invite code."
         case 'email_not_eligible':
-            return /alias/i.test(result.message)
+            return /alias/i.test(result.message ?? '')
                 ? "Invite codes can't be used with an alias of an address that already has an account. Sign in with the email you use every day."
                 : "Invite codes can't be used with a temporary or agent email address. Sign in with the email you use every day."
         case 'top_plan':
@@ -193,7 +193,7 @@ export function inviteRefusalMessage(result: { reason?: string; message: string 
         case 'unauthorized':
             return 'Please sign in first.'
         default:
-            return result.message
+            return result.message ?? ''
     }
 }
 
