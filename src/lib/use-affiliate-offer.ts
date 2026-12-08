@@ -21,11 +21,13 @@ export function useAffiliateOffer(): Offer | null {
       readAffiliateJourney()?.via
     if (!via) return
     let cancelled = false
-    const key = `${via}:${mayHaveAuthState() ? 'auth' : 'anon'}`
+    const signedIn = mayHaveAuthState()
+    const key = `${via}:${signedIn ? 'auth' : 'anon'}`
     if (!offers.has(key)) {
+      const url = `/api/affiliate/offer?via=${encodeURIComponent(via)}${signedIn ? '&personalized=1' : ''}`
       offers.set(
         key,
-        fetch(`/api/affiliate/offer?via=${encodeURIComponent(via)}`)
+        fetch(url)
           .then((response) => (response.ok ? response.json() : null))
           .then((body) => body?.offer ?? null)
           .catch(() => null)

@@ -30,6 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         res.setHeader('Cache-Control', 'no-store')
         return res.status(400).json({ offer: null })
     }
+    const personalized = req.query.personalized === '1' || hasAuthCookie(req.cookies)
     try {
         let accessToken: string | undefined
         if (hasAuthCookie(req.cookies)) {
@@ -49,10 +50,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (!result.ok) throw new Error(`Worker answered ${result.status} ${result.reason}`)
         const code = result.data.promotion_code
         const offer = code ? await affiliateOffer(stripe, code) : null
-        res.setHeader(
-            'Cache-Control',
-            accessToken ? 'private, no-store' : 'public, s-maxage=300, stale-while-revalidate=600'
-        )
+        if (personalized) {
+            res.setHeader('Cache-Control', 'private, no-store')
+        } else {
+            res.setHeader('Vary', 'Cookie')
+            res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+        }
         return res.status(200).json({ offer })
     } catch (error) {
         console.warn('Affiliate offer left out:', (error as Error).message)
