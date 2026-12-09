@@ -789,7 +789,8 @@ export function AffiliateTables({
   const code = data.affiliate?.code ?? 'affiliate'
   const referrals = data.referrals ?? []
   const commissions = data.commissions ?? []
-  const payouts = data.payouts ?? []
+  // Codex R3 #9: merge active reservations (`processing_payouts`) ahead of completed/cancelled `payouts`.
+  const payouts = [...(data.processing_payouts ?? []), ...(data.payouts ?? [])]
   const counts: Record<Tab, number> = {
     referrals: referrals.length,
     commissions: commissions.length,

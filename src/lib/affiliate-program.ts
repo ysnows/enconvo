@@ -351,6 +351,8 @@ export interface AffiliateDashboard {
   commissions?: AffiliateCommission[]
   commissions_truncated?: boolean
   payouts?: AffiliatePayout[]
+  /** Active cash payout reservations awaiting transfer confirmation (separate from completed-only `payouts`, Codex R3 #9). */
+  processing_payouts?: AffiliatePayout[]
   /** The latest 20 changes to the account, newest first (kept since Oct 2, 2026). */
   account_changes?: AffiliateAccountChange[]
   account_changes_truncated?: boolean

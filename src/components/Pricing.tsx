@@ -721,37 +721,51 @@ function DiffValue({ cell }: { cell: DiffCell }) {
   )
 }
 
-/** A plan's price at `now`, and while a sale runs, the price it replaces (`was`), as the cards show them. */
-function planPrice(
+/**
+ * A plan's price at `now` using the exact same shared quote (`resolvePlanPricingOffer`) as the
+ * plan cards, comparing any active sale, linked promo code, and automatic Friend discount
+ * (Codex R3 #11).
+ */
+export function planPrice(
   plan: PlanColumn,
   isAnnual: boolean,
-  now: number
+  now: number,
+  offer: AffiliateOfferData | null
 ): { price: string; was?: string } {
   if (plan.name === 'Free') return { price: '$0' }
   const sale = lifetimeSale(now)
+  const salePercentOff = sale?.percentOff ?? 0
   const tier = CLOUD_TIERS.find((item) => item.name === plan.name)
   if (tier) {
     const list = isAnnual ? tier.annual.perMonth : tier.monthly.price
-    if (!sale) return { price: list }
-    // The sale comes off the first month or year only, shown per month like the Cloud card.
-    const firstCents = Math.round(
-      (dollarCents(isAnnual ? tier.annual.price : tier.monthly.price) *
-        (100 - sale.percentOff)) /
-        100
-    )
+    const chargeCents = dollarCents(isAnnual ? tier.annual.price : tier.monthly.price)
+    const quoted = resolvePlanPricingOffer(offer, {
+      label: tier.name,
+      isCloud: true,
+      lines: [{ unitCents: chargeCents, quantity: 1 }],
+      salePercentOff,
+    })
+    if (!quoted) return { price: list }
     return {
-      price: usd(isAnnual ? Math.round(firstCents / 12) : firstCents),
+      price: usd(isAnnual ? Math.round(quoted.finalCents / 12) : quoted.finalCents),
       was: list,
     }
   }
   const prices = lifetimePrices(now)
+  const label = plan.name as LicenseTier
   const listCents =
-    plan.name === 'Teams'
+    label === 'Teams'
       ? teamsCents(TEAMS_BASE_SEATS, now)
-      : plan.name === 'Premium'
+      : label === 'Premium'
       ? prices.premium.cents
       : prices.standard.cents
-  const payCents = saleCents(listCents, now)
+  const quoted = resolvePlanPricingOffer(offer, {
+    label,
+    isCloud: false,
+    lines: [{ unitCents: listCents, quantity: 1 }],
+    salePercentOff,
+  })
+  const payCents = quoted ? quoted.finalCents : saleCents(listCents, now)
   return payCents === listCents
     ? { price: usd(listCents) }
     : { price: usd(payCents), was: usd(listCents) }
@@ -768,11 +782,13 @@ function PlanComparison({
   billing,
   onBilling,
   now,
+  offer,
   onChooseTeams,
 }: {
   billing: 'monthly' | 'annual'
   onBilling: (billing: 'monthly' | 'annual') => void
   now: number
+  offer: AffiliateOfferData | null
   onChooseTeams: () => void
 }) {
   const { t } = useI18n()
@@ -845,7 +861,7 @@ function PlanComparison({
               </div>
               {PLAN_COLUMNS.map((plan) => {
                 const tier = CLOUD_TIERS.find((c) => c.name === plan.name)
-                const { price, was } = planPrice(plan, isAnnual, now)
+                const { price, was } = planPrice(plan, isAnnual, now, offer)
                 return (
                   <div
                     key={plan.name}
@@ -1650,13 +1666,22 @@ function LicenseCard({
     : tier === 'Premium'
     ? prices.premium.cents
     : prices.standard.cents
-  // Codex R2 #17: compute THIS license tier's own winning offer (sale vs promo vs Friend)
-  // using the exact same eligible base (Teams base only for Friend) as Checkout.
+  // Codex R2 #17 / Codex R3 #11: pass exact line items and quantities into the shared quote
+  // helper so product-scoped promos covering `teams_seat` match Checkout while Friend discount
+  // stays strictly on the eligible base line.
+  const extraSeats = isTeams ? Math.max(0, seats - TEAMS_MIN_SEATS) : 0
+  const planLines = isTeams
+    ? [
+        { unitCents: prices.teams.cents, quantity: 1 },
+        ...(extraSeats > 0
+          ? [{ unitCents: prices.teams_seat.cents, quantity: extraSeats, isTeamsSeat: true }]
+          : []),
+      ]
+    : [{ unitCents: listCents, quantity: 1 }]
   const planOffer = resolvePlanPricingOffer(offer, {
     label: tier,
     isCloud: false,
-    listCents,
-    eligibleBaseCents: isTeams ? prices.teams.cents : listCents,
+    lines: planLines,
     salePercentOff: salePercentOff ?? 0,
   })
   const payCents = planOffer ? planOffer.finalCents : saleCents(listCents, now)
@@ -1848,12 +1873,11 @@ function CloudCard({
   const [checkoutFailed, setCheckoutFailed] = useCheckoutFailed(lookupKey)
   const listPrice = isAnnual ? tier.annual.price : tier.monthly.price
   const listCents = dollarCents(listPrice)
-  // Codex R2 #17: pick THIS Cloud tier's own winning offer identically to Checkout.
+  // Codex R2 #17 / Codex R3 #11: pick THIS Cloud tier's own winning offer via the shared quote helper.
   const planOffer = resolvePlanPricingOffer(offer, {
     label: name,
     isCloud: true,
-    listCents,
-    eligibleBaseCents: listCents,
+    lines: [{ unitCents: listCents, quantity: 1 }],
     salePercentOff: sale?.percentOff ?? 0,
   })
   const activeBadge = planOffer
@@ -2086,6 +2110,7 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
           billing={billing}
           onBilling={setBilling}
           now={now}
+          offer={offer}
           onChooseTeams={() => setLicenseTier('Teams')}
         />
       </div>

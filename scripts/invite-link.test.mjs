@@ -410,3 +410,173 @@ test('Codex R2 #17: per-plan pricing picks the exact winning offer per tier, mat
     'sale'
   )
 })
+
+test('Codex R3 #11: product-scoped Teams+seat coupons, exact line quantities, and comparison table match Checkout', async () => {
+  const lifetimePricing = await loadTs('../src/lib/lifetime-pricing.ts')
+  const stripePrices = await loadTs('../src/lib/stripe-prices.ts', { './lifetime-pricing': lifetimePricing })
+  const discount = await loadTs('../src/lib/affiliate-discount.ts', {
+    './lifetime-pricing': lifetimePricing,
+    './stripe-prices': stripePrices,
+  })
+  const offerLib = await loadTs('../src/lib/affiliate-offer.ts')
+
+  const now = Date.parse('2026-12-10T00:00:00Z')
+  const lt = lifetimePricing.lifetimePrices(now)
+  const productByPrice = {
+    [lt.standard.id]: 'prod_standard',
+    [lt.premium.id]: 'prod_premium',
+    [lt.teams.id]: 'prod_teams',
+    [lt.teams_seat.id]: 'prod_teams_seat',
+  }
+  const makeStripe = (appliesToProducts) => ({
+    promotionCodes: {
+      list: async ({ code }) => ({
+        data: [
+          {
+            id: `promo_${code}`,
+            code,
+            active: true,
+            customer: null,
+            expires_at: null,
+            max_redemptions: null,
+            times_redeemed: 0,
+            restrictions: { minimum_amount: null, minimum_amount_currency: null },
+            coupon: {
+              valid: true,
+              percent_off: 20,
+              amount_off: null,
+              currency: 'usd',
+              duration: 'once',
+              duration_in_months: null,
+              applies_to: appliesToProducts ? { products: appliesToProducts } : undefined,
+            },
+          },
+        ],
+      }),
+    },
+    prices: {
+      retrieve: async (pid) => ({
+        id: pid,
+        currency: 'usd',
+        unit_amount:
+          pid === lt.teams.id
+            ? lt.teams.cents
+            : pid === lt.teams_seat.id
+            ? lt.teams_seat.cents
+            : 1000,
+        product: productByPrice[pid] ?? `prod_${pid}`,
+      }),
+    },
+  })
+
+  // 1. Promo restricted to Teams + extra seats covers BOTH line items at Checkout and on the pricing card.
+  const stripeTeamsAndSeat = makeStripe(['prod_teams', 'prod_teams_seat'])
+  const offerBoth = await discount.affiliateOffer(stripeTeamsAndSeat, 'TEAMS20', now)
+  assert.equal(offerBoth.allPlans, false)
+  assert.equal(offerBoth.coversTeamsSeats, true)
+  assert.deepEqual(offerBoth.plans, ['Teams'])
+
+  const extraSeats = 4 // 4 extra seats × $25 = $100 extra on top of $159 base = $259
+  const teamsLines = [
+    { unitCents: lt.teams.cents, quantity: 1 },
+    { unitCents: lt.teams_seat.cents, quantity: extraSeats, isTeamsSeat: true },
+  ]
+  const checkoutQuoteBoth = await discount.affiliateDiscountQuote(
+    stripeTeamsAndSeat,
+    'TEAMS20',
+    [
+      { price: lt.teams.id, quantity: 1 },
+      { price: lt.teams_seat.id, quantity: extraSeats },
+    ],
+    now
+  )
+  const cardQuoteBoth = offerLib.resolvePlanPricingOffer(offerBoth, {
+    label: 'Teams',
+    isCloud: false,
+    lines: teamsLines,
+    salePercentOff: 0,
+  })
+  assert.equal(cardQuoteBoth.offCents, checkoutQuoteBoth.off)
+  assert.equal(cardQuoteBoth.offCents, Math.round((lt.teams.cents + extraSeats * lt.teams_seat.cents) * 0.2))
+
+  // 2. Promo restricted to Teams base ONLY discounts base only, matching Checkout.
+  const stripeTeamsOnly = makeStripe(['prod_teams'])
+  const offerBaseOnly = await discount.affiliateOffer(stripeTeamsOnly, 'BASE20', now)
+  assert.equal(offerBaseOnly.coversTeamsSeats, false)
+  const checkoutQuoteBaseOnly = await discount.affiliateDiscountQuote(
+    stripeTeamsOnly,
+    'BASE20',
+    [
+      { price: lt.teams.id, quantity: 1 },
+      { price: lt.teams_seat.id, quantity: extraSeats },
+    ],
+    now
+  )
+  const cardQuoteBaseOnly = offerLib.resolvePlanPricingOffer(offerBaseOnly, {
+    label: 'Teams',
+    isCloud: false,
+    lines: teamsLines,
+    salePercentOff: 0,
+  })
+  assert.equal(cardQuoteBaseOnly.offCents, checkoutQuoteBaseOnly.off)
+  assert.equal(cardQuoteBaseOnly.offCents, Math.round(lt.teams.cents * 0.2))
+
+  // 3. Friend discount strictly applies to Teams base line, never extra seats.
+  const friend10 = {
+    code: '', kind: 'friend', percentOff: 10, amountOff: null, duration: 'once', months: null,
+    plans: ['Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'], allPlans: true, cloud: true, minimum: null,
+  }
+  const friendTeams = offerLib.resolvePlanPricingOffer(friend10, {
+    label: 'Teams',
+    isCloud: false,
+    lines: teamsLines,
+    salePercentOff: 0,
+  })
+  assert.equal(friendTeams.offCents, Math.round(lt.teams.cents * 0.1))
+
+  // 4. PlanComparison's `planPrice` reflects the same referred offer as the plan cards (not sale-only).
+  const cssProxy = new Proxy({}, { get: (_, prop) => String(prop) })
+  const pricingMod = await loadTs('../src/components/Pricing.tsx', {
+    '@/i18n/I18nText': { I18nText: () => null },
+    '@/i18n/I18nProvider': { useI18n: () => ({ t: s => s, locale: 'en' }) },
+    '@/i18n/locale': { countKey: () => 'other' },
+    '@/images/hero-aurora-bloom.webp': { src: '', width: 1, height: 1 },
+    '@/styles/Home.module.css': cssProxy,
+    '@/styles/PlanComparison.module.css': cssProxy,
+    '@/styles/PricingCards.module.css': cssProxy,
+    'next/link': () => null,
+    '@/components/AffiliateOffer': { AffiliateOffer: () => null, useAffiliateOffer: () => null },
+    '@/lib/affiliate-offer': offerLib,
+    '@/components/ByVisitorOs': { ByVisitorOs: () => null },
+    '@/components/PlatformIcons': { LinuxLogoIcon: () => null, WindowsLogoIcon: () => null },
+    '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
+    '@/lib/plan-checkout': { startCheckout: async () => false },
+    '@/lib/lifetime-pricing': lifetimePricing,
+    '@/lib/cloud-pricing-format': {
+      formatCompactPoints: () => '',
+      formatCompactPointsWithUnit: () => '',
+      formatExactPoints: () => '',
+      formatTierDiscount: () => '',
+      tightenCjkSpacing: s => s,
+    },
+  })
+  const stdCompare = pricingMod.planPrice({ name: 'Standard', group: 'You bring the AI', best: '' }, false, now, friend10)
+  const expectedStd = offerLib.resolvePlanPricingOffer(friend10, {
+    label: 'Standard',
+    isCloud: false,
+    lines: [{ unitCents: lt.standard.cents, quantity: 1 }],
+    salePercentOff: 0,
+  })
+  assert.equal(stdCompare.price, lifetimePricing.usd(expectedStd.finalCents))
+  assert.equal(stdCompare.was, lifetimePricing.usd(lt.standard.cents))
+
+  const proMonthlyCompare = pricingMod.planPrice({ name: 'Pro', group: 'We bring the AI', best: '' }, false, now, friend10)
+  assert.equal(proMonthlyCompare.price, '$45')
+  assert.equal(proMonthlyCompare.was, '$50')
+
+  // 5. Codex R3 #10: points-mode friend event delta shows actual moved points and returns null for 0 moved points.
+  const { formatFriendEventDelta } = await inviteLib()
+  assert.equal(formatFriendEventDelta({ reward_cents: -6000, reward_points: -500_000 }, true, 'en-US'), '−500,000 pts')
+  assert.equal(formatFriendEventDelta({ reward_cents: -6000, reward_points: 0 }, true, 'en-US'), null)
+  assert.equal(formatFriendEventDelta({ reward_cents: -6000, reward_points: 0 }, false, 'en-US'), '−$60')
+})

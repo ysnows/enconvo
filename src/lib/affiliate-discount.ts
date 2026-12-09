@@ -373,15 +373,20 @@ export async function affiliateOffer(stripe: PaymentClient, code: string, now = 
         return null
     const covered = coupon.applies_to ? new Set(coupon.applies_to.products) : null
     let plans = OFFER_PLANS
+    let coversTeamsSeats = !covered
     if (covered) {
-        const coverage = await Promise.all(
-            OFFER_PLANS.map(async (plan) =>
-                (await Promise.all(plan.keys.map((key) => productOf(stripe, checkoutPriceId(key, now)!)))).every((product) =>
-                    covered.has(product)
+        const [coverage, teamsSeatProduct] = await Promise.all([
+            Promise.all(
+                OFFER_PLANS.map(async (plan) =>
+                    (await Promise.all(plan.keys.map((key) => productOf(stripe, checkoutPriceId(key, now)!)))).every((product) =>
+                        covered.has(product)
+                    )
                 )
-            )
-        )
+            ),
+            productOf(stripe, checkoutPriceId('teams_seat', now)!),
+        ])
         plans = OFFER_PLANS.filter((_, i) => coverage[i])
+        coversTeamsSeats = covered.has(teamsSeatProduct)
     }
     if (!plans.length) return null
     return {
@@ -392,6 +397,7 @@ export async function affiliateOffer(stripe: PaymentClient, code: string, now = 
         months: coupon.duration_in_months ?? null,
         plans: plans.map((plan) => plan.label),
         allPlans: !covered,
+        coversTeamsSeats,
         cloud: plans.some((plan) => plan.cloud),
         minimum: restrictions.minimum_amount ?? null,
     }

@@ -19,6 +19,8 @@ export interface AffiliateOffer {
     /** The plans it covers, in the pricing section's order; every plan when `allPlans`. */
     plans: string[]
     allPlans: boolean
+    /** Whether a product-scoped coupon also covers the `teams_seat` add-on product (Codex R3 #11). */
+    coversTeamsSeats?: boolean
     /** Whether it covers a Cloud plan, whose renewals `duration` limits. */
     cloud: boolean
     /** The order minimum in USD cents. */
@@ -46,24 +48,49 @@ export interface ResolvedPlanOffer {
     recurring: boolean
 }
 
+export interface PricingQuoteLine {
+    unitCents: number
+    quantity?: number
+    /** True for additional `teams_seat` line items; excluded from Friend discount and included in promo only when `coversTeamsSeats` or `allPlans`. */
+    isTeamsSeat?: boolean
+}
+
 /**
- * Codex R2 #17: compute the exact winning offer for one plan card using the same eligible base
- * and comparison rules as Checkout (`pickBestReferralQuote` + `resolveCheckoutDiscount`):
- * - Friend discount applies to `eligibleBaseCents` (base Teams price only, excluding extra seats).
- * - Promo applies only to covered plans and orders meeting `minimum`, preferring recurring coupons
- *   over one-time offers ONLY on Cloud plans.
- * - A running sale competes on `listCents`, and the larger discount (or recurring Cloud promo) wins.
+ * Codex R2 #17 / Codex R3 #11: single shared pricing quote helper used by BOTH plan cards and
+ * the comparison table, matching Checkout (`quoteAffiliateDiscount` + `quoteFriendDiscount` +
+ * `resolveCheckoutDiscount`) with exact product coverage and line-item quantities:
+ * - Friend discount applies strictly to the eligible base line(s), excluding `teams_seat` add-ons.
+ * - Promo applies only to covered plans and orders meeting `minimum`, summing every line item its
+ *   coupon covers (`allPlans`, base plan lines, and `teams_seat` lines when `coversTeamsSeats` is true).
+ *   Recurring promos beat one-time offers ONLY on Cloud plans.
+ * - A running sale competes on the full subtotal (`listCents`), and the larger discount (or
+ *   recurring Cloud promo) wins.
  */
 export function resolvePlanPricingOffer(
     offer: AffiliateOffer | null,
     plan: {
         label: PricingPlanLabel
         isCloud: boolean
-        listCents: number
-        eligibleBaseCents: number
+        lines?: PricingQuoteLine[]
+        listCents?: number
+        eligibleBaseCents?: number
         salePercentOff: number
     }
 ): ResolvedPlanOffer | null {
+    const lineItems: PricingQuoteLine[] = plan.lines?.length
+        ? plan.lines
+        : [
+              { unitCents: plan.eligibleBaseCents ?? plan.listCents ?? 0, quantity: 1 },
+              ...(plan.listCents !== undefined &&
+              plan.eligibleBaseCents !== undefined &&
+              plan.listCents > plan.eligibleBaseCents
+                  ? [{ unitCents: plan.listCents - plan.eligibleBaseCents, quantity: 1, isTeamsSeat: true }]
+                  : []),
+          ]
+    const lineTotal = (line: PricingQuoteLine) => line.unitCents * (line.quantity ?? 1)
+    const listCents = lineItems.reduce((sum, line) => sum + lineTotal(line), 0)
+    const eligibleBaseCents = lineItems.reduce((sum, line) => (line.isTeamsSeat ? sum : sum + lineTotal(line)), 0)
+
     const promo = offer?.candidates
         ? offer.candidates.promo
         : offer && offer.kind !== 'friend'
@@ -77,8 +104,11 @@ export function resolvePlanPricingOffer(
 
     let promoChoice: { off: number; recurring: boolean; offer: AffiliateOffer } | null = null
     if (promo && (promo.allPlans || promo.plans.includes(plan.label))) {
-        if (!promo.minimum || plan.listCents >= promo.minimum) {
-            const promoBase = promo.allPlans ? plan.listCents : plan.eligibleBaseCents
+        if (!promo.minimum || listCents >= promo.minimum) {
+            const promoBase = lineItems.reduce((sum, line) => {
+                const covered = promo.allPlans || !line.isTeamsSeat || promo.coversTeamsSeats === true
+                return covered ? sum + lineTotal(line) : sum
+            }, 0)
             const off =
                 promo.percentOff !== null
                     ? Math.round((promoBase * promo.percentOff) / 100)
@@ -95,7 +125,7 @@ export function resolvePlanPricingOffer(
 
     let friendChoice: { off: number; offer: AffiliateOffer } | null = null
     if (friend && friend.percentOff && friend.percentOff > 0) {
-        const off = Math.round((plan.eligibleBaseCents * friend.percentOff) / 100)
+        const off = Math.round((eligibleBaseCents * friend.percentOff) / 100)
         if (off > 0) friendChoice = { off, offer: friend }
     }
 
@@ -119,13 +149,13 @@ export function resolvePlanPricingOffer(
         bestReferral = { source: 'friend', off: friendChoice.off, recurring: false, offer: friendChoice.offer }
     }
 
-    const saleOff = plan.salePercentOff > 0 ? Math.round((plan.listCents * plan.salePercentOff) / 100) : 0
+    const saleOff = plan.salePercentOff > 0 ? Math.round((listCents * plan.salePercentOff) / 100) : 0
     if (saleOff > 0) {
         if (bestReferral && ((plan.isCloud && bestReferral.recurring) || bestReferral.off >= saleOff)) {
             return {
                 source: bestReferral.source,
                 offCents: bestReferral.off,
-                finalCents: Math.max(0, plan.listCents - bestReferral.off),
+                finalCents: Math.max(0, listCents - bestReferral.off),
                 percentOff: bestReferral.offer.percentOff,
                 amountOff: bestReferral.offer.amountOff,
                 code: bestReferral.source === 'promo' ? bestReferral.offer.code : null,
@@ -135,7 +165,7 @@ export function resolvePlanPricingOffer(
         return {
             source: 'sale',
             offCents: saleOff,
-            finalCents: Math.max(0, plan.listCents - saleOff),
+            finalCents: Math.max(0, listCents - saleOff),
             percentOff: plan.salePercentOff,
             amountOff: null,
             code: null,
@@ -147,7 +177,7 @@ export function resolvePlanPricingOffer(
     return {
         source: bestReferral.source,
         offCents: bestReferral.off,
-        finalCents: Math.max(0, plan.listCents - bestReferral.off),
+        finalCents: Math.max(0, listCents - bestReferral.off),
         percentOff: bestReferral.offer.percentOff,
         amountOff: bestReferral.offer.amountOff,
         code: bestReferral.source === 'promo' ? bestReferral.offer.code : null,

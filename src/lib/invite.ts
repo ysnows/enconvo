@@ -427,7 +427,8 @@ export function formatFriendEventDelta(
     isPoints: boolean,
     locale = 'en-US'
 ): string | null {
-    if (isPoints && typeof ev.reward_points === 'number' && Number.isFinite(ev.reward_points) && ev.reward_points !== 0) {
+    if (isPoints && typeof ev.reward_points === 'number' && Number.isFinite(ev.reward_points)) {
+        if (ev.reward_points === 0) return null
         const sign = ev.reward_points > 0 ? '+' : '−'
         return `${sign}${formatPoints(Math.abs(ev.reward_points), locale)} pts`
     }
