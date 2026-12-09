@@ -18,6 +18,8 @@ export interface AffiliateOffer {
     months: number | null
     /** The plans it covers, in the pricing section's order; every plan when `allPlans`. */
     plans: string[]
+    /** Exact Checkout lookup keys covered (per price/product and billing period, Codex R4 #9). */
+    lookupKeys?: string[]
     allPlans: boolean
     /** Whether a product-scoped coupon also covers the `teams_seat` add-on product (Codex R3 #11). */
     coversTeamsSeats?: boolean
@@ -71,6 +73,8 @@ export function resolvePlanPricingOffer(
     plan: {
         label: PricingPlanLabel
         isCloud: boolean
+        /** Exact Checkout lookup key (e.g. `monthly`, `yearly`, `standard`) for per-billing-period coverage (Codex R4 #9). */
+        lookupKey?: string
         lines?: PricingQuoteLine[]
         listCents?: number
         eligibleBaseCents?: number
@@ -103,7 +107,14 @@ export function resolvePlanPricingOffer(
         : null
 
     let promoChoice: { off: number; recurring: boolean; offer: AffiliateOffer } | null = null
-    if (promo && (promo.allPlans || promo.plans.includes(plan.label))) {
+    const promoCoversPlan = Boolean(
+        promo &&
+            (promo.allPlans ||
+                (plan.lookupKey && Array.isArray(promo.lookupKeys)
+                    ? promo.lookupKeys.includes(plan.lookupKey)
+                    : promo.plans.includes(plan.label)))
+    )
+    if (promo && promoCoversPlan) {
         if (!promo.minimum || listCents >= promo.minimum) {
             const promoBase = lineItems.reduce((sum, line) => {
                 const covered = promo.allPlans || !line.isTeamsSeat || promo.coversTeamsSeats === true

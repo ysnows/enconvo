@@ -580,3 +580,102 @@ test('Codex R3 #11: product-scoped Teams+seat coupons, exact line quantities, an
   assert.equal(formatFriendEventDelta({ reward_cents: -6000, reward_points: 0 }, true, 'en-US'), null)
   assert.equal(formatFriendEventDelta({ reward_cents: -6000, reward_points: 0 }, false, 'en-US'), '−$60')
 })
+
+test('Codex R4 #9: monthly-only Cloud coupon shows on monthly price (matching Checkout) and is absent on annual', async () => {
+  const lifetimePricing = await loadTs('../src/lib/lifetime-pricing.ts')
+  const stripePrices = await loadTs('../src/lib/stripe-prices.ts', { './lifetime-pricing': lifetimePricing })
+  const discount = await loadTs('../src/lib/affiliate-discount.ts', {
+    './lifetime-pricing': lifetimePricing,
+    './stripe-prices': stripePrices,
+  })
+  const offerLib = await loadTs('../src/lib/affiliate-offer.ts')
+  const cssProxy = new Proxy({}, { get: (_, prop) => String(prop) })
+  const pricingMod = await loadTs('../src/components/Pricing.tsx', {
+    '@/i18n/I18nText': { I18nText: () => null },
+    '@/i18n/I18nProvider': { useI18n: () => ({ t: s => s, locale: 'en' }) },
+    '@/i18n/locale': { countKey: () => 'other' },
+    '@/images/hero-aurora-bloom.webp': { src: '', width: 1, height: 1 },
+    '@/styles/Home.module.css': cssProxy,
+    '@/styles/PlanComparison.module.css': cssProxy,
+    '@/styles/PricingCards.module.css': cssProxy,
+    'next/link': () => null,
+    '@/components/AffiliateOffer': { AffiliateOffer: () => null, useAffiliateOffer: () => null },
+    '@/lib/affiliate-offer': offerLib,
+    '@/components/ByVisitorOs': { ByVisitorOs: () => null },
+    '@/components/PlatformIcons': { LinuxLogoIcon: () => null, WindowsLogoIcon: () => null },
+    '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
+    '@/lib/plan-checkout': { startCheckout: async () => false },
+    '@/lib/lifetime-pricing': lifetimePricing,
+    '@/lib/cloud-pricing-format': {
+      formatCompactPoints: () => '',
+      formatCompactPointsWithUnit: () => '',
+      formatExactPoints: () => '',
+      formatTierDiscount: () => '',
+      tightenCjkSpacing: s => s,
+    },
+  })
+
+  const now = Date.parse('2026-12-10T00:00:00Z')
+  const plusMonthlyPriceId = stripePrices.checkoutPriceId('monthly', now)
+  const plusYearlyPriceId = stripePrices.checkoutPriceId('yearly', now)
+  const monthlyOnlyStripe = {
+    promotionCodes: {
+      list: async ({ code }) => ({
+        data: [
+          {
+            id: `promo_${code}`,
+            code,
+            active: true,
+            customer: null,
+            expires_at: null,
+            max_redemptions: null,
+            times_redeemed: 0,
+            restrictions: { minimum_amount: null, minimum_amount_currency: null },
+            coupon: {
+              valid: true,
+              percent_off: 20,
+              amount_off: null,
+              currency: 'usd',
+              duration: 'once',
+              duration_in_months: null,
+              applies_to: { products: ['prod_plus_monthly_only'] },
+            },
+          },
+        ],
+      }),
+    },
+    prices: {
+      retrieve: async (pid) => ({
+        id: pid,
+        currency: 'usd',
+        unit_amount: pid === plusMonthlyPriceId ? 1000 : pid === plusYearlyPriceId ? 9600 : 5000,
+        product: pid === plusMonthlyPriceId ? 'prod_plus_monthly_only' : `prod_other_${pid}`,
+      }),
+    },
+  }
+  const monthlyOnlyOffer = await discount.affiliateOffer(monthlyOnlyStripe, 'PLUSM20', now)
+  assert.ok(monthlyOnlyOffer, 'monthly-only coupon must not disappear when annual uses a different product')
+  assert.deepEqual(monthlyOnlyOffer.plans, ['Plus'])
+  assert.deepEqual(monthlyOnlyOffer.lookupKeys, ['monthly'])
+
+  // Checkout vs display on Plus Monthly: BOTH discount 200 cents ($10 -> $8).
+  const checkoutMonthly = await discount.affiliateDiscountQuote(monthlyOnlyStripe, 'PLUSM20', [{ price: plusMonthlyPriceId, quantity: 1 }], now)
+  const cardMonthly = offerLib.resolvePlanPricingOffer(monthlyOnlyOffer, {
+    label: 'Plus', isCloud: true, lookupKey: 'monthly', lines: [{ unitCents: 1000, quantity: 1 }], salePercentOff: 0,
+  })
+  assert.equal(checkoutMonthly.off, 200)
+  assert.equal(cardMonthly.offCents, 200)
+  assert.equal(cardMonthly.finalCents, 800)
+  const compareMonthly = pricingMod.planPrice({ name: 'Plus', group: 'We bring the AI', best: '' }, false, now, monthlyOnlyOffer)
+  assert.deepEqual(compareMonthly, { price: '$8', was: '$10' })
+
+  // Checkout vs display on Plus Annual: BOTH omit the monthly-only coupon.
+  const checkoutYearly = await discount.affiliateDiscountQuote(monthlyOnlyStripe, 'PLUSM20', [{ price: plusYearlyPriceId, quantity: 1 }], now)
+  const cardYearly = offerLib.resolvePlanPricingOffer(monthlyOnlyOffer, {
+    label: 'Plus', isCloud: true, lookupKey: 'yearly', lines: [{ unitCents: 9600, quantity: 1 }], salePercentOff: 0,
+  })
+  assert.equal(checkoutYearly, null)
+  assert.equal(cardYearly, null)
+  const compareYearly = pricingMod.planPrice({ name: 'Plus', group: 'We bring the AI', best: '' }, true, now, monthlyOnlyOffer)
+  assert.deepEqual(compareYearly, { price: '$8' })
+})

@@ -83,6 +83,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   duration: 'once',
                   months: null,
                   plans: ['Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'],
+                  lookupKeys: ['standard', 'premium', 'teams', 'monthly', 'yearly', 'pro_monthly', 'pro_yearly', 'max_monthly', 'max_yearly'],
                   allPlans: true,
                   cloud: true,
                   minimum: null,

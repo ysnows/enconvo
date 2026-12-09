@@ -372,20 +372,23 @@ export async function affiliateOffer(stripe: PaymentClient, code: string, now = 
     if ((coupon.amount_off && coupon.currency !== 'usd') || (restrictions.minimum_amount && restrictions.minimum_amount_currency !== 'usd'))
         return null
     const covered = coupon.applies_to ? new Set(coupon.applies_to.products) : null
+    const allKeys = OFFER_PLANS.flatMap((plan) => plan.keys)
     let plans = OFFER_PLANS
+    let lookupKeys = allKeys
     let coversTeamsSeats = !covered
     if (covered) {
-        const [coverage, teamsSeatProduct] = await Promise.all([
+        const [perKey, teamsSeatProduct] = await Promise.all([
             Promise.all(
-                OFFER_PLANS.map(async (plan) =>
-                    (await Promise.all(plan.keys.map((key) => productOf(stripe, checkoutPriceId(key, now)!)))).every((product) =>
-                        covered.has(product)
-                    )
-                )
+                allKeys.map(async (key) => ({
+                    key,
+                    ok: covered.has(await productOf(stripe, checkoutPriceId(key, now)!)),
+                }))
             ),
             productOf(stripe, checkoutPriceId('teams_seat', now)!),
         ])
-        plans = OFFER_PLANS.filter((_, i) => coverage[i])
+        const coveredKeySet = new Set(perKey.filter((entry) => entry.ok).map((entry) => entry.key))
+        lookupKeys = allKeys.filter((key) => coveredKeySet.has(key))
+        plans = OFFER_PLANS.filter((plan) => plan.keys.some((key) => coveredKeySet.has(key)))
         coversTeamsSeats = covered.has(teamsSeatProduct)
     }
     if (!plans.length) return null
@@ -396,6 +399,7 @@ export async function affiliateOffer(stripe: PaymentClient, code: string, now = 
         duration: coupon.duration,
         months: coupon.duration_in_months ?? null,
         plans: plans.map((plan) => plan.label),
+        lookupKeys,
         allPlans: !covered,
         coversTeamsSeats,
         cloud: plans.some((plan) => plan.cloud),

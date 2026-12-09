@@ -742,6 +742,7 @@ export function planPrice(
     const quoted = resolvePlanPricingOffer(offer, {
       label: tier.name,
       isCloud: true,
+      lookupKey: isAnnual ? tier.annual.lookupKey : tier.monthly.lookupKey,
       lines: [{ unitCents: chargeCents, quantity: 1 }],
       salePercentOff,
     })
@@ -762,6 +763,7 @@ export function planPrice(
   const quoted = resolvePlanPricingOffer(offer, {
     label,
     isCloud: false,
+    lookupKey: label.toLowerCase(),
     lines: [{ unitCents: listCents, quantity: 1 }],
     salePercentOff,
   })
@@ -1681,6 +1683,7 @@ function LicenseCard({
   const planOffer = resolvePlanPricingOffer(offer, {
     label: tier,
     isCloud: false,
+    lookupKey,
     lines: planLines,
     salePercentOff: salePercentOff ?? 0,
   })
@@ -1877,6 +1880,7 @@ function CloudCard({
   const planOffer = resolvePlanPricingOffer(offer, {
     label: name,
     isCloud: true,
+    lookupKey,
     lines: [{ unitCents: listCents, quantity: 1 }],
     salePercentOff: sale?.percentOff ?? 0,
   })
