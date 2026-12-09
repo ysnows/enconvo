@@ -85,7 +85,7 @@ export default function UseCasesPage() {
         <meta
           name="description"
           content={t(
-            'Watch real video walkthroughs of Enconvo automating Mac apps, Excel spreadsheets, research, writing, voice dictation, and multi-step AI agent workflows.'
+            'Watch real video walkthroughs of Enconvo automating desktop apps, Excel spreadsheets, research, writing, voice dictation, and multi-step AI agent workflows.'
           )}
         />
         <script
