@@ -10,14 +10,14 @@ interface SocialPage {
 const brandImage = {
   image: '/og/enconvo-speak-select-ask-v3.jpg',
   imageAlt:
-    'Enconvo native AI assistant for Mac showing Dynamic Island, PopBar over selected text, and SmartBar.',
+    'Enconvo native desktop AI assistant showing Dynamic Island, PopBar over selected text, and SmartBar.',
 }
 
 // Public pages only. Private, payment, auth, API and placeholder routes must not
 // inherit a public marketing card. Images are static, versioned JPEGs.
 export const socialPages: Record<string, SocialPage> = {
   '/': {
-    title: 'Native AI Assistant & Agent for Mac | Enconvo',
+    title: 'Desktop AI Assistant & Agent (Mac, Windows, Linux) | Enconvo',
     description: SITE_DESCRIPTION,
     ...brandImage,
   },
@@ -30,7 +30,7 @@ export const socialPages: Record<string, SocialPage> = {
   '/use-cases': {
     title: 'AI Assistant Use Cases & Walkthroughs | Enconvo',
     description:
-      'Watch real video walkthroughs of Enconvo automating Mac apps, Excel spreadsheets, research, writing, voice dictation, and multi-step AI agent workflows.',
+      'Watch real video walkthroughs of Enconvo automating desktop apps, Excel spreadsheets, research, writing, voice dictation, and multi-step AI agent workflows.',
     image: '/og/enconvo-use-cases-v2.jpg',
     imageAlt:
       'Enconvo video walkthroughs showing an AI agent working across a spreadsheet, website, and automated workflow.',

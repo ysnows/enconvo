@@ -194,7 +194,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
     ? `${percent}% Off Lifetime Licenses (KenMoo) | Enconvo`
     : 'Lifetime Licenses (Pay Once) | Enconvo'
   const description = discounted
-    ? `KenMoo offer: ${percent}% off Enconvo Mac lifetime licenses (${offerPrices[0]}, ${offerPrices[1]}, and ${offerPrices[2]}). One-time payment for Mac and desktop with a 30-day money-back guarantee.`
+    ? `KenMoo offer: ${percent}% off Enconvo lifetime licenses (${offerPrices[0]}, ${offerPrices[1]}, and ${offerPrices[2]}). One-time payment for Mac, Windows, and Linux with a 30-day money-back guarantee.`
     : `Buy a one-time Enconvo lifetime license for Mac, Windows, and Linux at ${usd(
         plans[0].originalCents
       )}, ${usd(plans[1].originalCents)}, and ${usd(
@@ -328,18 +328,20 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
         <meta property="og:url" content={pageUrl} />
         <meta
           property="og:image"
-          content="https://www.enconvo.com/og/enconvo-speak-select-ask-v2.jpg"
+          content="https://www.enconvo.com/og/enconvo-speak-select-ask-v3.jpg"
         />
         <meta
           property="og:image:alt"
-          content={t('Enconvo native AI assistant and agent for Mac')}
+          content={t(
+            'Enconvo native AI assistant and agent for Mac, Windows, and Linux'
+          )}
         />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={t(title)} />
         <meta name="twitter:description" content={t(description)} />
         <meta
           name="twitter:image"
-          content="https://www.enconvo.com/og/enconvo-speak-select-ask-v2.jpg"
+          content="https://www.enconvo.com/og/enconvo-speak-select-ask-v3.jpg"
         />
       </Head>
 

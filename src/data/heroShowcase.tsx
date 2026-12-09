@@ -40,7 +40,7 @@ export const heroTabs: HeroTab[] = [
         id: 'launch-film',
         benefitLabel: 'A day with Enconvo',
         productName: 'Enconvo',
-        tagline: 'An AI assistant and agent that works across your Mac apps, plugins, and browser.',
+        tagline: 'An AI assistant and agent that works across your desktop apps, plugins, and browser.',
         subScenes: [
             {
                 id: 'launch-film',
