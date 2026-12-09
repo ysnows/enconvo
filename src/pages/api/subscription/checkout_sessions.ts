@@ -179,9 +179,7 @@ async function handler(req, res) {
     // single discount wins; everyone else sees the promotion code box.
     const discountInfo = ownCode
       ? null
-      : await affiliateCheckoutDiscount(req.accessToken, journey, lookupKey, 4000, {
-          reserveFriendDiscount: true,
-        })
+      : await affiliateCheckoutDiscount(req.accessToken, journey, lookupKey, 4000)
     const [promoQuote, friendQuote] = ownCode || !discountInfo
       ? [null, null]
       : await Promise.all([
@@ -203,16 +201,7 @@ async function handler(req, res) {
       ? null
       : resolveCheckoutDiscount(lookupKey, line_items, affiliate, now)
     const discounts = resolved?.discounts ?? null
-    const friendHoldToken = discountInfo?.friend_hold_token ?? null
-    const friendHoldExpiresAt = discountInfo?.friend_hold_expires_at ?? null
     const appliedFriend = resolved?.source === 'friend' && Boolean(resolved.friendPercent)
-    if (friendHoldToken && !appliedFriend) {
-      // A running sale or promo beat the Friend discount: release the reservation immediately.
-      await reportAffiliateCheckout(req.accessToken, null, undefined, lookupKey, 2500, {
-        friendHoldToken,
-        releaseFriendHold: true,
-      })
-    }
     if (appliedFriend && resolved?.friendPercent) {
       session_data.metadata = {
         ...session_data.metadata,
@@ -224,25 +213,13 @@ async function handler(req, res) {
       }
     }
     let session: Stripe.Checkout.Session
-    let boundFriendHold = false
     try {
       session = await stripe.checkout.sessions.create(
         discounts
-          ? {
-              ...session_data,
-              ...(appliedFriend && friendHoldExpiresAt ? { expires_at: friendHoldExpiresAt } : {}),
-              discounts,
-            }
+          ? { ...session_data, discounts }
           : { ...session_data, allow_promotion_codes: true }
       )
-      boundFriendHold = appliedFriend && Boolean(friendHoldToken)
     } catch (err) {
-      if (appliedFriend && friendHoldToken) {
-        await reportAffiliateCheckout(req.accessToken, null, undefined, lookupKey, 2500, {
-          friendHoldToken,
-          releaseFriendHold: true,
-        })
-      }
       if (!discounts || !isInvalidRequest(err)) throw err
       console.warn('Checkout discount refused:', err.message)
       if (resolved?.source === 'friend' && resolved.friendPercent) {
@@ -258,21 +235,9 @@ async function handler(req, res) {
         allow_promotion_codes: true,
       })
     }
-    // Both journeys record the Checkout step side by side, and bind any reserved Friend hold synchronously.
+    // Both journeys record the Checkout step side by side.
     await Promise.all([
-      reportAffiliateCheckout(
-        req.accessToken,
-        journey,
-        session.id,
-        lookupKey,
-        1500,
-        boundFriendHold
-          ? {
-              friendHoldToken,
-              expiresAt: session.expires_at ?? friendHoldExpiresAt,
-            }
-          : undefined
-      ),
+      reportAffiliateCheckout(req.accessToken, journey, session.id, lookupKey),
       reportCampaignCheckout(
         req.accessToken,
         campaignVisitor,

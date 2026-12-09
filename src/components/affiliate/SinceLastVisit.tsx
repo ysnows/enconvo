@@ -67,8 +67,8 @@ export function visitNews(
   const entries = (data.commissions ?? []).filter((entry) =>
     after(entry.earned_at)
   )
-  const payouts = sentPayouts(data.payouts).filter((payout) =>
-    after(payout.paid_at)
+  const payouts = sentPayouts(data.payouts).filter(
+    (payout) => Boolean(payout.paid_at) && after(payout.paid_at as string)
   )
   const earned = entries.filter((entry) => entry.amount > 0)
   const news: VisitNews = {

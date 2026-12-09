@@ -132,9 +132,13 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
       }
     }
 
+    const renderedAt = Date.now()
     // Keep a well-formed code even when the lookup failed: Redemption checks it again.
     if (status !== 'invalid')
-      res.setHeader('Set-Cookie', inviteCookieHeader(code))
+      res.setHeader(
+        'Set-Cookie',
+        inviteCookieHeader(code, process.env.NODE_ENV === 'production', renderedAt)
+      )
     res.setHeader('Cache-Control', 'private, no-store')
 
     return {
@@ -148,7 +152,7 @@ export const getServerSideProps: GetServerSideProps<InvitePageProps> =
         isOwn,
         alreadyPaid,
         canUpgrade,
-        renderedAt: Date.now(),
+        renderedAt,
       },
     }
   }, '/i/[code]')

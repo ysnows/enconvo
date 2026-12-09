@@ -5,6 +5,7 @@
 // once a session exists. Dollar amounts always come from the Worker's `*_usd`
 // fields; this file never converts points itself.
 
+import { readAffiliateJourney } from '@/lib/affiliate-journey'
 import { workerPost, workerRequest, type WorkerResult } from '@/lib/worker-api'
 
 export const INVITE_COOKIE = 'enconvo_invite'
@@ -185,6 +186,7 @@ export interface InviteSummary {
         released_cents: number
         released_points: number
         payable_cents: number
+        reserved_cents?: number
         in_review_cents: number
         in_review_count: number
         this_month_cents: number
@@ -492,21 +494,41 @@ export function describeRedeemOutcome(result: RedeemResult, _locale = 'en-US'): 
     }
 }
 
-/** The Set-Cookie value the landing page sends for a valid code. */
-export function inviteCookieHeader(code: string, secure = process.env.NODE_ENV === 'production'): string {
-    return `${INVITE_COOKIE}=${code}; Path=/; Max-Age=${INVITE_COOKIE_MAX_AGE}; SameSite=Lax${secure ? '; Secure' : ''}`
+/** The Set-Cookie value the landing page sends for a valid code, carrying its original visit timestamp (Codex R2 #13). */
+export function inviteCookieHeader(
+    code: string,
+    secure = process.env.NODE_ENV === 'production',
+    visitedAtMs = Date.now()
+): string {
+    const value = Number.isFinite(visitedAtMs) && visitedAtMs > 0 ? `${code}|${Math.floor(visitedAtMs)}` : code
+    return `${INVITE_COOKIE}=${value}; Path=/; Max-Age=${INVITE_COOKIE_MAX_AGE}; SameSite=Lax${secure ? '; Secure' : ''}`
+}
+
+/** Parse `<code|visitedAtMs>` (or legacy plain `<code>`) from the `enconvo_invite` cookie. */
+export function parseInviteCookieValue(raw: string): { code: string; visitedAt: number | null } {
+    if (!raw) return { code: '', visitedAt: null }
+    const sep = raw.indexOf('|')
+    if (sep === -1) return { code: normalizeInviteCode(raw), visitedAt: null }
+    const code = normalizeInviteCode(raw.slice(0, sep))
+    const ts = Number(raw.slice(sep + 1))
+    const visitedAt = Number.isFinite(ts) && ts > 0 ? ts : null
+    return { code, visitedAt }
+}
+
+export function readInviteCookieInfo(): { code: string; visitedAt: number | null } {
+    if (typeof document === 'undefined') return { code: '', visitedAt: null }
+    const prefix = `${INVITE_COOKIE}=`
+    const entry = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))
+    if (!entry) return { code: '', visitedAt: null }
+    try {
+        return parseInviteCookieValue(decodeURIComponent(entry.slice(prefix.length)))
+    } catch {
+        return { code: '', visitedAt: null }
+    }
 }
 
 export function readInviteCookie(): string {
-    if (typeof document === 'undefined') return ''
-    const prefix = `${INVITE_COOKIE}=`
-    const entry = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))
-    if (!entry) return ''
-    try {
-        return normalizeInviteCode(decodeURIComponent(entry.slice(prefix.length)))
-    } catch {
-        return ''
-    }
+    return readInviteCookieInfo().code
 }
 
 export function clearInviteCookie() {
@@ -523,8 +545,20 @@ export function fetchInviteCode(code: string, signal?: AbortSignal, accessToken?
     })
 }
 
-export function redeemInvite(accessToken: string, code: string, source: InviteSource) {
-    return workerPost<InviteRedemption>('/api/invite/redeem', accessToken, { code, source })
+export function redeemInvite(
+    accessToken: string,
+    code: string,
+    source: InviteSource,
+    options?: { visitor?: string | null; visitedAt?: number | null }
+) {
+    return workerPost<InviteRedemption>('/api/invite/redeem', accessToken, {
+        code,
+        source,
+        ...(options?.visitor ? { visitor: options.visitor } : {}),
+        ...(typeof options?.visitedAt === 'number' && Number.isFinite(options.visitedAt)
+            ? { visited_at: options.visitedAt }
+            : {}),
+    })
 }
 
 export function getInviteSummary(accessToken: string) {
@@ -536,7 +570,7 @@ export function updateReferralPayoutMethod(
     payload: {
         payout_method: ReferralPayoutMethod
         payout_account?: string
-        billing_details?: string
+        billing_details?: string | null
         accept_terms?: boolean
         terms_version?: string
     }
@@ -583,10 +617,11 @@ export function getLastRedeemOutcome(): RedeemResult | null {
 export function redeemPendingInvite(accessToken: string | null | undefined): Promise<RedeemResult | null> {
     if (typeof window === 'undefined' || !accessToken) return Promise.resolve(null)
     if (pendingRedeem) return pendingRedeem
-    const code = readInviteCookie()
+    const { code, visitedAt } = readInviteCookieInfo()
     if (!code) return Promise.resolve(null)
+    const visitor = readAffiliateJourney()?.visitor ?? null
 
-    pendingRedeem = redeemInvite(accessToken, code, 'link')
+    pendingRedeem = redeemInvite(accessToken, code, 'link', { visitor, visitedAt })
         .then((result) => {
             if (result.ok || result.terminal) clearInviteCookie()
             const outcome: RedeemResult = { ...result, code }

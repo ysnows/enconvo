@@ -576,7 +576,11 @@ function OwnedRedeemView({
                 role="status"
                 className="w-full rounded-[14px] border border-[#E2DED5] px-4 py-3.5 text-start text-[15px] leading-6 text-[#3D3A35]"
               >
-                {owned.currentPlan
+                {isCloud && owned.hasPaidCloud
+                  ? t(
+                      'Your account has an active paid Cloud subscription, so a free Cloud month cannot be applied — no use was spent. Share the link with a friend who is new to Enconvo.'
+                    )
+                  : owned.currentPlan
                   ? t(
                       'Your account already has {p0}, so this {p1} code cannot be applied — no use was spent. Share the link with a friend who is new to Enconvo.',
                       {
@@ -987,7 +991,16 @@ export default function RedeemCodePage(props: RedeemPageProps) {
       if (nextViewer) {
         setInfo((current) =>
           current.owned
-            ? { ...current, owned: { ...current.owned, viewerState: nextViewer } }
+            ? {
+                ...current,
+                owned: {
+                  ...current.owned,
+                  viewerState: nextViewer,
+                  hasPaidCloud:
+                    current.owned.hasPaidCloud ||
+                    result.reason === 'already_subscribed',
+                },
+              }
             : current
         )
         return

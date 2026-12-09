@@ -89,27 +89,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               }
             : null
 
+        const promoTagged: AffiliateOffer | null = promoOffer ? { ...promoOffer, kind: 'promo' } : null
         let offer: AffiliateOffer | null = null
-        if (promoOffer && friendOffer) {
-            // Codex #24: do not blindly prefer a fixed-amount promo or smaller recurring promo
-            // across all plans when the Friend first-purchase discount saves more on Lifetime plans.
-            const promoRecurring = promoOffer.duration === 'forever' || promoOffer.duration === 'repeating'
+        if (promoTagged && friendOffer) {
+            // Codex R2 #17: keep BOTH candidates so every plan card (Standard, Premium, Teams,
+            // Plus, Pro, Max) computes its own best offer using the exact same rules as Checkout.
+            const promoRecurring = promoTagged.duration === 'forever' || promoTagged.duration === 'repeating'
             const coversLifetime =
-                promoOffer.allPlans ||
-                promoOffer.plans.some((p) => p === 'Standard' || p === 'Premium' || p === 'Teams')
+                promoTagged.allPlans ||
+                promoTagged.plans.some((p) => p === 'Standard' || p === 'Premium' || p === 'Teams')
             const ltStandardCents = lifetimePrices().standard.cents
             const friendStandardOff = Math.round((ltStandardCents * friendPercent) / 100)
-            const promoBeatsFriend =
-                promoOffer.percentOff !== null
-                    ? promoOffer.percentOff >= friendPercent || (promoRecurring && promoOffer.cloud && !coversLifetime)
-                    : promoOffer.amountOff !== null
-                    ? promoOffer.amountOff >= friendStandardOff
+            const promoPrimary =
+                promoTagged.percentOff !== null
+                    ? promoTagged.percentOff >= friendPercent || (promoRecurring && promoTagged.cloud && !coversLifetime)
+                    : promoTagged.amountOff !== null
+                    ? promoTagged.amountOff >= friendStandardOff
                     : false
-            offer = promoBeatsFriend ? { ...promoOffer, kind: 'promo' } : friendOffer
-        } else if (promoOffer) {
-            offer = { ...promoOffer, kind: 'promo' }
+            const primary = promoPrimary ? promoTagged : friendOffer
+            offer = {
+                ...primary,
+                candidates: { promo: promoTagged, friend: friendOffer },
+            }
+        } else if (promoTagged) {
+            offer = { ...promoTagged, candidates: { promo: promoTagged, friend: null } }
         } else if (friendOffer) {
-            offer = friendOffer
+            offer = { ...friendOffer, candidates: { promo: null, friend: friendOffer } }
         }
 
         if (personalized) {

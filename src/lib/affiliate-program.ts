@@ -23,7 +23,7 @@ export type CommissionKind =
   | 'reinstatement'
   | 'voided'
   | 'adjustment'
-export type CommissionStatus = 'pending' | 'payable' | 'paid' | 'reversed'
+export type CommissionStatus = 'pending' | 'payable' | 'processing' | 'paid' | 'reversed'
 
 export interface ProgramTerms {
   commission_rate: number
@@ -101,6 +101,7 @@ export interface AffiliateBalances {
   earned: number
   reversed: number
   paid: number
+  reserved?: number
   currency: string
 }
 
@@ -173,7 +174,9 @@ export interface AffiliatePayout {
   currency: string
   method: PayoutMethod
   reference: string | null
-  paid_at: string
+  status?: 'paid' | 'processing'
+  paid_at: string | null
+  reserved_at?: string | null
   /** Set when Enconvo cancelled the payout because the money never arrived; its entries went back to the balance. */
   cancelled_at?: string | null
   /** Why, in Enconvo's words. */
@@ -665,11 +668,16 @@ export function recentPayoutAccountChange(
     : null
 }
 
-/** The payouts that went out, newest first: a cancelled payout never arrived and pays nothing. */
+/** The payouts that went out, newest first: a cancelled or processing payout never arrived yet. */
 export function sentPayouts(
   payouts: AffiliatePayout[] | undefined
 ): AffiliatePayout[] {
-  return (payouts ?? []).filter((payout) => !payout.cancelled_at)
+  return (payouts ?? []).filter(
+    (payout) =>
+      !payout.cancelled_at &&
+      payout.status !== 'processing' &&
+      Boolean(payout.paid_at)
+  )
 }
 
 /** How long the dashboard points out a cancelled payout. */

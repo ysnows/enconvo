@@ -498,6 +498,16 @@ export default function InviteFriends({
                   <div className="mt-1 text-lg font-semibold tabular-nums">
                     {formatCents(releasedCents, locale)}
                   </div>
+                  {(summary.rewards?.reserved_cents ?? 0) > 0 && (
+                    <div className="text-xs text-blue-300/80 tabular-nums">
+                      {t('{p0} processing', {
+                        p0: formatCents(
+                          summary.rewards?.reserved_cents ?? 0,
+                          locale
+                        ),
+                      })}
+                    </div>
+                  )}
                   {isPoints && releasedPoints > 0 && (
                     <div className="text-xs text-gray-500 tabular-nums">
                       {t('{p0} pts', {
@@ -1028,7 +1038,7 @@ function PayoutMethodDialog({
       ...(needsCashDetails
         ? {
             payout_account: account.trim(),
-            ...(billingDetails ? { billing_details: billingDetails } : {}),
+            billing_details: billingDetails || null,
           }
         : {}),
       ...(needsTerms

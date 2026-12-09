@@ -29,7 +29,8 @@ const workerApi = { workerPost: async () => ({ ok: false }), workerRequest: asyn
 
 async function inviteLib() {
   const codes = await loadTs('../src/lib/codes.ts')
-  return loadTs('../src/lib/invite.ts', { '@/lib/codes': codes, '@/lib/worker-api': workerApi })
+  const journey = await loadTs('../src/lib/affiliate-journey.ts', { './worker-api': workerApi })
+  return loadTs('../src/lib/invite.ts', { '@/lib/codes': codes, '@/lib/worker-api': workerApi, '@/lib/affiliate-journey': journey })
 }
 
 test('an Invite link takes Invite codes as before and any Affiliate code the Worker resolves', async () => {
@@ -101,7 +102,7 @@ test("an Affiliate's link greets with the 10% friend discount and starts their A
   assert.equal(props.affiliateVia, 'ken_moo')
   assert.equal(props.friendDiscountPercent, 10)
   assert.equal(props.referrerName, 'Minh')
-  assert.match(headers['Set-Cookie'], /^enconvo_invite=Ken_Moo;/)
+  assert.match(headers['Set-Cookie'], /^enconvo_invite=Ken_Moo\|\d+;/)
   const html = renderToStaticMarkup(React.createElement(module.default, props))
   assert.match(html, /Minh invited you to Enconvo — get 10% off your first purchase/)
   assert.match(html, /Your friend prices/)
@@ -133,7 +134,8 @@ test('two codes that differ only by a dash stay apart, and a click is sent as ty
   assert.notEqual(invite.normalizeInviteCode('ken-moo'), invite.normalizeInviteCode('kenmoo'))
   const workerApiModule = await loadTs('../src/lib/worker-api.ts')
   const codes = await loadTs('../src/lib/codes.ts')
-  const live = await loadTs('../src/lib/invite.ts', { '@/lib/codes': codes, '@/lib/worker-api': workerApiModule })
+  const journey = await loadTs('../src/lib/affiliate-journey.ts', { './worker-api': workerApiModule })
+  const live = await loadTs('../src/lib/invite.ts', { '@/lib/codes': codes, '@/lib/worker-api': workerApiModule, '@/lib/affiliate-journey': journey })
   const realFetch = globalThis.fetch
   const calls = []
   globalThis.fetch = async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify({ code: 200, data: { recorded: true } })) }
@@ -333,10 +335,13 @@ test('M4 + M9: website affiliate-discount refuses unrestricted coupon creation a
 })
 
 test('Codex #19 + #26: /i/[code] does not promise 10% off against old Worker f2647a4 and cookie lasts 90 days', async () => {
-  const inviteLib = await loadTs('../src/lib/invite.ts', { '@/lib/worker-api': {} })
+  const journey = await loadTs('../src/lib/affiliate-journey.ts', { './worker-api': workerApi })
+  const inviteLib = await loadTs('../src/lib/invite.ts', { '@/lib/worker-api': {}, '@/lib/affiliate-journey': journey })
   // Codex #26: 90-day attribution cookie lifetime.
   assert.equal(inviteLib.INVITE_COOKIE_MAX_AGE, 90 * 24 * 60 * 60)
-  assert.match(inviteLib.inviteCookieHeader('AB2CDE3F', true), /Max-Age=7776000/)
+  assert.match(inviteLib.inviteCookieHeader('AB2CDE3F', true, 1700000000000), /enconvo_invite=AB2CDE3F\|1700000000000;.*Max-Age=7776000/)
+  assert.deepEqual(inviteLib.parseInviteCookieValue('AB2CDE3F|1700000000000'), { code: 'AB2CDE3F', visitedAt: 1700000000000 })
+  assert.deepEqual(inviteLib.parseInviteCookieValue('AB2CDE3F'), { code: 'AB2CDE3F', visitedAt: null })
 
   // Codex #19: old Worker `f2647a4` omits `friend_discount_percent` -> must NOT promise 10% off.
   const oldWorkerResult = { ok: true, data: { redeemed: true, qualified: false, reward_points: 0, reward_usd: 0, inviter: 'a***@x.com' } }
@@ -351,4 +356,57 @@ test('Codex #19 + #26: /i/[code] does not promise 10% off against old Worker f26
   const html = renderToStaticMarkup(React.createElement(module.default, props))
   assert.doesNotMatch(html, /Your friend prices/)
   assert.doesNotMatch(html, /10% off your first/)
+})
+
+test('Codex R2 #17: per-plan pricing picks the exact winning offer per tier, matching Checkout', async () => {
+  const { resolvePlanPricingOffer } = await loadTs('../src/lib/affiliate-offer.ts')
+  const friend10 = {
+    code: '', kind: 'friend', percentOff: 10, amountOff: null, duration: 'once', months: null,
+    plans: ['Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'], allPlans: true, cloud: true, minimum: null,
+  }
+
+  // 1. Fixed $10 promo vs 10% Friend: promo wins on Standard ($69 -> $10 > $6.90), Friend wins on Premium ($149 -> $14.90 > $10) and Teams base ($179 -> $17.90 > $10)!
+  const fixed10 = {
+    code: 'TENOFF', kind: 'promo', percentOff: null, amountOff: 1000, duration: 'once', months: null,
+    plans: ['Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'], allPlans: true, cloud: true, minimum: null,
+  }
+  const combinedFixed = { ...fixed10, candidates: { promo: fixed10, friend: friend10 } }
+  assert.deepEqual(
+    resolvePlanPricingOffer(combinedFixed, { label: 'Standard', isCloud: false, listCents: 6900, eligibleBaseCents: 6900, salePercentOff: 0 }),
+    { source: 'promo', offCents: 1000, finalCents: 5900, percentOff: null, amountOff: 1000, code: 'TENOFF', recurring: false }
+  )
+  assert.deepEqual(
+    resolvePlanPricingOffer(combinedFixed, { label: 'Premium', isCloud: false, listCents: 14900, eligibleBaseCents: 14900, salePercentOff: 0 }),
+    { source: 'friend', offCents: 1490, finalCents: 13410, percentOff: 10, amountOff: null, code: null, recurring: false }
+  )
+  // Teams with 2 extra seats ($179 base + $60 seats = $239 list): Friend applies ONLY to $179 base ($17.90 off -> $221.10)!
+  assert.deepEqual(
+    resolvePlanPricingOffer(combinedFixed, { label: 'Teams', isCloud: false, listCents: 23900, eligibleBaseCents: 17900, salePercentOff: 0 }),
+    { source: 'friend', offCents: 1790, finalCents: 22110, percentOff: 10, amountOff: null, code: null, recurring: false }
+  )
+
+  // 2. Cloud-only recurring 5% promo vs 10% Friend: recurring promo wins on Cloud, Friend wins on Lifetime!
+  const cloudRecurring5 = {
+    code: 'CLOUD5', kind: 'promo', percentOff: 5, amountOff: null, duration: 'forever', months: null,
+    plans: ['Plus', 'Pro', 'Max'], allPlans: false, cloud: true, minimum: null,
+  }
+  const combinedCloud = { ...cloudRecurring5, candidates: { promo: cloudRecurring5, friend: friend10 } }
+  assert.deepEqual(
+    resolvePlanPricingOffer(combinedCloud, { label: 'Pro', isCloud: true, listCents: 5000, eligibleBaseCents: 5000, salePercentOff: 0 }),
+    { source: 'promo', offCents: 250, finalCents: 4750, percentOff: 5, amountOff: null, code: 'CLOUD5', recurring: true }
+  )
+  assert.deepEqual(
+    resolvePlanPricingOffer(combinedCloud, { label: 'Standard', isCloud: false, listCents: 6900, eligibleBaseCents: 6900, salePercentOff: 0 }),
+    { source: 'friend', offCents: 690, finalCents: 6210, percentOff: 10, amountOff: null, code: null, recurring: false }
+  )
+
+  // 3. Running 5% sale vs 10% Friend: larger Friend discount beats sale; 20% sale beats 10% Friend!
+  assert.equal(
+    resolvePlanPricingOffer(friend10, { label: 'Standard', isCloud: false, listCents: 6900, eligibleBaseCents: 6900, salePercentOff: 5 })?.source,
+    'friend'
+  )
+  assert.equal(
+    resolvePlanPricingOffer(friend10, { label: 'Standard', isCloud: false, listCents: 6900, eligibleBaseCents: 6900, salePercentOff: 20 })?.source,
+    'sale'
+  )
 })

@@ -87,6 +87,8 @@ function commissionStatus(
       }
     case 'payable':
       return { label: 'Payable', tone: 'green' }
+    case 'processing':
+      return { label: 'Processing', tone: 'blue' }
     case 'paid':
       return { label: 'Paid', tone: 'blue' }
     default:
@@ -1128,57 +1130,83 @@ export function AffiliateTables({
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
-                {payouts.map((row) => (
-                  <tr key={row.id}>
-                    <td className={td}>
-                      {formatDay(row.paid_at, locale)}
-                      {row.cancelled_at && (
-                        <span className="mt-1 block whitespace-normal">
-                          <Pill tone="yellow">
-                            {t('Cancelled ')}
-                            {formatDay(row.cancelled_at, locale)}
-                          </Pill>
-                        </span>
-                      )}
-                    </td>
-                    <td
-                      className={`${td} ${num} font-medium ${
-                        row.cancelled_at ? 'text-content-muted' : 'text-content'
-                      }`}
-                    >
-                      {row.cancelled_at ? (
-                        <s>
-                          <span className="sr-only">{t('Cancelled, ')}</span>
-                          {formatCents(row.amount, { ...{}, locale })}
-                        </s>
-                      ) : (
-                        formatCents(row.amount, { ...{}, locale })
-                      )}
-                    </td>
-                    <td className={td}>
-                      {PAYOUT_METHOD_LABEL[row.method] ?? row.method}
-                      {row.cancel_reason && (
-                        <span className="mt-1 block min-w-[200px] max-w-[260px] whitespace-normal text-xs leading-5 text-content-muted">
-                          {row.cancel_reason}
-                        </span>
-                      )}
-                    </td>
-                    <td className={`${td} font-mono`}>
-                      {row.reference || '—'}
-                    </td>
-                    <td className={`${td} text-right`}>
-                      <Link
-                        href={`/affiliate/payouts/${encodeURIComponent(
-                          row.id
-                        )}`}
-                        className="inline-flex items-center gap-1 font-medium text-signal-blue hover:underline"
+                {payouts.map((row) => {
+                  const isProcessing =
+                    row.status === 'processing' || !row.paid_at
+                  return (
+                    <tr key={row.id}>
+                      <td className={td}>
+                        {isProcessing ? (
+                          <div>
+                            <Pill tone="blue">{t('Processing')}</Pill>
+                            {row.reserved_at && (
+                              <span className="mt-1 block text-xs text-content-muted">
+                                {formatDay(row.reserved_at, locale)}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            {formatDay(row.paid_at, locale)}
+                            {row.cancelled_at && (
+                              <span className="mt-1 block whitespace-normal">
+                                <Pill tone="yellow">
+                                  {t('Cancelled ')}
+                                  {formatDay(row.cancelled_at, locale)}
+                                </Pill>
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </td>
+                      <td
+                        className={`${td} ${num} font-medium ${
+                          row.cancelled_at
+                            ? 'text-content-muted'
+                            : 'text-content'
+                        }`}
                       >
-                        {t('Statement')}
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                        {row.cancelled_at ? (
+                          <s>
+                            <span className="sr-only">{t('Cancelled, ')}</span>
+                            {formatCents(row.amount, { ...{}, locale })}
+                          </s>
+                        ) : (
+                          formatCents(row.amount, { ...{}, locale })
+                        )}
+                      </td>
+                      <td className={td}>
+                        {PAYOUT_METHOD_LABEL[row.method] ?? row.method}
+                        {row.cancel_reason && (
+                          <span className="mt-1 block min-w-[200px] max-w-[260px] whitespace-normal text-xs leading-5 text-content-muted">
+                            {row.cancel_reason}
+                          </span>
+                        )}
+                      </td>
+                      <td className={`${td} font-mono`}>
+                        {row.reference || '—'}
+                      </td>
+                      <td className={`${td} text-right`}>
+                        {isProcessing ? (
+                          <span className="text-xs text-content-ash">—</span>
+                        ) : (
+                          <Link
+                            href={`/affiliate/payouts/${encodeURIComponent(
+                              row.id
+                            )}`}
+                            className="inline-flex items-center gap-1 font-medium text-signal-blue hover:underline"
+                          >
+                            {t('Statement')}
+                            <ChevronRight
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           ))}

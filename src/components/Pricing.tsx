@@ -9,6 +9,10 @@ import clsx from 'clsx'
 import Link from 'next/link'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { AffiliateOffer, useAffiliateOffer } from '@/components/AffiliateOffer'
+import {
+  resolvePlanPricingOffer,
+  type AffiliateOffer as AffiliateOfferData,
+} from '@/lib/affiliate-offer'
 import { ByVisitorOs } from '@/components/ByVisitorOs'
 import { LinuxLogoIcon, WindowsLogoIcon } from '@/components/PlatformIcons'
 import { SaleCountdown, saleLastDay } from '@/components/Sale'
@@ -1625,13 +1629,15 @@ function LicenseCard({
   onTier,
   now,
   saleBadge,
-  friendPercent = 0,
+  salePercentOff = 0,
+  offer,
 }: {
   tier: LicenseTier
   onTier: (tier: LicenseTier) => void
   now: number
   saleBadge?: string
-  friendPercent?: number
+  salePercentOff?: number
+  offer: AffiliateOfferData | null
 }) {
   const { t, locale } = useI18n()
   const [seats, setSeats] = useState(TEAMS_MIN_SEATS)
@@ -1644,17 +1650,31 @@ function LicenseCard({
     : tier === 'Premium'
     ? prices.premium.cents
     : prices.standard.cents
-  const payCents =
-    friendPercent > 0
-      ? isTeams
-        ? Math.round((prices.teams.cents * (100 - friendPercent)) / 100) +
-          Math.max(0, seats - TEAMS_MIN_SEATS) * prices.teams_seat.cents
-        : Math.round((listCents * (100 - friendPercent)) / 100)
-      : saleCents(listCents, now)
+  // Codex R2 #17: compute THIS license tier's own winning offer (sale vs promo vs Friend)
+  // using the exact same eligible base (Teams base only for Friend) as Checkout.
+  const planOffer = resolvePlanPricingOffer(offer, {
+    label: tier,
+    isCloud: false,
+    listCents,
+    eligibleBaseCents: isTeams ? prices.teams.cents : listCents,
+    salePercentOff: salePercentOff ?? 0,
+  })
+  const payCents = planOffer ? planOffer.finalCents : saleCents(listCents, now)
   const price = usd(payCents)
-  const onSale = Boolean(saleBadge)
+  const activeBadge = planOffer
+    ? planOffer.source === 'sale'
+      ? saleBadge
+      : planOffer.source === 'friend' && planOffer.percentOff
+      ? t('Friend discount −{p0}%', { p0: planOffer.percentOff })
+      : planOffer.code
+      ? planOffer.percentOff
+        ? `${planOffer.code} −${planOffer.percentOff}%`
+        : `${planOffer.code} −${usd(planOffer.amountOff ?? 0)}`
+      : saleBadge
+    : undefined
+  const onSale = Boolean(activeBadge)
   // A struck price shares the line with the figure, so a long one steps down rather than wraps.
-  const amountSize = !saleBadge
+  const amountSize = !activeBadge
     ? undefined
     : price.length >= 8
     ? cards.amountXs
@@ -1671,7 +1691,7 @@ function LicenseCard({
       <CardKind />
       <div className={cards.title}>
         <h3>{t('Lifetime License')}</h3>
-        {saleBadge && <span className={cards.badge}>{saleBadge}</span>}
+        {activeBadge && <span className={cards.badge}>{activeBadge}</span>}
       </div>
       <p className={cards.tagline}>{t('One-time license to unlock every desktop feature.')}</p>
       <div className={cards.segSlot}>
@@ -1683,7 +1703,7 @@ function LicenseCard({
         />
       </div>
       <div className={cards.price} aria-live="polite" aria-atomic="true">
-        {saleBadge && (
+        {activeBadge && (
           <s className={cards.was}>
             <span className="sr-only">{t('Original price ')}</span>
             {usd(listCents)}
@@ -1812,11 +1832,13 @@ function CloudCard({
   billing,
   onBilling,
   sale,
+  offer,
 }: {
   billing: 'monthly' | 'annual'
   onBilling: (billing: 'monthly' | 'annual') => void
   /** A running sale takes `percentOff` off the first payment (the first month or year) only. */
   sale?: { badge: string; percentOff: number }
+  offer: AffiliateOfferData | null
 }) {
   const { t, locale } = useI18n()
   const [name, setName] = useState<CloudTierName>('Plus')
@@ -1825,9 +1847,28 @@ function CloudCard({
   const lookupKey = isAnnual ? tier.annual.lookupKey : tier.monthly.lookupKey
   const [checkoutFailed, setCheckoutFailed] = useCheckoutFailed(lookupKey)
   const listPrice = isAnnual ? tier.annual.price : tier.monthly.price
-  const firstCents = sale
-    ? Math.round((dollarCents(listPrice) * (100 - sale.percentOff)) / 100)
-    : 0
+  const listCents = dollarCents(listPrice)
+  // Codex R2 #17: pick THIS Cloud tier's own winning offer identically to Checkout.
+  const planOffer = resolvePlanPricingOffer(offer, {
+    label: name,
+    isCloud: true,
+    listCents,
+    eligibleBaseCents: listCents,
+    salePercentOff: sale?.percentOff ?? 0,
+  })
+  const activeBadge = planOffer
+    ? planOffer.source === 'sale'
+      ? sale?.badge
+      : planOffer.source === 'friend' && planOffer.percentOff
+      ? t('Friend discount −{p0}%', { p0: planOffer.percentOff })
+      : planOffer.code
+      ? planOffer.percentOff
+        ? `${planOffer.code} −${planOffer.percentOff}%`
+        : `${planOffer.code} −${usd(planOffer.amountOff ?? 0)}`
+      : sale?.badge
+    : undefined
+  const hasDiscount = Boolean(planOffer && activeBadge)
+  const firstCents = planOffer ? planOffer.finalCents : 0
 
   return (
     <article
@@ -1838,7 +1879,7 @@ function CloudCard({
       <CardKind cloud />
       <div className={cards.title}>
         <h3>{t('Cloud Plan')}</h3>
-        {sale && <span className={cards.badge}>{sale.badge}</span>}
+        {activeBadge && <span className={cards.badge}>{activeBadge}</span>}
       </div>
       <p className={cards.tagline}>
         {t('Monthly Cloud points for hosted AI models, no keys required.')}
@@ -1852,14 +1893,14 @@ function CloudCard({
         />
       </div>
       <div className={cards.price} aria-live="polite" aria-atomic="true">
-        {sale && (
+        {hasDiscount && (
           <s className={cards.was}>
             <span className="sr-only">{t('Original price ')}</span>
             {isAnnual ? tier.annual.perMonth : tier.monthly.price}
           </s>
         )}
-        <span className={clsx(cards.amount, sale && cards.amountSm)}>
-          {sale
+        <span className={clsx(cards.amount, hasDiscount && cards.amountSm)}>
+          {hasDiscount
             ? usd(isAnnual ? Math.round(firstCents / 12) : firstCents)
             : isAnnual
             ? tier.annual.perMonth
@@ -1869,9 +1910,11 @@ function CloudCard({
       </div>
       <div className={cards.sub}>
         <span>
-          {sale ? (
+          {hasDiscount && planOffer ? (
             <span className={cards.save}>
-              {isAnnual
+              {planOffer.recurring
+                ? t('You save {p0}', { p0: usd(planOffer.offCents) })
+                : isAnnual
                 ? t('First year {p0}, then {p1}/year', {
                     p0: usd(firstCents),
                     p1: tier.annual.price,
@@ -1904,7 +1947,7 @@ function CloudCard({
         className={cards.note}
         before={checkoutFailed && <CheckoutFailed className={cards.fail} />}
         after={
-          sale && (
+          hasDiscount && (
             <OtherCodeButton
               lookupKey={lookupKey}
               onFailed={setCheckoutFailed}
@@ -1939,13 +1982,6 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
   const sale = lifetimeSale(now)
   const offer = useAffiliateOffer()
   const saleBadge = sale ? t(sale.badge, { p0: sale.percentOff }) : undefined
-  const friendPercent =
-    !sale && offer?.kind === 'friend' && offer.percentOff ? offer.percentOff : 0
-  const friendBadge =
-    friendPercent > 0
-      ? t('Friend discount −{p0}%', { p0: friendPercent })
-      : undefined
-  const cardBadge = saleBadge ?? friendBadge
 
   return (
     <section
@@ -2000,8 +2036,9 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
             tier={licenseTier}
             onTier={setLicenseTier}
             now={now}
-            saleBadge={cardBadge}
-            friendPercent={friendPercent}
+            saleBadge={saleBadge}
+            salePercentOff={sale?.percentOff}
+            offer={offer}
           />
           <CloudCard
             billing={billing}
@@ -2009,10 +2046,9 @@ export function Pricing({ renderedAt }: { renderedAt: number }) {
             sale={
               sale && saleBadge
                 ? { badge: saleBadge, percentOff: sale.percentOff }
-                : friendBadge && friendPercent > 0
-                ? { badge: friendBadge, percentOff: friendPercent }
                 : undefined
             }
+            offer={offer}
           />
         </div>
 

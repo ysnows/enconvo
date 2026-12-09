@@ -477,6 +477,7 @@ function Balances({
   const { t, locale } = useI18n()
 
   const b = data.balances
+  const reserved = Math.max(0, b.reserved ?? 0)
   const minimum = data.program.minimum_payout
   const last = sentPayouts(data.payouts)[0]
   const net = b.earned - b.reversed
@@ -488,7 +489,9 @@ function Balances({
       accent: true,
       note:
         b.payable <= 0
-          ? 'Nothing payable yet'
+          ? reserved > 0
+            ? t('{p0} processing', { p0: formatCents(reserved, { locale }) })
+            : 'Nothing payable yet'
           : data.review?.holds_payout
           ? 'On hold until we finish a review'
           : short > 0
@@ -511,11 +514,14 @@ function Balances({
     {
       label: 'Paid out',
       value: b.paid,
-      note: last
-        ? `Last payout ${formatDay(last.paid_at, locale)} by ${
-            PAYOUT_METHOD_LABEL[last.method] ?? last.method
-          }`
-        : 'No payouts yet',
+      note:
+        reserved > 0
+          ? t('{p0} processing', { p0: formatCents(reserved, { locale }) })
+          : last
+          ? `Last payout ${formatDay(last.paid_at, locale)} by ${
+              PAYOUT_METHOD_LABEL[last.method] ?? last.method
+            }`
+          : 'No payouts yet',
     },
     {
       label: 'Earned all time',

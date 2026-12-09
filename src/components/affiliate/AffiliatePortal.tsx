@@ -232,20 +232,40 @@ export function AffiliatePortal({
     )
   } else if (affiliate && data && (page === 'dashboard' || isAutoPending)) {
     const pendingView =
-      affiliate.status === 'pending' || isAutoPending
+      affiliate.status === 'pending' || (isAutoPending && page !== 'dashboard')
     const rejectedView =
       affiliate.status === 'rejected' || (isAutoRejected && page === 'program')
     if (!pendingView && !rejectedView && (affiliate.status === 'approved' || affiliate.status === 'suspended')) {
       content = (
-        <AffiliateDashboard
-          data={data}
-          accessToken={session.access_token}
-          email={session.user.email ?? null}
-          onAffiliateChanged={(next) => {
-            updateAffiliate(next)
-            void refresh(true)
-          }}
-        />
+        <div className="space-y-6">
+          {isAutoPending && (
+            <Notice
+              tone="info"
+              title={t('Partner application under review')}
+              action={
+                <Link
+                  href="/affiliate"
+                  className="flex-none text-sm font-medium text-signal-blue hover:underline"
+                >
+                  {t('View application')}
+                </Link>
+              }
+            >
+              {t(
+                'Your referral link stays active while we review your custom code or partner rate request.'
+              )}
+            </Notice>
+          )}
+          <AffiliateDashboard
+            data={data}
+            accessToken={session.access_token}
+            email={session.user.email ?? null}
+            onAffiliateChanged={(next) => {
+              updateAffiliate(next)
+              void refresh(true)
+            }}
+          />
+        </div>
       )
     } else if (pendingView && !editing) {
       content = (
@@ -299,7 +319,8 @@ export function AffiliatePortal({
             }
           >
             {t(
-              'You already earn 20% in Cloud points or cash from your account. Apply below for a custom code, promo code, or partner rate.'
+              'You already earn {p0}% in Cloud points or cash from your account. Apply below for a custom code, promo code, or partner rate.',
+              { p0: program.commission_rate }
             )}
           </Notice>
         ) : (

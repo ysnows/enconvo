@@ -23,6 +23,136 @@ export interface AffiliateOffer {
     cloud: boolean
     /** The order minimum in USD cents. */
     minimum: number | null
+    /**
+     * Codex R2 #17: both referral candidates when a visitor has both a linked promo code AND
+     * Friend first-purchase eligibility, so each plan card picks its own best offer identically
+     * to Checkout rather than collapsing all plans using Standard.
+     */
+    candidates?: {
+        promo: AffiliateOffer | null
+        friend: AffiliateOffer | null
+    }
+}
+
+export type PricingPlanLabel = 'Standard' | 'Premium' | 'Teams' | 'Plus' | 'Pro' | 'Max'
+
+export interface ResolvedPlanOffer {
+    source: 'sale' | 'promo' | 'friend'
+    offCents: number
+    finalCents: number
+    percentOff: number | null
+    amountOff: number | null
+    code: string | null
+    recurring: boolean
+}
+
+/**
+ * Codex R2 #17: compute the exact winning offer for one plan card using the same eligible base
+ * and comparison rules as Checkout (`pickBestReferralQuote` + `resolveCheckoutDiscount`):
+ * - Friend discount applies to `eligibleBaseCents` (base Teams price only, excluding extra seats).
+ * - Promo applies only to covered plans and orders meeting `minimum`, preferring recurring coupons
+ *   over one-time offers ONLY on Cloud plans.
+ * - A running sale competes on `listCents`, and the larger discount (or recurring Cloud promo) wins.
+ */
+export function resolvePlanPricingOffer(
+    offer: AffiliateOffer | null,
+    plan: {
+        label: PricingPlanLabel
+        isCloud: boolean
+        listCents: number
+        eligibleBaseCents: number
+        salePercentOff: number
+    }
+): ResolvedPlanOffer | null {
+    const promo = offer?.candidates
+        ? offer.candidates.promo
+        : offer && offer.kind !== 'friend'
+        ? offer
+        : null
+    const friend = offer?.candidates
+        ? offer.candidates.friend
+        : offer && offer.kind === 'friend'
+        ? offer
+        : null
+
+    let promoChoice: { off: number; recurring: boolean; offer: AffiliateOffer } | null = null
+    if (promo && (promo.allPlans || promo.plans.includes(plan.label))) {
+        if (!promo.minimum || plan.listCents >= promo.minimum) {
+            const promoBase = promo.allPlans ? plan.listCents : plan.eligibleBaseCents
+            const off =
+                promo.percentOff !== null
+                    ? Math.round((promoBase * promo.percentOff) / 100)
+                    : promo.amountOff !== null
+                    ? Math.min(promo.amountOff, promoBase)
+                    : 0
+            if (off > 0) {
+                const recurring =
+                    plan.isCloud && (promo.duration === 'forever' || promo.duration === 'repeating')
+                promoChoice = { off, recurring, offer: promo }
+            }
+        }
+    }
+
+    let friendChoice: { off: number; offer: AffiliateOffer } | null = null
+    if (friend && friend.percentOff && friend.percentOff > 0) {
+        const off = Math.round((plan.eligibleBaseCents * friend.percentOff) / 100)
+        if (off > 0) friendChoice = { off, offer: friend }
+    }
+
+    let bestReferral: {
+        source: 'promo' | 'friend'
+        off: number
+        recurring: boolean
+        offer: AffiliateOffer
+    } | null = null
+    if (promoChoice && friendChoice) {
+        if (plan.isCloud && promoChoice.recurring) {
+            bestReferral = { source: 'promo', ...promoChoice }
+        } else if (promoChoice.off >= friendChoice.off) {
+            bestReferral = { source: 'promo', ...promoChoice }
+        } else {
+            bestReferral = { source: 'friend', off: friendChoice.off, recurring: false, offer: friendChoice.offer }
+        }
+    } else if (promoChoice) {
+        bestReferral = { source: 'promo', ...promoChoice }
+    } else if (friendChoice) {
+        bestReferral = { source: 'friend', off: friendChoice.off, recurring: false, offer: friendChoice.offer }
+    }
+
+    const saleOff = plan.salePercentOff > 0 ? Math.round((plan.listCents * plan.salePercentOff) / 100) : 0
+    if (saleOff > 0) {
+        if (bestReferral && ((plan.isCloud && bestReferral.recurring) || bestReferral.off >= saleOff)) {
+            return {
+                source: bestReferral.source,
+                offCents: bestReferral.off,
+                finalCents: Math.max(0, plan.listCents - bestReferral.off),
+                percentOff: bestReferral.offer.percentOff,
+                amountOff: bestReferral.offer.amountOff,
+                code: bestReferral.source === 'promo' ? bestReferral.offer.code : null,
+                recurring: bestReferral.recurring,
+            }
+        }
+        return {
+            source: 'sale',
+            offCents: saleOff,
+            finalCents: Math.max(0, plan.listCents - saleOff),
+            percentOff: plan.salePercentOff,
+            amountOff: null,
+            code: null,
+            recurring: false,
+        }
+    }
+
+    if (!bestReferral) return null
+    return {
+        source: bestReferral.source,
+        offCents: bestReferral.off,
+        finalCents: Math.max(0, plan.listCents - bestReferral.off),
+        percentOff: bestReferral.offer.percentOff,
+        amountOff: bestReferral.offer.amountOff,
+        code: bestReferral.source === 'promo' ? bestReferral.offer.code : null,
+        recurring: bestReferral.recurring,
+    }
 }
 
 function money(cents: number) {
