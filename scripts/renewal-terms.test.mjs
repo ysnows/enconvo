@@ -74,7 +74,8 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
     '@/components/Button': {
       Button: ({ children, variant: _variant, color: _color, ...props }) => React.createElement('button', props, children),
     },
-    '@/components/AffiliateOffer': { AffiliateOffer: () => null },
+    '@/components/AffiliateOffer': { AffiliateOffer: () => null, useAffiliateOffer: () => null },
+    '@/lib/affiliate-offer': await load('../src/lib/affiliate-offer.ts', {}),
     // The Free card's button and note for each system; the server renders all three.
     '@/components/ByVisitorOs': await load('../src/components/ByVisitorOs.tsx', {}),
     '@/components/PlatformIcons': await load('../src/components/PlatformIcons.tsx', {}),

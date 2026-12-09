@@ -722,7 +722,12 @@ test('every popup step renders its copy and actions', async () => {
   const element = (tag) => React.forwardRef(({ children, initialFocus, onClose, open, ...props }, ref) => React.createElement(tag, { ...props, ref }, children))
   const Dialog = Object.assign(element('div'), { Panel: element('section'), Title: element('h2') })
   const workerApi = await loadTs('../src/lib/worker-api.ts')
-  const invite = await loadTs('../src/lib/invite.ts', { '@/lib/codes': { normalizeCode: (v) => v }, '@/lib/worker-api': workerApi })
+  const affiliateJourney = await loadTs('../src/lib/affiliate-journey.ts', { './worker-api': workerApi })
+  const invite = await loadTs('../src/lib/invite.ts', {
+    '@/lib/affiliate-journey': affiliateJourney,
+    '@/lib/codes': { normalizeCode: (v) => v },
+    '@/lib/worker-api': workerApi,
+  })
   const offer = await loadOffer([])
   const localeTools = await loadTs('../src/i18n/locale.ts')
   const { default: WelcomeOfferDialog } = await loadTs('../src/components/WelcomeOfferDialog.tsx', {
