@@ -241,6 +241,7 @@ async function renderPage({
     '@/components/Sale': { SITE_BUILT_AT: 0, saleLastDay: () => '' },
     '@/lib/lifetime-pricing': lifetimePricing,
     '@/components/Logo': { Logo: () => null },
+    '@/components/Wordmark': { Wordmark: () => null },
     '@/components/LanguageSwitcher': { LanguageSwitcher: () => null },
     '@/lib/cloud-pricing': { fetchPricingCatalog: async () => SAMPLE_CATALOG },
     '@/lib/cloud-pricing-format': format,
