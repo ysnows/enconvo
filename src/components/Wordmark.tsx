@@ -9,7 +9,8 @@ type WordmarkProps = SVGProps<SVGSVGElement> & {
  * The Enconvo wordmark from the brand files (Enconvo Light.svg and Enconvo Dark.svg, which differ
  * only in fill). It fills with currentColor, so it is white on the dark pages and ink on a light
  * one. Its box is 200 by 35: give it a height and a width in that ratio (14px by 80px beside the
- * 28px logo).
+ * 28px logo). Set it 6px from the 28px logo, which has about 2px of clear edge of its own, so the
+ * gap you see is about 8px; scale both with the logo.
  */
 export function Wordmark({ title, ...props }: WordmarkProps) {
   const label = title

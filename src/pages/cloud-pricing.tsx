@@ -945,7 +945,7 @@ export default function CloudPricingPage({
           <Link
             href="/"
             aria-label={t('Enconvo home')}
-            className="flex items-center gap-2.5 transition-opacity hover:opacity-80"
+            className="flex items-center gap-1.5 transition-opacity hover:opacity-80"
           >
             <Logo className="h-7 w-auto" />
             <Wordmark className="h-[14px] w-[80px] text-content" />
