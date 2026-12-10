@@ -168,11 +168,11 @@ export function Hero({
               {sale ? <SalePill sale={sale} /> : <WindowsNewsPill />}
               <h1 className={styles.heroTitle}>
                 <I18nText
-                  source="The {assistant} built for your desktop."
+                  source="The {bots} you were promised."
                   values={{
-                    assistant: (
+                    bots: (
                       <span className={styles.heroTitleAccent}>
-                        {t('AI assistant')}
+                        {t('AI bots')}
                       </span>
                     ),
                   }}

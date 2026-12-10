@@ -407,8 +407,8 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
               <h1 id="offer-title">
                 {/* The homepage's headline; plain text here, so the offer line stays the only gold. */}
                 <I18nText
-                  source="The {assistant} built for your desktop."
-                  values={{ assistant: t('AI assistant') }}
+                  source="The {bots} you were promised."
+                  values={{ bots: t('AI bots') }}
                 />
                 <br />
                 <span>
