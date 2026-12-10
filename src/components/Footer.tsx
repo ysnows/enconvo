@@ -71,7 +71,7 @@ export function Footer() {
             <Link
               href={localizePath('/', locale)}
               aria-label={t('Enconvo home')}
-              className="flex items-center gap-2.5"
+              className="flex items-center gap-1.5"
             >
               <Logo className="h-7 w-7" />
               <Wordmark className="h-[14px] w-[80px] text-content" />

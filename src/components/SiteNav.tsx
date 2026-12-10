@@ -107,7 +107,7 @@ export function SiteNav({
               <Link
                 href="/"
                 aria-label={t('Enconvo home')}
-                className="flex items-center gap-3"
+                className="flex items-center gap-1.5"
               >
                 <Logo className="h-7 w-auto" />
                 <Wordmark className="hidden h-[14px] w-[80px] text-content min-[360px]:block" />

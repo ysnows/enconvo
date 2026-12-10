@@ -196,7 +196,7 @@ function ShareTopBar({
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[color:var(--share-line)] bg-[color:var(--share-bar)] px-4 backdrop-blur-xl">
       <Link
         href="/"
-        className="flex shrink-0 items-center gap-2 text-sm font-semibold text-[color:var(--share-text)]"
+        className="flex shrink-0 items-center gap-[5px] text-sm font-semibold text-[color:var(--share-text)]"
       >
         <img src="/logo.webp" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-[6px]" />
         <Wordmark className="hidden h-[11px] w-[62.86px] sm:block" />
