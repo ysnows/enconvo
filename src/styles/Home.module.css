@@ -71,10 +71,6 @@
   padding: 12px 24px;
 }
 
-.hero header nav > div > a > svg {
-  height: 28px;
-}
-
 .hero header nav a:not([role='menuitem']) {
   font-weight: 500;
 }
