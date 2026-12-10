@@ -17,7 +17,6 @@ const layout = `
 .${styles.hero} { position: relative; z-index: 40; isolation: isolate; overflow: hidden; }
 .${styles.hero} header { isolation: isolate; background: transparent; border-color: transparent; backdrop-filter: none; }
 .${styles.hero} header nav { max-width: 1240px; min-height: 64px; margin: 0 auto; padding: 12px 24px; }
-.${styles.hero} header nav > div > a > svg { height: 28px; }
 .${styles.hero} header nav a:not([role='menuitem']) { font-weight: 500; }
 .${styles.heroContent} { position: relative; z-index: 1; padding: 108px 24px 64px; }
 .${styles.heroInner} { width: 100%; max-width: 1168px; margin: 0 auto; }
@@ -29,6 +28,8 @@ const layout = `
 .${sale.pill} svg { width: 14px; height: 14px; flex: none; }
 .${styles.heroCopy} { max-width: 820px; margin: 0 auto; text-align: center; }
 .${styles.heroTitle} { font-size: 56px; font-weight: 600; line-height: 1.1; text-wrap: balance; }
+.${styles.heroTitle}:lang(zh), .${styles.heroTitle}:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+.${styles.heroTitle}:lang(ja) { word-break: auto-phrase; }
 :where(.${styles.heroTitleAccent}) { color: #d1e4ee; }
 .${styles.heroDescription} { max-width: 680px; margin: 20px auto 0; color: #cdcdcd; font-size: 18px; line-height: 1.6; text-wrap: pretty; }
 .${styles.heroActions} { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 24px; }
