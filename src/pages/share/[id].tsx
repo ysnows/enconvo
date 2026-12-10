@@ -1,6 +1,7 @@
 import { openGraphLocales } from '@/i18n/locale'
 import { notFoundPage, withI18nProps } from '@/i18n/server'
 import NotFoundView from '@/components/NotFoundView'
+import { Wordmark } from '@/components/Wordmark'
 import { useI18n } from '@/i18n/I18nProvider'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
@@ -198,7 +199,7 @@ function ShareTopBar({
         className="flex shrink-0 items-center gap-2 text-sm font-semibold text-[color:var(--share-text)]"
       >
         <img src="/logo.webp" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-[6px]" />
-        <span className="hidden sm:inline">Enconvo</span>
+        <Wordmark className="hidden h-[11px] w-[62.86px] sm:block" />
       </Link>
       <span className="hidden h-4 w-px shrink-0 bg-[color:var(--share-line)] sm:block" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 items-baseline gap-2">

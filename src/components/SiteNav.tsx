@@ -6,6 +6,7 @@ import { Dialog } from '@headlessui/react'
 import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
+import { Wordmark } from '@/components/Wordmark'
 import { displayName } from '@/lib/display-name'
 import { mayHaveAuthState } from '@/lib/auth-cookie'
 import { SaleBar, SITE_BUILT_AT, useLifetimeSaleNow } from '@/components/Sale'
@@ -109,9 +110,7 @@ export function SiteNav({
                 className="flex items-center gap-3"
               >
                 <Logo className="h-7 w-auto" />
-                <span className="hidden text-lg font-bold text-content min-[360px]:inline">
-                  {t('Enconvo')}
-                </span>
+                <Wordmark className="hidden h-[14px] w-[80px] text-content min-[360px]:block" />
               </Link>
             </div>
             <div className="flex items-center gap-3 xl:hidden">

@@ -284,6 +284,7 @@ async function renderCloudPricingPage(now) {
     },
     '@/lib/lifetime-pricing': lifetimePricing,
     '@/components/Logo': { Logo: () => null },
+    '@/components/Wordmark': { Wordmark: () => null },
     '@/components/LanguageSwitcher': { LanguageSwitcher: () => null },
     '@/lib/cloud-pricing': { fetchPricingCatalog: async () => null },
     '@/lib/cloud-pricing-format': format,
