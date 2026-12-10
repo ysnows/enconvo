@@ -100,6 +100,12 @@
   text-wrap: balance;
 }
 
+/* Chinese and Korean lines break only at spaces and punctuation, so a word such as 打造 is never
+   split across lines; anywhere still breaks a run too long for a narrow phone. Japanese breaks
+   between phrases where the browser can (Chrome and Edge). */
+.heroTitle:lang(zh), .heroTitle:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+.heroTitle:lang(ja) { word-break: auto-phrase; }
+
 .heroTitleAccent { color: #d1e4ee; }
 
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
