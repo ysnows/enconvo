@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 import { Container } from '@/components/Container'
 import { Logo } from '@/components/Logo'
+import { Wordmark } from '@/components/Wordmark'
 import { DISCORD_INVITE } from '@/data/love'
 import { trackEvent } from '@/lib/analytics'
 import { openCookieSettings } from '@/lib/cookie-consent'
@@ -73,9 +74,7 @@ export function Footer() {
               className="flex items-center gap-2.5"
             >
               <Logo className="h-7 w-7" />
-              <span className="text-lg font-bold text-content">
-                {t('Enconvo')}
-              </span>
+              <Wordmark className="h-[14px] w-[80px] text-content" />
             </Link>
             <p className="text-sm leading-relaxed text-content-muted">
               {t(

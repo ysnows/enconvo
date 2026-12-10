@@ -27,6 +27,7 @@ import {
   VideoIcon,
 } from '@radix-ui/react-icons'
 import { HeroShowcase } from '@/components/HeroShowcase'
+import { Wordmark } from '@/components/Wordmark'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { HeroLayout } from '@/components/home/HeroLayout'
 import { trackEvent } from '@/lib/analytics'
@@ -351,7 +352,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
       <header className={styles.header}>
         <Link href="/" className={styles.brand} aria-label={t('Enconvo home')}>
           <Image src="/logo.webp" alt="" width={32} height={32} priority />
-          <span>{t('Enconvo')}</span>
+          <Wordmark />
         </Link>
         <nav aria-label={t('Offer navigation')}>
           <a href="#unlocks">{t('What you get')}</a>

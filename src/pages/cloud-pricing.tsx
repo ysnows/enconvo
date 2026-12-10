@@ -9,6 +9,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Logo } from '@/components/Logo'
+import { Wordmark } from '@/components/Wordmark'
 import {
   fetchPricingCatalog,
   type BillingFormula,
@@ -947,9 +948,7 @@ export default function CloudPricingPage({
             className="flex items-center gap-2.5 transition-opacity hover:opacity-80"
           >
             <Logo className="h-7 w-auto" />
-            <span className="text-sm font-semibold text-content">
-              {t('Enconvo')}
-            </span>
+            <Wordmark className="h-[14px] w-[80px] text-content" />
           </Link>
           <nav
             aria-label={t('Global')}
