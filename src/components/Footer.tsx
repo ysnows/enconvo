@@ -4,8 +4,7 @@ import { localizeDocsUrl, localizePath } from '@/i18n/locale'
 import Link from 'next/link'
 
 import { Container } from '@/components/Container'
-import { Logo } from '@/components/Logo'
-import { Wordmark } from '@/components/Wordmark'
+import { BrandLockup } from '@/components/BrandLockup'
 import { DISCORD_INVITE } from '@/data/love'
 import { trackEvent } from '@/lib/analytics'
 import { openCookieSettings } from '@/lib/cookie-consent'
@@ -71,10 +70,9 @@ export function Footer() {
             <Link
               href={localizePath('/', locale)}
               aria-label={t('Enconvo home')}
-              className="flex items-center gap-1.5"
+              className="flex items-center"
             >
-              <Logo className="h-7 w-7" />
-              <Wordmark className="h-[14px] w-[80px] text-content" />
+              <BrandLockup size={20} wordmarkClassName="text-content" />
             </Link>
             <p className="text-sm leading-relaxed text-content-muted">
               {t(

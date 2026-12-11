@@ -5,8 +5,7 @@ import { useEffect, useState } from 'react'
 import { Dialog } from '@headlessui/react'
 import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
-import { Logo } from '@/components/Logo'
-import { Wordmark } from '@/components/Wordmark'
+import { BrandLockup } from '@/components/BrandLockup'
 import { displayName } from '@/lib/display-name'
 import { mayHaveAuthState } from '@/lib/auth-cookie'
 import { SaleBar, SITE_BUILT_AT, useLifetimeSaleNow } from '@/components/Sale'
@@ -107,10 +106,12 @@ export function SiteNav({
               <Link
                 href="/"
                 aria-label={t('Enconvo home')}
-                className="flex items-center gap-1.5"
+                className="flex items-center"
               >
-                <Logo className="h-7 w-auto" />
-                <Wordmark className="hidden h-[14px] w-[80px] text-content min-[360px]:block" />
+                <BrandLockup
+                  size={20}
+                  wordmarkClassName="hidden text-content min-[360px]:block"
+                />
               </Link>
             </div>
             <div className="flex items-center gap-3 xl:hidden">
@@ -179,7 +180,7 @@ export function SiteNav({
                 className="-m-1.5 p-1.5"
                 aria-label={t('Enconvo home')}
               >
-                <Logo className="h-8 w-auto" />
+                <BrandLockup size={20} wordmarkClassName="text-content" />
               </Link>
               <button
                 type="button"
