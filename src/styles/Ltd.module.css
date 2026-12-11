@@ -25,9 +25,7 @@
 .skipLink:focus { transform: translateY(0); }
 .header, .main, .footer { max-width: 1168px; margin: 0 auto; padding-inline: 24px; }
 .header { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand { display: flex; align-items: center; gap: 7px; font-size: 20px; font-weight: 600; }
-/* The wordmark is half the logo's height and sits 7px from it, the site header's lockup at 32px. */
-.brand svg { width: 91.43px; height: 16px; }
+.brand { display: flex; align-items: center; }
 .header nav, .footer nav { display: flex; align-items: center; gap: 28px; font-size: 13px; color: #9c9c9d; }
 .page nav a:hover { color: #f4f4f6; }
 .hero { padding: 32px 0 28px; text-align: center; }
@@ -38,9 +36,8 @@
 .community > svg { width: 12px; height: 12px; color: #9c9c9d; }
 .logoTile { position: relative; isolation: isolate; display: block; flex: none; width: 56px; height: 56px; border-radius: 16px; overflow: hidden; background: linear-gradient(145deg, #2b2e34, #141619); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .9); }
 .logoTile img { position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; max-width: none; object-fit: cover; transform: translate(-50%, -50%); }
-/* The Enconvo mark ships with transparent padding around a near-black tile:
-   enlarge it to fill the tile and let the tile's lighter fill show through. */
-.logoTile[data-logo='enconvo'] img { width: 118%; height: 118%; mix-blend-mode: lighten; }
+/* The Enconvo mark is white and cropped to its ink: set it in the middle of the tile, like an app icon. */
+.logoTile[data-logo='enconvo'] img { width: auto; height: 56%; object-fit: contain; }
 .logoTile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); pointer-events: none; transition: box-shadow 160ms ease; }
 .community:hover .logoTile::after { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .7); }
 .offerLabel { margin-bottom: 16px; color: #cdcdcd; font-size: 13px; line-height: 20px; }
@@ -254,7 +251,6 @@
   .header { min-height: 64px; gap: 16px; }
   .header nav { gap: 16px; }
   .header nav > a:first-child { display: none; }
-  .brand { font-size: 18px; }
   .hero { padding: 24px 0; }
   .heroOffer { grid-template-columns: 1fr; gap: 8px; padding: 28px 20px 24px; text-align: center; }
   .heroOffer::before { mask-image: linear-gradient(180deg, transparent 40%, #000); -webkit-mask-image: linear-gradient(180deg, transparent 40%, #000); }

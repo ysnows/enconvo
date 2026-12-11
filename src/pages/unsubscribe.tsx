@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
+import { BrandLockup } from '@/components/BrandLockup'
 import { trackEvent } from '@/lib/analytics'
 import {
   MAX_NOTE_CHARACTERS,
@@ -540,10 +541,8 @@ export default function UnsubscribePage() {
         <meta name="theme-color" content="#f4f3ef" />
       </Head>
       <div className={styles.page}>
-        <Link className={styles.brand} href="/">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/enconvo-mark-64.png" alt="" width={32} height={32} />
-          <span>Enconvo</span>
+        <Link className={styles.brand} href="/" aria-label="Enconvo">
+          <BrandLockup size={20} tone="ink" />
         </Link>
         <main className={styles.card} aria-busy={view === 'loading' || busy}>
           {card}

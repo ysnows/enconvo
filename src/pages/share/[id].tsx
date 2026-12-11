@@ -1,7 +1,7 @@
 import { openGraphLocales } from '@/i18n/locale'
 import { notFoundPage, withI18nProps } from '@/i18n/server'
 import NotFoundView from '@/components/NotFoundView'
-import { Wordmark } from '@/components/Wordmark'
+import { BrandLockup } from '@/components/BrandLockup'
 import { useI18n } from '@/i18n/I18nProvider'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
@@ -196,10 +196,10 @@ function ShareTopBar({
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[color:var(--share-line)] bg-[color:var(--share-bar)] px-4 backdrop-blur-xl">
       <Link
         href="/"
-        className="flex shrink-0 items-center gap-[5px] text-sm font-semibold text-[color:var(--share-text)]"
+        aria-label={t('Enconvo home')}
+        className="flex shrink-0 items-center text-[color:var(--share-text)]"
       >
-        <img src="/logo.webp" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-[6px]" />
-        <Wordmark className="hidden h-[11px] w-[62.86px] sm:block" />
+        <BrandLockup size={16} tone="auto" wordmarkClassName="hidden sm:block" />
       </Link>
       <span className="hidden h-4 w-px shrink-0 bg-[color:var(--share-line)] sm:block" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 items-baseline gap-2">

@@ -8,8 +8,7 @@ import { lifetimeSale, saleCents, usd } from '@/lib/lifetime-pricing'
 import Head from 'next/head'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Logo } from '@/components/Logo'
-import { Wordmark } from '@/components/Wordmark'
+import { BrandLockup } from '@/components/BrandLockup'
 import {
   fetchPricingCatalog,
   type BillingFormula,
@@ -945,10 +944,9 @@ export default function CloudPricingPage({
           <Link
             href="/"
             aria-label={t('Enconvo home')}
-            className="flex items-center gap-1.5 transition-opacity hover:opacity-80"
+            className="flex items-center transition-opacity hover:opacity-80"
           >
-            <Logo className="h-7 w-auto" />
-            <Wordmark className="h-[14px] w-[80px] text-content" />
+            <BrandLockup size={20} wordmarkClassName="text-content" />
           </Link>
           <nav
             aria-label={t('Global')}

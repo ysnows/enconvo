@@ -26,20 +26,11 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  min-height: 32px;
   margin: 0 0 24px;
   text-decoration: none;
   color: #1c1b19;
-  font-weight: 600;
-  font-size: 19px;
-  line-height: 32px;
   border-radius: 8px;
-}
-.brand img {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: block;
 }
 .card {
   width: 100%;
