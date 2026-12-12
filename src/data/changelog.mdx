@@ -9,6 +9,140 @@ import { YouTubePlayer } from '/snippets/youtube-player.mdx';
 
 ---
 
+# Enconvo 2.5.21 Changelog (2026-12-12)
+
+Thanks for all the feedback during the beta. This release brings full-duplex speech-to-speech Live Talk with 30 OpenAI GPT Live voices and ChatGPT sign-in across your Mac, iPhone, Android, and phone calls, adds Friend Chat translation, a side-by-side Agent pane, and `@` Agent mentions on the Mac, brings Cohere Transcribe 2 Realtime dictation, offline Cohere Transcribe 2 Nano on iPhone and Android, and synced Dictation Dictionary across devices, expands Phonon with 14 new languages, introduces AssemblyAI Text to Speech and STT 3.7 Realtime, adds OpenAI GPT-6.3 Astra on Enconvo Cloud, redesigns Settings around Essentials and Devices, refines Active and Idle chats in the Chat Window, brings Teamwork to Worktrees with stuck-member recovery, and adds Ask Enconvo actions to iPhone Shortcuts. Update the iPhone app to 1.2.17 and the Android app to 1.4.37 to try the phone changes.
+
+## Highlights
+
+### Live Talk and Phone Calls
+
+- **Full-duplex speech-to-speech across devices and phone calls**: GPT Live is now the default for Live Talk on the Mac, iPhone, and Android (with Gemini Live on the Mac via your own API key), plus full-duplex phone calls over your iPhone line, Twilio, or Telnyx.
+- **30 GPT Live voices and direct ChatGPT sign-in**: pick from all 30 OpenAI GPT Live voices labeled by language, accent, and gender across Mac, iPhone, and Android, and use your ChatGPT account sign-in directly for GPT Live on the Mac with clear status notices.
+- **Faster speech streaming**: Live Talk and Voice Command stream replies sentence by sentence over persistent live connections across ElevenLabs, Fish Audio, MiniMax, Speechify, Soniox, DeepSeek, and AssemblyAI.
+
+### Friend Chat
+
+- **Message and draft translation**: translate text messages, Agent answers, file or Artifact captions, or voice messages in Friend Chat on the Mac, enable Auto-translate per chat, or use Translate before sending on your draft with Undo.
+- **Agent pane and `@` Agent mentions**: open an Agent pane beside every Friend Chat and Group with recent-message context and Teamwork support, send or attach selected messages to the Agent pane, or `@` your own Agents right inside a Friend Chat.
+- **Reliable phone notifications**: Android now receives Friend Chat push notifications with sound (tap to open the chat), and iPhone shows Friend Chat banners with sound even while your Mac is in use.
+
+### Dictation, Dictionary and Speech
+
+- **Cohere Transcribe 2 Realtime and offline Nano**: stream live words as you speak on the Mac with Dictionary and Heard-as spellings, and run Cohere Transcribe 2 Nano free and offline on the iPhone Enconvo Keyboard and 64-bit Android phones with 6 GB+ RAM.
+- **Synced Dictation Dictionary**: your Dictation Dictionary merges word by word across every Mac, iPhone, and Android device signed in to the same account, with Add Word to Dictionary in the menu bar and Dictionary settings on phones.
+- **14 new languages for Phonon**: Gradium's smaller, updated on-device voice engine adds 14 on-demand language packs for Read Aloud and Live Talk on the Mac and iPhone.
+- **AssemblyAI TTS and STT 3.7 Realtime**: stream AssemblyAI voices in 25 languages (including cloned voices on your own key) on Mac, iPhone, and Android, plus AssemblyAI STT 3.7 Realtime for Dictation, live captions, and Live Talk.
+
+### AI Models, Settings and Chat Window
+
+- **OpenAI GPT-6.3 Astra on Enconvo Cloud**: GPT-6.3 Astra leads the OpenAI model list with Standard and Fast speeds at the same points price as GPT-6.2 Astra, while retired GPT-5 models redirect automatically so existing chats keep working.
+- **Essentials Settings and unified Devices**: Settings opens on Essentials with grouped All settings below, AI Model settings shows your Cloud points and plan benefits beside the model picker, and Settings › Devices combines computers, phones, and SSH Connections in one page.
+- **Active and Idle chats**: active chats stay at the top for 10 minutes after their last activity with a one-click Move to Idle button, finished chats fold into Idle, default composer controls tuck into the + menu, and pressing `i` jumps straight to the message box.
+- **Teamwork in Worktrees and stuck-member recovery**: run Teamwork inside Worktree chats with the updated Development team (Planner, Advisor, and dual Reviewers), put aside Needs you items, and automatically detect and unblock stalled members.
+
+### iPhone and Android
+
+- **Ask Enconvo in iPhone Shortcuts**: run Ask Enconvo or Ask Enconvo with Image from Apple Shortcuts to ask a question or analyze a screenshot and receive the answer in your shortcut or a new chat.
+- **Unified iPhone chat view and keyboard upgrades**: phone, Enconvo Cloud, and Side chats on iPhone share the full Mac chat view and inline text selection; Enconvo Keyboard adds a microphone to Ask AI, fixes Pinyin composition and Delete handling, and renames voice polish to Proofread Voice Input with Dictionary spellings.
+
+## Live Talk and Phone Calls
+
+- Added full-duplex GPT Live calls to Live Talk on the Mac, iPhone, and Android (with Enconvo Cloud, your own OpenAI API key, or your ChatGPT account sign-in on the Mac) and Gemini Live on the Mac (with your own Gemini API key), making GPT Live the default across devices, falling back quietly to Three steps if free minutes or Cloud points run out before a call connects, and hanging up after 60 seconds of silence.
+- Added all 30 of OpenAI's GPT Live voices to Live Talk's Speech to speech on the Mac, iPhone, and Android, each labeled with its language, accent, and gender.
+- Added Live Talk notices on the Mac for when the ChatGPT sign-in has expired, the plan's voice limit is reached (with when it resets), the plan can't use GPT Live, or a proxy blocks GPT Live's voice servers, each with a way to go on.
+- Added speech-to-speech to phone calls placed on your iPhone's line, Twilio, or Telnyx, including calls an agent places to others for you that press keys to navigate phone menus with GPT Live or Gemini Live; Phone calls too in Settings › Live Talk turns it off.
+- Changed Settings › Live Talk to a simpler, redesigned page that shows whether each way to pay is ready and offers the one step that gets it working.
+- Changed Live Talk on the Mac, iPhone, and Android to stay quiet while dialing and play a short chime once a call connects, replacing the old ringback tone and wait.
+- Added Greet on connect and Call sounds switches to Settings › Live Talk on the Mac, iPhone, and Android, saved per device so you can skip the opening greeting or connect silently.
+- Changed Live Talk on the Mac and iPhone, and Voice Command on the Mac, to stream reply text to supported speech providers as each sentence is written, keeping live connections open across turns for ElevenLabs Flash, Multilingual, and Turbo, Fish Audio, MiniMax, Speechify, Soniox, and DeepSeek.
+- Changed Live Talk on the Mac with your own speech API key to open the voice connection as soon as you dial, reconnect automatically if an active call's voice connection drops, and keep a second language connection ready on bilingual AssemblyAI calls so the first turn and first language switch start right away.
+- Fixed Live Talk and Voice Command overwriting each other's pre-warmed voice connection when configured with different voices.
+- Added AssemblyAI voices to Live Talk on the Mac (with your own AssemblyAI key or Enconvo Cloud) and to Live Talk's Speak on iPhone and Android (Enconvo Cloud) with voice preview and Mac sync.
+- Changed Live Talk with your own AssemblyAI key, on the Mac and on your phone through the Mac, to recognize each sentence through AssemblyAI's Sync STT, so replies start sooner.
+- Changed Live Talk on the Mac to begin replying sooner when checking whether a spoken turn is a task, and with local models and local speech recognition to load the model as the call starts, keep replies fast across longer conversations, and answer Chinese and Japanese questions without waiting for sentence-ending punctuation.
+- Fixed Live Talk with a local model on the Mac sending requests to Enconvo Cloud after the local engine stopped or hit an error: the call now tells you in its language that the local model is restarting, brings the engine back in the background for up to 60 seconds, and resumes locally on the next turn.
+- Fixed GPT Live calls in Live Talk on the Mac going silent after handing off a task when she said nothing herself: she now says a few words that she's on it before the result comes back.
+- Fixed Live Talk's GPT Live voices on the Mac showing a voice preview that only gave a file error, and changed every failing voice preview in Settings to explain what went wrong in plain words instead of showing a file path.
+- Fixed auto read-aloud showing as playing for several seconds with no sound when the voice can't be used, such as when Cloud points run out: it now stops at once and explains what happened and how to fix it.
+- Fixed Live Talk failing with "Unable to prepare the current chat." when started from the Smart Bar or Dynamic Island after ending a call on the Dynamic Island.
+- Fixed calls your agent places to your own number on your iPhone's line, Twilio, or Telnyx saying that what needed you was already handled instead of why it called.
+- Fixed Live Talk and Voice Command on the Mac so a missing or refused AssemblyAI key, an account out of funds, or a missing voice is named in the call with where to fix it.
+- Added a notice to calls on the Mac and iPhone when Transcript and AI notes turn off unexpectedly, with Turn on again so the rest of the call isn't missed.
+- Fixed calls on iPhone Duo turning sideways, hiding a shared screen in full screen, or closing or clipping the More panel when folding, unfolding, or rotating the phone.
+
+## Friend Chat
+
+- Added translation to Friend Chat on the Mac: translate a text message, an Agent's answer, the caption of a file or Artifact, or a voice message from its toolbar, or turn on Auto-translate for a chat to translate every incoming written message, with the translation under the original and Hide translation to fold it away; voice messages are translated only on request, and View once messages are never translated.
+- Added Translate before sending to Friend Chat's reply box on the Mac, which rewrites your draft in the language you pick, with Undo to restore your original words.
+- Added an Agent pane beside every Friend Chat and Group on the Mac, which can use recent chat messages as context, follows you as you switch chats, and includes its own Teamwork switch, New chat, and chat history.
+- Added Send to Agent, Ask about this, and Select then Add to Agent to Friend Chat messages on the Mac to attach selected messages to the Agent pane.
+- Added `@` for your own Agents in Friend Chat on the Mac: `@` an Agent to give it a task or ask a question so it answers in the chat; if it can't run (such as when out of points), only you see why with the fix and nothing is sent to your friend.
+- Changed videos in Friend Chat so they no longer auto-play inside the chat: each shows its cover with a play button, no taller than a picture, and opens in its own window on the Mac where Space plays and pauses immediately and only one video plays at a time.
+- Fixed Friend Chat's Files and photos picker adding nothing when a chosen file name contains spaces, such as a macOS screenshot, and now reports files that still can't be added.
+- Added Friend Chat notifications on Android with sound (tap a notification to open that chat), and changed Friend Chat notifications on iPhone to show a banner with sound even while your Mac is in use.
+
+## Speech, Dictation and Dictionary
+
+- Added Cohere Transcribe 2 Nano Realtime and Cohere Transcribe 2 Realtime for Mac Dictation and Voice Command, sharing each model's download and streaming words live before re-reading recordings up to 10 minutes with your Dictionary when you stop (Nano Realtime is recommended on M1 and M2 Macs).
+- Added Dictionary support, Heard-as spellings, and a Transcript Style setting (Automatic, Without Fillers, Word for Word) to Cohere Transcribe 2 and Cohere Transcribe 2 Nano on the Mac; fixed swapping ordinary words for similar-looking Dictionary words, preserved surrounding punctuation and mixed Chinese/English text, and bundled the Dictionary word model download with automatic retry.
+- Added Cohere Transcribe 2 Nano on-device dictation to the iPhone Enconvo Keyboard (on iPhones that run it on the Neural Engine) and to Android for Dictation, Friend Chat voice-to-text, and Enconvo Keyboard (14 languages including Chinese, Japanese, and Korean, free and offline on 64-bit phones with 6 GB+ RAM).
+- Changed Settings › Dictation Models on the Mac and Settings › Dictation / Listen lists on Mac and iPhone to list Cohere Transcribe 2 models ahead of TheWhisper right under Enconvo Cloud Fast, and dropped "(GPU)" from their names.
+- Added Dictionary sync across every Mac, iPhone, and Android device signed in to the same account, merged word by word, plus Add Word to Dictionary in the Mac menu bar and a Dictionary page in iPhone and Android Settings and Keyboard settings.
+- Fixed Dictation on the Mac so music and videos in other apps mute the moment recording starts instead of playing over the first second or two.
+- Changed Phonon on the Mac and iPhone to Gradium's updated voice engine (shrinking the English download from 137 MB to about 94 MB with automatic background updates when idle) and added 14 on-demand language packs (French, German, Spanish, Portuguese, Italian, Arabic, Hindi, Swedish, Korean, Polish, Dutch, Finnish, Norwegian, and Japanese) with automatic switching in mixed-language replies.
+- Added AssemblyAI as a Text to Speech provider with your own API key (TTS 1.1 and TTS 1 across 25 languages, US or EU data zone, and Voice Clone support with 60-day Renew) and on Enconvo Cloud (0.75 points per character) on Mac, iPhone, and Android, streaming audio as each passage is generated.
+- Added AssemblyAI STT 3.7 Realtime and Realtime Agent (32 languages) with your own AssemblyAI key, moved Enconvo Cloud real-time speech recognition to AssemblyAI-STT-3.7-Realtime (15,000 points/hour, or 21,000 points/hour with speaker separation; Dictation stays free within the same allowance), removed extra spaces between Chinese and Japanese sentences, and added clear error messages for refused keys or exhausted funds.
+
+## AI Models, Settings, Devices and Workspaces
+
+- Added OpenAI's GPT-6.3 Astra to Enconvo Cloud, first among OpenAI models, with Standard and Fast speeds at the same points price as GPT-6.2 Astra.
+- Changed Enconvo Cloud's retired GPT-5, GPT-5 mini, and GPT-5 nano models to run on GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6 Luna automatically so existing chats, settings, and phone configurations keep working without error, and removed the three retired entries from the model list.
+- Added your available Cloud points, plan benefits, and shortcuts to top up, view points history, and manage your plan beside the model picker in AI Model settings.
+- Changed Settings to open on a new Essentials page on first open after launch (AI Model, Summon Enconvo, Dictation, Language & Appearance, Memory, and Account & Points) with All settings grouped below, and renamed Global Providers Settings to AI Services, Primary Function Area to Windows & Bars, Credential Management to Keys & Sign-ins, and Context to Screen & Context (old names remain searchable).
+- Changed Settings › Devices to unify computers, phones, and SSH Connections (formerly Servers) with Add a device, Stop all access, Keep Awake, and Reset connection on This computer's page.
+- Fixed Pair a computer refusing to open while this Mac's connection needs a reset, fixed Open on a paired computer silently doing nothing when the Chat Window couldn't accept it, fixed stopped team work on a paired computer showing a Project ID instead of the Project's name, and improved permission denial messages to point straight to Settings › Devices.
+- Changed missing or expired key, sign-in, fallback model, and permission Fix buttons to jump straight to and highlight the exact field in Settings, and fixed newly added custom TTS providers missing their API key field.
+- Clarified across Settings › Workspaces, Settings › Sync, and agent responses that Workspaces other than Personal stay on this computer while Hooks, Connectors, and MCP connections stay shared; fixed Settings › Sync showing Enconvo account storage when iCloud is selected; and kept non-Personal Workspaces scoped to this computer instead of mixing paired computers' Personal chats or routing new chats to a Primary computer.
+- Added a notice in Codex settings when a newer stable CLI is available, with update guidance for the copy Enconvo uses.
+- Fixed usage analytics in embedded web pages so they no longer include query parameters or fragments from session entry and referring URLs.
+
+## Teams, Todos and Projects
+
+- Added Teamwork to chats in a Worktree: team tasks branch from the Worktree, merge back into it, and preserve the Worktree's Finish button.
+- Changed the Software team into the Development team with a Planner, an Advisor, dual Reviewers (GPT and Gemini), and a Lead that weighs findings before the Coder fixes them.
+- Added stuck-member detection and recovery for Teamwork runs: members silent past 20 minutes highlight in amber and notify the Lead, escalating to Updates, Dynamic Island, and your phone at 60 minutes (or when the Lead stalls) with one-click actions to stop the hung command or restart the round.
+- Added Put aside to the Needs you tray in a Project's Lead chat on Mac, iPhone, and Android with Bring back and countdown visibility, added a Next step card when a Lead stops without stating what's next, and added a Review button on tasks waiting for checkpoint approval.
+- Added a What was done summary at the top of a Todo's Deliverables (with why, before/after pictures, checks, and risks, plus folded Files changed), and displayed skipped/unrunnable checks in amber instead of red.
+- Allowed Teamwork Leads and members to message other chats, open chats, call other Agents, and ask each other directly; allowed Project members to invoke Coding agents and propose local tasks on their own Project's Board (waiting in Proposed for approval).
+- Fixed iPhone and Android Home showing an Answer button on Todos with nothing to answer, and fixed Teamwork runs appearing as waiting for your next step while background work or the Lead's reply was still running.
+
+## Chats, SmartBar, Email and Coding Agents
+
+- Redesigned the Chat Window sidebar around Active chats and Idle (renamed from Completed): finished chats stay in Active chats for 10 minutes after last activity with a one-click Move to Idle button, Active chats show only each chat's Project icon (with name on hover) for wider titles, every chat row adds a Delete button beside Archive with app tooltips, and clicking a Project's name opens its latest chat with a folded Idle group of its own.
+- Changed Open on a chat's Linked to and Captured cards to show Todo details in a dialog over the chat instead of switching views, and simplified the task-number hover card to keep only View details.
+- Simplified the Chat Window composer to tuck default controls (Screen Doodle, off Live Screen, default permission mode, single model, single computer) into the + menu, added `Press i to write` in Chat Window, SmartBar, App Sidebar, and Dynamic Island, and updated voice input to show `Transcribing…` (or `Transcribing, then sending…`) until text arrives.
+- Fixed agent, provider, and model switches losing permission mode, model, effort, tool history, images, reasoning, or summarized context (including Antigravity to Claude 400 errors, text-only models, Vercel AI Gateway, OpenClaw, and Grok Bot), and fixed parallel built-in web searches overwriting each other.
+- Fixed Code Mode under "Models that write code well" refusing newer models (GPT-6.1 Terra, GPT-6 Luna, Gemini 4, Kimi K3, MiniMax M3/M4, Claude Fable, Meta Muse, Enconvo Balanced/Ultra) and unified Code Mode onto a single working Settings switch.
+- Added Antigravity (ACP) as an image generation provider, and fixed Antigravity account switching, active Google account display, and faster plan usage loading.
+- Fixed Return in the SmartBar accidentally running a recent automation instead of chatting, added an opt-in Show in SmartBar switch for manual automations, and removed screenshots from SmartBar search results.
+- Changed Email drafts to end with "Best regards," and your name (from the mailbox name or your Enconvo profile) and fixed custom sign-offs in your own Draft prompt being stripped.
+
+## iPhone and Android
+
+- Added Ask Enconvo and Ask Enconvo with Image actions to the iPhone Shortcuts app to ask a question or analyze a screenshot and return the answer in Shortcuts or a new chat.
+- Unified iPhone Phone, Enconvo Cloud, and Side chats onto the full Mac chat view with recovery actions (Continue, Try again, Choose another model), fixed duplicate messages on scroll-up, restored Regenerate, offline Retry, tool cards, web sources, Read Aloud, Send to Friend, and Claude Code subagents, fixed reply text selection handles and composer caret dragging, and switched Friend Chat Select Text to inline bubble selection.
+- Fixed swiping right to open the sidebar on iPhone sometimes doing nothing after tapping a button or chart in a Space, and added an update prompt when a paired computer runs an older Enconvo version.
+- Added Friends and Groups to Share / Send to on iPhone and Android, and added coding-agent Permissions switching (with confirmation for auto-run modes) to the phone chat menu.
+- Upgraded Enconvo Keyboard on iPhone: added a microphone to Ask AI to dictate and review editing instructions before rewriting, renamed voice polish to Proofread Voice Input (preserving Dictionary spellings), added a Send key to the Emoji panel, fixed missing Pinyin and Chinese candidates in Ask AI and Translate, fixed Delete taps occasionally typing a letter during Pinyin input, fixed the listening overlay staying visible after releasing Space, and fixed mid-sentence auto-capitalization and abbreviation glitches.
+- Upgraded Enconvo Keyboard and companion on Android: fixed whole-recording dictation stopping during long continuous speech, fixed Cloud Fast starting over a VPN with no network (now offering the on-device model), grouped Saved recordings by reason, fixed the assistant gesture leaving the open chat instead of starting voice chat inside it, and fixed abbreviation auto-replacements on space.
+
+## Performance
+
+- Reduced CPU and memory usage across the app: the floating browser preview redraws only when pages change and pauses when hidden or asleep; reading very large web pages no longer freezes chats or spikes memory; Project Boards, Todos, team lists, Dock badges, and iPhone Companion polling use far less CPU; and long-open chat pages keep less in memory and do less background work over time.
+
+---
+
 # Enconvo 2.5.19 Changelog (2026-11-29)
 
 Thanks for all the feedback during the beta. This release gives Projects a place of their own in the Chat Window, where a Project's own chat turns what you ask into Todos that run in chats of their own, adds Project members you can invite and give Todos to, moves Todos to four lanes with Running now, lets Teamwork wait for your review at checkpoints you write, has Computer Use and Browser Use ask in the chat when they need you, keeps Dictation going when your free Cloud Fast time runs out, lowers the cost of long agent chats, and adds Video Maker Studio, TheWhisper on-device speech, a redesigned Live Captioning and Arabic. Update the iPhone app to 1.2.17 and the Android app to 1.4.30 to try the phone changes.
