@@ -205,12 +205,12 @@ const PLAN_COLUMNS: PlanColumn[] = [
   {
     name: 'Standard',
     group: 'You bring the AI',
-    best: 'Two computers, your own API keys.',
+    best: 'Two devices, your own API keys.',
   },
   {
     name: 'Premium',
     group: 'You bring the AI',
-    best: 'Lifetime updates on up to 3 computers.',
+    best: 'Lifetime updates on up to 3 devices.',
   },
   {
     name: 'Teams',
@@ -1237,7 +1237,7 @@ function licenseRows(
     { text: '{p0} free updates', strong: lifetime ? 'Lifelong' : '1 year' },
     isTeams
       ? {
-          text: '{p0} computer per seat',
+          text: '{p0} device per seat',
           strong: '1',
           desc: 'Each person signs in with their own account. More seats any time at {p0} each.',
           descValues: { p0: seatPrice },

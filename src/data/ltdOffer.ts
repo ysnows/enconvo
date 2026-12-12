@@ -22,7 +22,7 @@ const LTD_PLAN_DETAILS = [
   {
     key: 'standard',
     name: 'Standard',
-    description: 'Full desktop features on 2 computers with 1 year of updates.',
+    description: 'Full desktop features on 2 devices with 1 year of updates.',
     devices: '2 devices',
     deviceCount: 2,
     updates: '1 year of free updates',
@@ -32,7 +32,7 @@ const LTD_PLAN_DETAILS = [
     key: 'premium',
     name: 'Premium',
     description:
-      'Full desktop features on up to 3 computers with lifetime updates.',
+      'Full desktop features on up to 3 devices with lifetime updates.',
     devices: '3 devices',
     deviceCount: 3,
     updates: 'Lifetime free updates',
@@ -42,9 +42,9 @@ const LTD_PLAN_DETAILS = [
     key: 'teams',
     name: 'Teams',
     description:
-      '5 individual accounts, 1 computer per seat, with lifetime updates.',
-    // One computer per Seat, so the per-computer price is the per-seat price.
-    devices: '5 seats, one computer each',
+      '5 individual accounts, 1 device per seat, with lifetime updates.',
+    // One device per Seat, so the per-device price is the per-seat price.
+    devices: '5 seats, one device each',
     deviceCount: 5,
     updates: 'Lifetime free updates',
     bonusPoints: '250,000 Cloud points',

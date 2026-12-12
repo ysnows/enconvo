@@ -1301,10 +1301,10 @@ test('Multi-Mac plans show the per-Mac price of the amount the buyer will actual
         .join(' ')
       if (perMac[plan.key])
         assert(
-          text.includes(`${perMac[plan.key]} per computer`),
+          text.includes(`${perMac[plan.key]} per device`),
           `${via} ${plan.key}: ${text}`
         )
-      else assert(!text.includes('per computer'))
+      else assert(!text.includes('per device'))
     }
   }
 })
@@ -1354,9 +1354,9 @@ test('Only the KenMoo offer shows the claimable ticket, and claiming it never ga
 
 test('The Mac-count finder matches each answer to the right plan at the price the buyer will pay', () => {
   const fits = {
-    standard: ['$29.40 once ($14.70 per computer).', 'You save $19.60.'],
-    premium: ['$59.40 once ($19.80 per computer).', 'You save $39.60.'],
-    teams: ['$83.40 once ($16.68 per computer).', 'You save $55.60.'],
+    standard: ['$29.40 once ($14.70 per device).', 'You save $19.60.'],
+    premium: ['$59.40 once ($19.80 per device).', 'You save $39.60.'],
+    teams: ['$83.40 once ($16.68 per device).', 'You save $55.60.'],
   }
   for (const [plan, phrases] of Object.entries(fits)) {
     const { tree } = pageFor({ state: { fit: plan } })
@@ -1381,7 +1381,7 @@ test('The Mac-count finder matches each answer to the right plan at the price th
   const fullPrice = textOf(
     pageFor({ query: {}, state: { fit: 'premium' } }).tree
   )
-  assert(fullPrice.includes('$99.00 once ($33.00 per computer).'))
+  assert(fullPrice.includes('$99.00 once ($33.00 per device).'))
   assert(!fullPrice.includes('You save'))
 })
 

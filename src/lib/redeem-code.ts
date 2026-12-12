@@ -95,8 +95,8 @@ export const TEAMS_CODE_REFUSALS = [
 ] as const
 
 export const LICENSES: Record<LicenseCodeTier, { name: string; devices: string; updates: string }> = {
-    standard: { name: 'Standard', devices: '2 computers', updates: '1 year of free updates' },
-    premium: { name: 'Premium', devices: 'Up to 3 computers', updates: 'Lifetime free updates' },
+    standard: { name: 'Standard', devices: '2 devices', updates: '1 year of free updates' },
+    premium: { name: 'Premium', devices: 'Up to 3 devices', updates: 'Lifetime free updates' },
     teams: { name: 'Teams', devices: '1 per Seat', updates: 'Lifetime free updates' },
 }
 

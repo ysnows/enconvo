@@ -249,7 +249,7 @@ test('the license card follows its tier, and Teams shows its seat price', async 
   assert.ok(premium.includes('<strong>3</strong> devices'))
   const teams = await renderPricing('annual', { license: 'Teams' })
   assert.ok(teams.includes('Buy Teams License'))
-  assert.ok(teams.includes('<strong>1</strong> computer per seat'))
+  assert.ok(teams.includes('<strong>1</strong> device per seat'))
   assert.ok(teams.includes('<strong>250,000</strong> Cloud points to share'))
 })
 

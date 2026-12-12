@@ -59,7 +59,7 @@ const faqs = [
   ],
   [
     'How does Teams work?',
-    'This offer covers a five-seat Teams license. You become the Team admin and hold the first seat, then assign the other four by email in Enconvo under Settings → Account → Teams. Each person signs in with their own Enconvo account on one computer and keeps their own chats, memory and knowledge bases.',
+    'This offer covers a five-seat Teams license. You become the Team admin and hold the first seat, then assign the other four by email in Enconvo under Settings → Account → Teams. Each person signs in with their own Enconvo account on one device and keeps their own chats, memory and knowledge bases.',
   ],
   [
     'What happens after payment?',
@@ -93,10 +93,10 @@ const unlocks = [
 const finderOptions: { plan: LtdPlanKey; label: string; hint?: string }[] = [
   {
     plan: 'standard',
-    label: '1–2 computers',
+    label: '1–2 devices',
     hint: 'Want lifetime updates too? Premium includes them.',
   },
-  { plan: 'premium', label: '3 computers' },
+  { plan: 'premium', label: '3 devices' },
   {
     plan: 'teams',
     label: 'Team of 5',
@@ -155,7 +155,7 @@ function planPriceNote(
   return plan.deviceCount > 1
     ? `one-time · ${formatUsd(
         Math.round(ltdPriceCents(plan, affiliateCode, now) / plan.deviceCount)
-      )} per computer`
+      )} per device`
     : 'one-time payment'
 }
 
@@ -220,9 +220,9 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
   const progress = selected || fitPlan ? 2 : 1
   const steps = [
     ['Discount unlocked', 'Through the KenMoo link'],
-    ['Pick your plan', 'Match it to your computers'],
+    ['Pick your plan', 'Match it to your devices'],
     ['Sign in and pay', 'Secure Stripe checkout'],
-    ['Activate on your computers', 'Sign in to Enconvo'],
+    ['Activate on your devices', 'Sign in to Enconvo'],
   ]
 
   // Buyers returning from sign-in or a canceled checkout land at the top of the
@@ -619,7 +619,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
 
           <div id="plans" className={styles.finder}>
             <h2 id="finder-title">
-              {t('How many computers will you use Enconvo on?')}
+              {t('How many devices will you use Enconvo on?')}
             </h2>
             <div
               role="radiogroup"
@@ -653,7 +653,7 @@ export default function LtdPage({ initialAffiliateCode, now }: LtdPageProps) {
                       price: formatUsd(ltdPriceCents(fitPlan, affiliateCode, now)),
                       perMac:
                         fitPlan.deviceCount > 1
-                          ? t(' ({price} per computer)', {
+                          ? t(' ({price} per device)', {
                               price: formatUsd(
                                 Math.round(
                                   ltdPriceCents(fitPlan, affiliateCode, now) /

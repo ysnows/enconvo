@@ -746,7 +746,7 @@ function OwnedRedeemView({
                           'Lifetime {p0} license ({p1}, {p2}) with {p3} one-time Cloud points',
                           {
                             p0: tierName,
-                            p1: t(licenseInfo?.devices ?? '2 computers'),
+                            p1: t(licenseInfo?.devices ?? '2 devices'),
                             p2: t(licenseInfo?.updates ?? '1 year of free updates'),
                             p3: points.toLocaleString(locale),
                           }
@@ -1117,7 +1117,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                   <p className="mt-5 max-w-xl text-lg leading-8 text-content-body">
                     <I18nText
                       source={
-                        'This code makes your Enconvo account the Team admin of {p0} lifetime Seats, each one a computer with Premium features, with {p1} Cloud points to share with your team.'
+                        'This code makes your Enconvo account the Team admin of {p0} lifetime Seats, each one a device with Premium features, with {p1} Cloud points to share with your team.'
                       }
                       values={{
                         p0: <span className="font-semibold text-content">{seats.toLocaleString(locale)}</span>,
@@ -1270,7 +1270,7 @@ export default function RedeemCodePage(props: RedeemPageProps) {
                       </div>
                     )}
                     <div className="flex items-baseline justify-between gap-4 py-4">
-                      <dt className="text-content-muted">{t('Computers')}</dt>
+                      <dt className="text-content-muted">{t('Devices')}</dt>
                       <dd className="text-content">{t(license.devices)}</dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-4 py-4">
