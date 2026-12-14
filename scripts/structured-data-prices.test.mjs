@@ -289,6 +289,7 @@ async function renderCloudPricingPage(now) {
     '@/lib/cloud-pricing': { fetchPricingCatalog: async () => null },
     '@/lib/cloud-pricing-format': format,
     '@/lib/cloud-pricing-copy': copy,
+    '@/lib/cloud-plan-quotas': await load('../src/lib/cloud-plan-quotas.ts', {}),
   })
   const tree = pageModule.default({ renderedAt: now })
   const heads = [...elements(tree)].filter((el) => el.type === HeadStub)

@@ -38,7 +38,7 @@ export const socialPages: Record<string, SocialPage> = {
   '/cloud-pricing': {
     title: 'Cloud Pricing: Models & Point Rates | Enconvo',
     description:
-      'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.',
+      'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Starter, Plus, Pro, and Max plans.',
     image: '/og/enconvo-cloud-pricing-v1.jpg',
     imageAlt:
       'Enconvo Cloud pricing overview displaying Chat, Images, Video, Speech, and Search point rates.',

@@ -489,7 +489,7 @@ export function describeRedeemOutcome(result: RedeemResult, _locale = 'en-US'): 
             title: 'Referral code saved',
             body:
                 pct > 0
-                    ? `You get ${pct}% off your first Lifetime license or Cloud plan within ${days} days, applied automatically at checkout.`
+                    ? `You get ${pct}% off your first Lifetime license or Plus, Pro or Max plan within ${days} days, applied automatically at checkout.`
                     : 'Your referral code is saved on your account.',
         }
     }

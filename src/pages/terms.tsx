@@ -83,7 +83,7 @@ export default function Terms() {
           </h2>
           <p className="mt-6">
             {t(
-              'You can start using Enconvo for free. Some features need a paid plan: a one-time license (Standard, Premium or Teams) or an Enconvo Cloud subscription (Plus, Pro or Max). Prices are shown on the pricing page and at checkout, in US dollars plus any tax.'
+              'You can start using Enconvo for free. Some features need a paid plan: a one-time license (Standard, Premium or Teams) or an Enconvo Cloud subscription (Starter, Plus, Pro or Max). Prices are shown on the pricing page and at checkout, in US dollars plus any tax.'
             )}
           </p>
           <p className="mt-6">

@@ -559,6 +559,7 @@ test('Codex R3 #11: product-scoped Teams+seat coupons, exact line quantities, an
       formatTierDiscount: () => '',
       tightenCjkSpacing: s => s,
     },
+    '@/lib/cloud-plan-quotas': await loadTs('../src/lib/cloud-plan-quotas.ts'),
   })
   const stdCompare = pricingMod.planPrice({ name: 'Standard', group: 'You bring the AI', best: '' }, false, now, friend10)
   const expectedStd = offerLib.resolvePlanPricingOffer(friend10, {
@@ -613,6 +614,7 @@ test('Codex R4 #9: monthly-only Cloud coupon shows on monthly price (matching Ch
       formatTierDiscount: () => '',
       tightenCjkSpacing: s => s,
     },
+    '@/lib/cloud-plan-quotas': await loadTs('../src/lib/cloud-plan-quotas.ts'),
   })
 
   const now = Date.parse('2026-12-10T00:00:00Z')

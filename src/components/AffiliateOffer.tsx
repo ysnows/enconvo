@@ -21,7 +21,7 @@ export function AffiliateOffer() {
         {offer.referrerName ? (
           <I18nText
             source={
-              '{p0} gave you {p1}% off your first Lifetime license or Cloud plan — applied automatically at checkout.'
+              '{p0} gave you {p1}% off your first Lifetime license or Plus, Pro or Max plan — applied automatically at checkout.'
             }
             values={{
               p0: <strong dir="auto">{offer.referrerName}</strong>,
@@ -31,7 +31,7 @@ export function AffiliateOffer() {
         ) : (
           <I18nText
             source={
-              'Friend discount −{p0}% is applied automatically at checkout on your first Lifetime license or Cloud plan.'
+              'Friend discount −{p0}% is applied automatically at checkout on your first Lifetime license or Plus, Pro or Max plan.'
             }
             values={{ p0: offer.percentOff }}
           />

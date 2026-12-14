@@ -12,7 +12,7 @@ For a complete plain-text product, platform, pricing, privacy, and FAQ reference
 - [Download](https://www.enconvo.com/download): Native Mac installers (Apple Silicon and Intel, macOS 14 or later) and 64-bit Windows and Linux installers.
 - [Android companion app](https://www.enconvo.com/android): Google Play and APK downloads for Android 9 or later, pairing with Mac, Windows, or Linux over end-to-end encryption.
 - [Use cases and walkthroughs](https://www.enconvo.com/use-cases): Searchable video walkthroughs for desktop app automation, Excel, writing, research, dictation, email triage, and workflows.
-- [Cloud pricing](https://www.enconvo.com/cloud-pricing): Live Enconvo Cloud point rates across language, image, video, speech, search, and document services, plus Plus, Pro, and Max plans.
+- [Cloud pricing](https://www.enconvo.com/cloud-pricing): Live Enconvo Cloud point rates across language, image, video, speech, search, and document services, plus Starter, Plus, Pro, and Max plans.
 - [Releases and changelog](https://www.enconvo.com/changelog): Stable releases and numbered beta build notes.
 - [Affiliate program](https://www.enconvo.com/affiliate): Recurring cash commission terms and monthly USD payouts via PayPal or Wise.
 
@@ -28,7 +28,7 @@ For a complete plain-text product, platform, pricing, privacy, and FAQ reference
 
 - Free tier ($0 forever): Core desktop features, unlimited own-key and local AI, 5,000 one-time Cloud points, 1 device, and Free limits on meetings, captions, Live Talk, knowledge bases, workflows, scheduled tasks, and IM bots.
 - Lifetime Licenses (one-time payment): Standard, Premium, and Teams unlock all desktop features and remove Free caps; own-key and local AI stay unlimited. 30-day money-back guarantee.
-- Enconvo Cloud plans (monthly or annual): Plus, Pro, and Max unlock all desktop features while subscribed and add monthly Cloud points with no API key setup. Licenses and Cloud plans stack.
+- Enconvo Cloud plans (monthly or annual): Starter, Plus, Pro, and Max lift Free desktop caps while subscribed and add monthly Cloud points with no API key setup (Desktop Sync starts at Plus; Max is monthly only). Licenses and Cloud plans stack.
 
 ## Documentation and legal
 

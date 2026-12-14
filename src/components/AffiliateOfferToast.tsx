@@ -94,7 +94,7 @@ export function AffiliateOfferToast() {
           <p className="mt-0.5 text-[13px] leading-[18px] text-content-muted">
             {offer.kind === 'friend' && offer.percentOff
               ? t(
-                  'Applies automatically to your first Lifetime license or Cloud plan.'
+                  'Applies automatically to your first Lifetime license or Plus, Pro or Max plan.'
                 )
               : t(offerTerms(offer))}
           </p>

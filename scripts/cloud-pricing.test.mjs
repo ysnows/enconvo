@@ -43,6 +43,7 @@ async function load(path, mock = {}) {
 
 const format = await load('../src/lib/cloud-pricing-format.ts')
 const copy = await load('../src/lib/cloud-pricing-copy.ts')
+const planQuotasLib = await load('../src/lib/cloud-plan-quotas.ts')
 const localeTools = await load('../src/i18n/locale.ts')
 
 const OTHER_LOCALES = [
@@ -101,6 +102,25 @@ const SAMPLE_CATALOG = {
   ],
   providers: ['DeepSeek', 'Moonshot', 'OpenAI', 'Enconvo'],
   offerings: [
+    {
+      id: 'language-models.deepseek.deepseek-flash',
+      title: 'DeepSeek V4.1 Flash',
+      provider: 'DeepSeek',
+      category: 'language-models',
+      status: 'active',
+      billingUnit: '1M tokens',
+      description: 'Input, output, and cache tokens are priced separately.',
+      formula: {
+        kind: 'token',
+        components: {
+          inputTokens: { usdPerMillion: 0.15 },
+          outputTokens: { usdPerMillion: 0.6 },
+          cacheReadTokens: { usdPerMillion: 0.003 },
+        },
+      },
+      source: { label: 'DeepSeek pricing', url: 'https://example.com', verifiedAt: '2026-12-14' },
+      estimable: true,
+    },
     {
       id: 'language-models.deepseek.deepseek-v4-pro',
       title: 'DeepSeek V4 Pro',
@@ -245,6 +265,7 @@ async function renderPage({
     '@/lib/cloud-pricing': { fetchPricingCatalog: async () => SAMPLE_CATALOG },
     '@/lib/cloud-pricing-format': format,
     '@/lib/cloud-pricing-copy': copy,
+    '@/lib/cloud-plan-quotas': planQuotasLib,
   })
   return renderToStaticMarkup(
     React.createElement(pageModule.default, { renderedAt: now })
@@ -391,6 +412,86 @@ test('mobile Cloud pricing rows put the price summary on a full-width second row
     html.includes('col-start-2 row-start-1 mt-0.5 h-4 w-4 justify-self-end'),
     'chevron is explicitly placed in mobile column 2 row 1'
   )
+})
+
+test('S1 & Codex #23: /cloud-pricing shows monthly dollar quotas and list prices with no % off, Boost badges, or <s> tags', async () => {
+  const expectedFlash = [
+    ['starter', 'Starter', '$50', '$10', '$25', null],
+    ['plus', 'Plus', '$100', '$20', '$50', null],
+    ['pro', 'Pro', '$500', '$100', '$250', '$100'],
+    ['max', 'Max', '$1,000', '$200', '$500', '$400'],
+  ]
+  for (const [tier, name, flashMonth, fiveH, week, fourMore] of expectedFlash) {
+    const html = await renderPage({
+      state: { activeTier: tier, expandedId: 'language-models.deepseek.deepseek-flash' },
+    })
+    assert.doesNotMatch(html, /%\s*off/i, `${tier}: must never show % off`)
+    assert.doesNotMatch(html, /\bBoost\b/, `${tier}: must never show Boost badge/header`)
+    assert.doesNotMatch(html, /<s[\s>]/i, `${tier}: must never render struck-through <s> price`)
+    assert.ok(
+      html.includes(`${name}: ${flashMonth}/month (up to ${fiveH} every 5 hours and ${week} a week)`),
+      `${tier}: Flash row shows monthly quota and 5h/week windows`
+    )
+    assert.ok(
+      html.includes('Welcome and top-up points run DeepSeek V4.1 Flash at 10× their value, with no 5-hour or weekly limit.'),
+      `${tier}: expanded Flash row explains 10× own-point rate with no windows`
+    )
+
+    const fourMoreExpanded = await renderPage({
+      state: { activeTier: tier, expandedId: 'language-models.deepseek.deepseek-v4-pro' },
+    })
+    if (fourMore) {
+      assert.ok(
+        fourMoreExpanded.includes(`${name}: ${fourMore}/month`),
+        `${tier}: DeepSeek V4 Pro shows ${fourMore}/month quota`
+      )
+      assert.ok(
+        fourMoreExpanded.includes(`On ${name}, your plan points cover up to ${fourMore}/month of this model.`),
+        `${tier}: expanded DeepSeek V4 Pro explains plan quota`
+      )
+    } else {
+      assert.ok(
+        !fourMoreExpanded.includes('$100/month') || tier === 'plus',
+        `${tier}: does not leak Pro/Max four-model quota on Starter`
+      )
+      assert.ok(
+        !fourMoreExpanded.includes('$400/month'),
+        `${tier}: does not leak Max four-model quota`
+      )
+      assert.ok(
+        !fourMoreExpanded.includes('your plan points cover up to') ||
+          !fourMoreExpanded.includes('of this model.'),
+        `${tier}: expanded DeepSeek V4 Pro omits Pro/Max quota banner`
+      )
+    }
+  }
+})
+
+test('Codex #26: cloudPlanQuotasFrom uses live catalog.planQuotas and falls back to defaults', () => {
+  assert.deepEqual(planQuotasLib.cloudPlanQuotasFrom(null), planQuotasLib.DEFAULT_CLOUD_PLAN_QUOTAS)
+  const live = planQuotasLib.cloudPlanQuotasFrom({
+    planQuotas: {
+      deepseekMultiplier: 0.2,
+      boostModels: ['deepseek-v4-pro'],
+      tiers: {
+        starter: {
+          tier: 'starter',
+          allowancePoints: 250_000,
+          deepseekMonthUsd: 25,
+          deepseekFiveHourUsd: 5,
+          deepseekWeekUsd: 12.5,
+          boostMonthUsd: null,
+          boostModels: [],
+          otherMonthUsd: 5,
+        },
+      },
+    },
+  })
+  assert.equal(live.starter.flash, 25)
+  assert.equal(live.starter.fiveHours, 5)
+  assert.equal(live.starter.week, 12.5)
+  assert.equal(live.starter.fourMore, null)
+  assert.equal(live.pro.flash, 500)
 })
 
 test('catalog copy keys are covered in all 11 catalogs and /cloud-pricing slice, and Boost never suggests speed', async () => {

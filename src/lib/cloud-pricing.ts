@@ -1,3 +1,10 @@
+import type {
+  CatalogPlanQuotas,
+  CatalogTierPlanQuota,
+} from './cloud-plan-quotas'
+
+export type { CatalogPlanQuotas, CatalogTierPlanQuota }
+
 export const CLOUD_PRICING_API_ORIGIN =
   process.env.NEXT_PUBLIC_CLOUD_PRICING_API_ORIGIN || 'https://api.enconvo.com'
 
@@ -113,6 +120,7 @@ export interface PricingCatalog {
   }>
   providers: string[]
   offerings: PricingOffering[]
+  planQuotas?: CatalogPlanQuotas
 }
 
 export interface PricingEstimate {

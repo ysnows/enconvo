@@ -212,7 +212,7 @@ function list(items: string[]) {
 /** The pricing section's sentence for `offer`, such as "40% off Standard, Premium and Teams." after the code. */
 export function offerTerms(offer: AffiliateOffer): string {
     if (offer.kind === 'friend' && offer.percentOff) {
-        return `${offer.percentOff}% off your first Lifetime license or Cloud plan. On a Cloud plan, it covers the first payment.`
+        return `${offer.percentOff}% off your first Lifetime license or Plus, Pro or Max plan. On a Cloud plan, it covers the first payment.`
     }
     const discount = offer.percentOff ? `${offer.percentOff}% off` : money(offer.amountOff ?? 0) + ' off'
     let terms = `${discount} ${offer.allPlans ? 'any plan' : list(offer.plans)}.`

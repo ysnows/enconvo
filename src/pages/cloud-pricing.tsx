@@ -16,10 +16,13 @@ import {
   type PricingOffering,
   type TokenUsageKey,
 } from '@/lib/cloud-pricing'
+import { formatCompactPointsPerMonth } from '@/lib/cloud-pricing-format'
 import {
-  formatCompactPointsPerMonth,
-  formatTierDiscount,
-} from '@/lib/cloud-pricing-format'
+  cloudPlanQuotasFrom,
+  isDeepseekFlashOffering,
+  type CloudPlanModelQuotas,
+  type CloudPlanTierId,
+} from '@/lib/cloud-plan-quotas'
 import { translateCatalogCopy } from '@/lib/cloud-pricing-copy'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
@@ -170,7 +173,7 @@ function isFreeFormula(formula: BillingFormula): boolean {
   return formula.usdPerUnit === 0
 }
 
-type Tier = 'starter' | 'plus' | 'pro' | 'max'
+type Tier = CloudPlanTierId
 
 /**
  * The catalog's categories by id, in the English the catalog sends. They are written out here so
@@ -186,42 +189,56 @@ const CATEGORY_LABELS: Record<string, string> = {
   'data-documents': 'Data & documents',
 }
 
-function effectivePoints(
-  usdPerMillion: number,
-  usdPerPoint: number,
-  discount: number | null
-) {
-  const base = pointsForUsd(usdPerMillion, usdPerPoint)
-  return discount == null ? base : base * discount
-}
+type OfferingPlanQuota =
+  | {
+      kind: 'flash'
+      monthUsd: number
+      fiveHoursUsd: number
+      weekUsd: number
+    }
+  | {
+      kind: 'four_more'
+      monthUsd: number
+    }
 
-function discountForTier(tier: Tier, offering: PricingOffering): number | null {
-  if (!offering.tierDiscounts) return null
-  if (tier === 'starter' || tier === 'plus') return null
-  return tier === 'pro'
-    ? offering.tierDiscounts.pro
-    : offering.tierDiscounts.max
+function offeringPlanQuota(
+  offering: PricingOffering,
+  quotas: CloudPlanModelQuotas
+): OfferingPlanQuota | null {
+  if (isDeepseekFlashOffering(offering)) {
+    return {
+      kind: 'flash',
+      monthUsd: quotas.flash,
+      fiveHoursUsd: quotas.fiveHours,
+      weekUsd: quotas.week,
+    }
+  }
+  if (offering.tierDiscounts && quotas.fourMore !== null) {
+    return {
+      kind: 'four_more',
+      monthUsd: quotas.fourMore,
+    }
+  }
+  return null
 }
 
 function FormulaSummary({
   offering,
   usdPerPoint,
-  activeTier,
+  tierName,
+  planQuota,
   promotion,
 }: {
   offering: PricingOffering
   usdPerPoint: number
-  activeTier: Tier
+  tierName: string
+  planQuota: OfferingPlanQuota | null
   promotion: PromotionStatus
 }) {
   const { t, locale } = useI18n()
-  const { NUMBER, POINTS, USD, DATE_SHORT } = useMemo(
-    () => pricingFormats(locale),
-    [locale]
-  )
+  const { POINTS, USD } = useMemo(() => pricingFormats(locale), [locale])
 
   const formula = offering.formula
-  const discount = discountForTier(activeTier, offering)
 
   if (isFreeFormula(formula)) {
     if (promotion.kind === 'active') {
@@ -264,11 +281,7 @@ function FormulaSummary({
     const primary = entries[0]
     if (!primary) return <span className="text-content-muted">—</span>
     const [key, rate] = primary
-    const discounted = effectivePoints(
-      rate!.usdPerMillion,
-      usdPerPoint,
-      discount
-    )
+    const listPoints = pointsForUsd(rate!.usdPerMillion, usdPerPoint)
     const tokenLabel = TOKEN_LABELS[key as TokenUsageKey] || key
     const translatedTokenLabel =
       locale === 'en' ? tokenLabel.toLowerCase() : t(tokenLabel)
@@ -276,16 +289,11 @@ function FormulaSummary({
       <div className="space-y-0.5">
         <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <span className="text-[13px] font-medium text-content">
-            {POINTS.format(discounted)} {t(' pts')}
+            {POINTS.format(listPoints)} {t(' pts')}
           </span>
           <span className="text-[11px] text-content-ash">
             {t('/ 1M {p0}', { p0: translatedTokenLabel })}
           </span>
-          {discount != null && discount < 1 && (
-            <span className="rounded bg-signal-blue/15 px-1.5 py-px text-[10px] font-medium text-signal-blue">
-              {formatTierDiscount(discount, locale, t)}
-            </span>
-          )}
         </div>
         {entries.length > 1 && (
           <div className="text-[11px] text-content-ash">
@@ -299,12 +307,30 @@ function FormulaSummary({
             )}
           </div>
         )}
+        {planQuota?.kind === 'flash' && (
+          <div className="text-[11px] text-signal-green">
+            {t('{p0}: {p1}/month (up to {p2} every 5 hours and {p3} a week)', {
+              p0: t(tierName),
+              p1: dollars(planQuota.monthUsd),
+              p2: dollars(planQuota.fiveHoursUsd),
+              p3: dollars(planQuota.weekUsd),
+            })}
+          </div>
+        )}
+        {planQuota?.kind === 'four_more' && (
+          <div className="text-[11px] text-signal-blue">
+            {t('{p0}: {p1}/month', {
+              p0: t(tierName),
+              p1: dollars(planQuota.monthUsd),
+            })}
+          </div>
+        )}
       </div>
     )
   }
 
   if (formula.kind === 'flat') {
-    const points = effectivePoints(formula.usdPerUnit, usdPerPoint, discount)
+    const points = pointsForUsd(formula.usdPerUnit, usdPerPoint)
     return (
       <div>
         <div className="text-[13px] font-medium text-content">
@@ -324,7 +350,7 @@ function FormulaSummary({
     const multiplier =
       formula.unit === 'second' ? 3600 : formula.unit === 'minute' ? 60 : 1
     const hourlyUsd = formula.usdPerUnit * multiplier
-    const points = effectivePoints(hourlyUsd, usdPerPoint, discount)
+    const points = pointsForUsd(hourlyUsd, usdPerPoint)
     return (
       <div>
         <div className="text-[13px] font-medium text-content">
@@ -358,15 +384,12 @@ function FormulaSummary({
 function FormulaDetails({
   formula,
   usdPerPoint,
-  discount,
 }: {
   formula: BillingFormula
   usdPerPoint: number
-  /** The offering's own rate for the tier shown; null when it has none. */
-  discount: number | null
 }) {
   const { t, locale } = useI18n()
-  const { NUMBER, POINTS, USD, DATE_SHORT } = useMemo(
+  const { NUMBER, POINTS, USD } = useMemo(
     () => pricingFormats(locale),
     [locale]
   )
@@ -385,9 +408,7 @@ function FormulaDetails({
                   {t(TOKEN_LABELS[key as TokenUsageKey] || key)}
                 </span>
                 <span className="text-right text-content">
-                  {POINTS.format(
-                    effectivePoints(rate.usdPerMillion, usdPerPoint, discount)
-                  )}{' '}
+                  {POINTS.format(pointsForUsd(rate.usdPerMillion, usdPerPoint))}{' '}
                   {t(' pts / 1M')}
                   <span className="ml-2 text-content-ash">
                     {USD.format(rate.usdPerMillion)}
@@ -413,11 +434,7 @@ function FormulaDetails({
                     <span>{t(TOKEN_LABELS[key as TokenUsageKey] || key)}</span>
                     <span className="text-content">
                       {POINTS.format(
-                        effectivePoints(
-                          rate.usdPerMillion,
-                          usdPerPoint,
-                          discount
-                        )
+                        pointsForUsd(rate.usdPerMillion, usdPerPoint)
                       )}{' '}
                       {t(' pts / 1M ')}
                       <span className="ml-2 text-content-ash">
@@ -439,9 +456,7 @@ function FormulaDetails({
           source={'Each {p0} costs {p1} points ({p2} usage equivalent).'}
           values={{
             p0: translateCatalogCopy(formula.unit, t),
-            p1: POINTS.format(
-              effectivePoints(formula.usdPerUnit, usdPerPoint, discount)
-            ),
+            p1: POINTS.format(pointsForUsd(formula.usdPerUnit, usdPerPoint)),
             p2: USD.format(formula.usdPerUnit),
           }}
         />
@@ -476,7 +491,6 @@ function FormulaDetails({
             key={index}
             formula={part}
             usdPerPoint={usdPerPoint}
-            discount={discount}
           />
         ))}
       </div>
@@ -494,21 +508,20 @@ function PricingRow({
   catalog,
   expanded,
   onToggle,
-  activeTier,
+  tierName,
+  tierQuotas,
   now,
 }: {
   offering: PricingOffering
   catalog: PricingCatalog
   expanded: boolean
   onToggle: () => void
-  activeTier: Tier
+  tierName: string
+  tierQuotas: CloudPlanModelQuotas
   now: Date
 }) {
   const { t, locale } = useI18n()
-  const { NUMBER, POINTS, USD, DATE_SHORT } = useMemo(
-    () => pricingFormats(locale),
-    [locale]
-  )
+  const { DATE_SHORT } = useMemo(() => pricingFormats(locale), [locale])
 
   const category = catalog.categories.find(
     (item) => item.id === offering.category
@@ -520,6 +533,7 @@ function PricingRow({
   )
   const showPromoAccent =
     isFreeFormula(offering.formula) && promotion.kind === 'active'
+  const planQuota = offeringPlanQuota(offering, tierQuotas)
   return (
     <div
       className={`group/row relative border-b border-hairline last:border-b-0 ${
@@ -552,30 +566,18 @@ function PricingRow({
                 {t('New')}
               </span>
             )}
-            {offering.tierDiscounts && (
+            {planQuota && (
               <span
-                className="shrink-0 rounded border border-signal-blue/30 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-blue"
-                title={t('Boost model: Pro {p0}, Max {p1}', {
-                  p0: formatTierDiscount(offering.tierDiscounts.pro, locale, t),
-                  p1: formatTierDiscount(offering.tierDiscounts.max, locale, t),
-                })}
+                className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                  planQuota.kind === 'flash'
+                    ? 'border-signal-green/30 bg-signal-green/10 text-signal-green'
+                    : 'border-signal-blue/30 bg-signal-blue/10 text-signal-blue'
+                }`}
               >
-                {t('Boost')}
-                <span className="sr-only">
-                  {' — '}
-                  {t('Boost model: Pro {p0}, Max {p1}', {
-                    p0: formatTierDiscount(
-                      offering.tierDiscounts.pro,
-                      locale,
-                      t
-                    ),
-                    p1: formatTierDiscount(
-                      offering.tierDiscounts.max,
-                      locale,
-                      t
-                    ),
-                  })}
-                </span>
+                {t('{p0}/mo on {p1}', {
+                  p0: dollars(planQuota.monthUsd),
+                  p1: t(tierName),
+                })}
               </span>
             )}
             {offering.status === 'preview' && (
@@ -601,7 +603,8 @@ function PricingRow({
           <FormulaSummary
             offering={offering}
             usdPerPoint={catalog.pointPolicy.usdPerPoint}
-            activeTier={activeTier}
+            tierName={tierName}
+            planQuota={planQuota}
             promotion={promotion}
           />
         </div>
@@ -625,51 +628,47 @@ function PricingRow({
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-content-ash">
                 {t('Billing formula')}
               </div>
-              {offering.tierDiscounts && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-content-ash">
-                  <span className="text-signal-blue">
-                    {t('Boost model: Pro {p0}, Max {p1}', {
-                      p0: formatTierDiscount(
-                        offering.tierDiscounts.pro,
-                        locale,
-                        t
-                      ),
-                      p1: formatTierDiscount(
-                        offering.tierDiscounts.max,
-                        locale,
-                        t
-                      ),
-                    })}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    <I18nText
-                      source={'Viewing at {p0}'}
-                      values={{
-                        p0: (
-                          <span className="text-content">
-                            {activeTier === 'starter'
-                              ? t('Starter (no Boost discount)')
-                              : activeTier === 'plus'
-                              ? t('Plus (no Boost discount)')
-                              : activeTier === 'pro'
-                              ? t('Pro')
-                              : t('Max')}
-                          </span>
-                        ),
-                      }}
-                    />
-                  </span>
-                </div>
-              )}
+              <div className="text-[10px] text-content-ash">
+                {t('List price')}
+              </div>
             </div>
             <div className="mt-3">
               <FormulaDetails
                 formula={offering.formula}
                 usdPerPoint={catalog.pointPolicy.usdPerPoint}
-                discount={discountForTier(activeTier, offering)}
               />
             </div>
+            {planQuota?.kind === 'flash' && (
+              <div className="mt-3 space-y-1.5 rounded-md border border-signal-green/25 bg-signal-green/10 px-3 py-2.5 text-xs leading-5 text-content">
+                <p>
+                  {t(
+                    'On {p0}, your plan points cover up to {p1}/month of DeepSeek V4.1 Flash (up to {p2} every 5 hours and {p3} a week). Past a window, top-up points run at the same low rate first, then plan points at list price.',
+                    {
+                      p0: t(tierName),
+                      p1: dollars(planQuota.monthUsd),
+                      p2: dollars(planQuota.fiveHoursUsd),
+                      p3: dollars(planQuota.weekUsd),
+                    }
+                  )}
+                </p>
+                <p className="text-content-muted">
+                  {t(
+                    'Welcome and top-up points run DeepSeek V4.1 Flash at 10× their value, with no 5-hour or weekly limit.'
+                  )}
+                </p>
+              </div>
+            )}
+            {planQuota?.kind === 'four_more' && (
+              <div className="mt-3 rounded-md border border-signal-blue/25 bg-signal-blue/10 px-3 py-2.5 text-xs leading-5 text-content">
+                {t(
+                  'On {p0}, your plan points cover up to {p1}/month of this model. All model quotas share your monthly plan points.',
+                  {
+                    p0: t(tierName),
+                    p1: dollars(planQuota.monthUsd),
+                  }
+                )}
+              </div>
+            )}
             {offering.description && (
               <p className="mt-3 text-xs leading-5 text-content-muted">
                 {translateCatalogCopy(offering.description, t)}
@@ -750,9 +749,8 @@ function CatalogSkeleton() {
 }
 
 // The Cloud plans as the pricing cards on the homepage sell them (src/components/Pricing.tsx).
-// Max is sold monthly only since 2026-12-14. `quotas` are the monthly amounts, in US dollars at
-// list price, that the plan points buy: DeepSeek V4.1 Flash at a tenth of its price, the four
-// Boost models at the tier discount on Pro and Max, and every other model at catalog price.
+// Max is sold monthly only since 2026-12-14. Monthly model dollar quotas live in the shared
+// table in src/lib/cloud-plan-quotas.ts (read from catalog.planQuotas when live).
 const TIERS: Array<{
   id: Tier
   name: string
@@ -761,7 +759,6 @@ const TIERS: Array<{
   monthlyCents: number
   annualCents?: number
   allowancePoints: number
-  quotas: { flash: number; fourMore: number | null; other: number }
   devices: 3 | 5
   soon?: boolean
   highlight?: boolean
@@ -774,7 +771,6 @@ const TIERS: Array<{
     monthlyCents: 500,
     annualCents: 4800,
     allowancePoints: 250_000,
-    quotas: { flash: 50, fourMore: null, other: 5 },
     devices: 3,
   },
   {
@@ -785,7 +781,6 @@ const TIERS: Array<{
     monthlyCents: 1000,
     annualCents: 9600,
     allowancePoints: 500_000,
-    quotas: { flash: 100, fourMore: null, other: 10 },
     devices: 5,
   },
   {
@@ -796,7 +791,6 @@ const TIERS: Array<{
     monthlyCents: 5000,
     annualCents: 48000,
     allowancePoints: 2_500_000,
-    quotas: { flash: 500, fourMore: 100, other: 50 },
     devices: 5,
     highlight: true,
   },
@@ -806,7 +800,6 @@ const TIERS: Array<{
     monthly: '$100',
     monthlyCents: 10000,
     allowancePoints: 5_000_000,
-    quotas: { flash: 1000, fourMore: 400, other: 100 },
     devices: 5,
   },
 ]
@@ -827,7 +820,7 @@ const BILLING_FAQ = [
   ],
   [
     'Why can the final charge vary between requests?',
-    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. Components are summed at full precision and rounded to whole points for the catalog charge; on Boost models, the Pro or Max tier discount is then applied and rounded again to the nearest whole point.',
+    'Each response can contain different token counts, duration, generated units, cache usage, or provider-reported costs. Components are summed at full precision and rounded to whole points for the catalog charge; when a plan quota rate applies, it is applied and rounded with a 1-point minimum on positive paid charges.',
   ],
   [
     'How are refunds or billing corrections handled?',
@@ -848,12 +841,9 @@ export default function CloudPricingPage({
   const sale = lifetimeSale(saleNow)
   const title = t('Cloud Pricing: Models & Point Rates | Enconvo')
   const description = t(
-    'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Plus, Pro, and Max plans.'
+    'Compare live Enconvo Cloud point rates for chat LLMs, image and video generation, speech, web search, and document tools, plus Starter, Plus, Pro, and Max plans.'
   )
-  const { NUMBER, POINTS, USD, DATE_SHORT } = useMemo(
-    () => pricingFormats(locale),
-    [locale]
-  )
+  const { POINTS } = useMemo(() => pricingFormats(locale), [locale])
 
   const [catalog, setCatalog] = useState<PricingCatalog | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -867,6 +857,7 @@ export default function CloudPricingPage({
   const [freeOnly, setFreeOnly] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeTier, setActiveTier] = useState<Tier>('plus')
+  const planQuotas = useMemo(() => cloudPlanQuotasFrom(catalog), [catalog])
   const selectedTier = TIERS.find((item) => item.id === activeTier) ?? TIERS[0]
   const selectedAllowancePoints =
     selectedTier.id === 'plus' && catalog
@@ -1007,7 +998,7 @@ export default function CloudPricingPage({
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-content-muted sm:text-lg">
                 {t(
-                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, including Pro and Max Boost model discounts.'
+                  'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, with monthly model quotas for Starter, Plus, Pro, and Max.'
                 )}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -1055,7 +1046,7 @@ export default function CloudPricingPage({
               )}
               <p className="mt-4 text-[11px] leading-5 text-content-ash">
                 {t(
-                  'USD values are usage equivalents for comparison, not a separate checkout. Formula components stay at full precision and round to whole points for the catalog total (1-point minimum on positive paid charges); on Boost models, the Pro or Max discount is applied to that total and rounded again.'
+                  'USD values are usage equivalents for comparison, not a separate checkout. Formula components stay at full precision and round to whole points for the catalog total (1-point minimum on positive paid charges).'
                 )}
               </p>
             </div>
@@ -1107,7 +1098,7 @@ export default function CloudPricingPage({
               </div>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Every Enconvo Cloud plan unlocks all desktop features and hosted AI with no API keys required. Higher tiers include larger monthly point allowances and Boost discounts — lower prices on DeepSeek V4, MiniMax M3/M3.1 Flash, and GLM-5.3-Flash.'
+                  'Every Enconvo Cloud plan unlocks hosted AI with no API keys required and lifts Free feature caps — Desktop Sync starts at Plus. Higher tiers include larger monthly point allowances and monthly model quotas for DeepSeek V4.1 Flash and four more models.'
                 )}
               </p>
             </div>
@@ -1121,6 +1112,7 @@ export default function CloudPricingPage({
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TIERS.map((tier) => {
               const isActive = activeTier === tier.id
+              const quotas = planQuotas[tier.id]
               return (
                 <button
                   type="button"
@@ -1166,10 +1158,6 @@ export default function CloudPricingPage({
                   {sale ? (
                     <>
                       <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                        <s className="text-sm tabular-nums text-content-ash">
-                          <span className="sr-only">{t('Original price ')}</span>
-                          {tier.monthly}
-                        </s>
                         <span className="text-3xl font-semibold tabular-nums text-content">
                           {usd(saleCents(tier.monthlyCents, saleNow))}
                         </span>
@@ -1221,27 +1209,35 @@ export default function CloudPricingPage({
                   </div>
                   <ul className="mt-3 space-y-1 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
                     <li>
-                      {t('{p0} of DeepSeek V4.1 Flash a month', {
-                        p0: dollars(tier.quotas.flash),
-                      })}
+                      <div>
+                        {t('{p0} of DeepSeek V4.1 Flash a month', {
+                          p0: dollars(quotas.flash),
+                        })}
+                      </div>
+                      <div className="text-[11px] text-content-muted">
+                        {t('Up to {p0} every 5 hours and {p1} a week', {
+                          p0: dollars(quotas.fiveHours),
+                          p1: dollars(quotas.week),
+                        })}
+                      </div>
                     </li>
-                    {tier.quotas.fourMore ? (
+                    {quotas.fourMore ? (
                       <li>
                         {t('{p0} of four more models a month', {
-                          p0: dollars(tier.quotas.fourMore),
+                          p0: dollars(quotas.fourMore),
                         })}
                       </li>
                     ) : null}
                     <li>
                       {t('{p0} of every other model a month', {
-                        p0: dollars(tier.quotas.other),
+                        p0: dollars(quotas.other),
                       })}
                     </li>
                   </ul>
                   <div className="mt-3 text-[11px] text-content-ash">
                     {tier.devices === 3
-                      ? t('3 devices · live catalog prices')
-                      : t('5 devices · live catalog prices')}
+                      ? t('3 devices · Sync starts at Plus')
+                      : t('5 devices · includes Sync')}
                   </div>
                 </button>
               )
@@ -1249,7 +1245,7 @@ export default function CloudPricingPage({
           </div>
           <p className="mt-3 text-[11px] text-content-ash">
             {t(
-              'Choose a tier to preview effective point prices across the catalog below. Settlement always uses the highest tier on your active subscription.'
+              'Choose a plan to preview its monthly allowance and model quotas across the catalog below. All model quotas share your plan points.'
             )}
           </p>
         </section>
@@ -1262,7 +1258,7 @@ export default function CloudPricingPage({
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-content-muted">
                 {t(
-                  'Browse active and preview models across chat, image, video, speech, and web search. Select Plus, Pro, or Max above to preview Boost discounts, then expand any row for its billing formula.'
+                  'Browse active and preview models across chat, image, video, speech, and web search. Select Starter, Plus, Pro, or Max above to preview its monthly model quotas beside list prices, then expand any row for its billing formula.'
                 )}
               </p>
             </div>
@@ -1448,12 +1444,7 @@ export default function CloudPricingPage({
                     {t('Provider')}
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-ash">
-                    {t('Price')}
-                    {(activeTier === 'pro' || activeTier === 'max') && (
-                      <span className="ml-1 normal-case tracking-normal text-signal-blue">
-                        · {activeTier === 'pro' ? t('Pro Boost') : t('Max Boost')}
-                      </span>
-                    )}
+                    {t('List price')}
                   </span>
                   <span />
                 </div>
@@ -1469,7 +1460,8 @@ export default function CloudPricingPage({
                           current === offering.id ? null : offering.id
                         )
                       }
-                      activeTier={activeTier}
+                      tierName={selectedTier.name}
+                      tierQuotas={planQuotas[selectedTier.id]}
                       now={now}
                     />
                   ))
@@ -1566,7 +1558,7 @@ export default function CloudPricingPage({
                   {
                     value: 'Subscription first',
                     label:
-                      'Charges spend the subscription allowance before using purchased top-up points.',
+                      'Charges spend the monthly plan allowance before purchased top-up points. Past a DeepSeek V4.1 Flash 5-hour or weekly window, top-up points run at the same low rate first, then plan points at list price.',
                     large: false,
                     translatedLabel: false,
                   },
@@ -1631,7 +1623,7 @@ export default function CloudPricingPage({
                     {
                       n: '03',
                       title: 'Settle points',
-                      text: 'On Boost models, the Pro or Max tier discount is applied to the catalog points and rounded again to the nearest whole point. Each settled charge is written with an immutable billing snapshot.',
+                      text: 'Plan model quotas and DeepSeek V4.1 Flash 5-hour and weekly windows apply at settlement with a 1-point minimum on positive paid charges; welcome and top-up points run Flash at 10× their value with no windows. Each settled charge is written with an immutable billing snapshot.',
                     },
                   ].map((step) => (
                     <li key={step.n} className="flex gap-4">

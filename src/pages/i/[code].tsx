@@ -456,7 +456,7 @@ export default function InvitePage({
     : t('A friend invited you to Enconvo')
   const shareDescription = hasDiscount
     ? t(
-        'Get {p0}% off your first Lifetime license or Cloud plan within {p1} days, applied automatically at checkout.',
+        'Get {p0}% off your first Lifetime license or Plus, Pro or Max plan within {p1} days, applied automatically at checkout.',
         { p0: discountPercent, p1: windowDays }
       )
     : t(
@@ -710,7 +710,7 @@ export default function InvitePage({
                 <p className="max-w-[600px] text-lg leading-7 text-[#3D3A35]">
                   {hasDiscount
                     ? t(
-                        'Within {p0} days of opening this link, buy any Lifetime license or Cloud plan and {p1}% off is applied automatically at checkout — no code to type.',
+                        'Within {p0} days of opening this link, buy any Lifetime license or Plus, Pro or Max plan and {p1}% off is applied automatically at checkout — no code to type.',
                         { p0: windowDays, p1: discountPercent }
                       )
                     : shareDescription}

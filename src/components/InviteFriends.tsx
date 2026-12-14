@@ -883,7 +883,7 @@ export default function InviteFriends({
                 redemption.friend_discount.percent > 0 && (
                   <p className="text-sm text-green-300" role="status">
                     {t(
-                      'Friend discount −{p0}% is active on your account and applies automatically to your first Lifetime license or Cloud plan.',
+                      'Friend discount −{p0}% is active on your account and applies automatically to your first Lifetime license or Plus, Pro or Max plan.',
                       { p0: redemption.friend_discount.percent }
                     )}
                   </p>

@@ -57,7 +57,7 @@ Enconvo has two stackable dimensions: "You bring the AI" (Free or one-time Lifet
 
 ### Free Tier ($0 forever)
 - Includes core desktop features (SmartBar, PopBar, App Sidebar, Dynamic Island, Computer Use, Browser Use, 100+ tools, MCP, skills, dictation, voice commands, read aloud, iPhone & Android apps) and unlimited AI with your own API keys or local models.
-- Free tier limits: 1 device, 5,000 one-time Cloud points, 60 min/month meeting recording, 60 min/month live captions, 5 min/month Live Talk, 1 knowledge base, 1 workflow, 1 active scheduled task, 1 running IM bot, and free Cloud Fast dictation capped at 20 min/day (2 h/month). Sync across computers requires a paid plan.
+- Free tier limits: 1 device, 5,000 one-time Cloud points, 60 min/month meeting recording, 60 min/month live captions, 5 min/month Live Talk, 1 knowledge base, 1 workflow, 1 active scheduled task, 1 running IM bot, and free Cloud Fast dictation capped at 20 min/day (2 h/month). Sync across computers requires Plus, Pro, Max, or a Lifetime License.
 
 ### Lifetime Licenses (one-time payment, never renews)
 All Lifetime Licenses remove Free caps (unlimited meetings, captions, Live Talk, knowledge bases, workflows, scheduled tasks, and IM bots), include Sync, and carry a 30-day money-back guarantee. Regular scheduled list prices (USD, before tax or promotions):
@@ -66,14 +66,15 @@ All Lifetime Licenses remove Free caps (unlimited meetings, captions, Live Talk,
 - Teams ($159 one-time for 5 seats; +$25 per additional seat, up to 500 seats online): 1 computer per seat on individual accounts, lifetime free updates, 100 MB Sync storage, 50,000 bonus Cloud points per seat to share, 3 h/day (50 h/month) per seat free Cloud Fast dictation.
 
 ### Enconvo Cloud Plans (monthly or annual subscription)
-All Cloud plans unlock every desktop feature while subscribed, include 5 devices, 100 MB Sync storage, updates, and priority support, and renew automatically until canceled under Manage billing. Regular prices (USD, before tax or promotions):
-- Plus: $10/month or $96/year ($8/month), with 500,000 Cloud points/month, standard model rates, and 3 h/day (50 h/month) free Cloud Fast dictation.
-- Pro: $50/month or $480/year ($40/month), with 2,500,000 Cloud points/month, 50% off Boost models (DeepSeek, MiniMax M3/M3.1 Flash, GLM-5.3-Flash — included points cover up to 5M points of Boost usage at standard rates, and the discount applies to every Boost request including top-ups), and 8 h/day (80 h/month) free Cloud Fast dictation.
-- Max: $100/month or $960/year ($80/month), with 5,000,000 Cloud points/month, 75% off Boost models (included points cover up to 20M points of Boost usage at standard rates, and the discount applies to every Boost request including top-ups), and 16 h/day (160 h/month) free Cloud Fast dictation.
+All Cloud plans lift Free desktop caps while subscribed, include updates and priority support, and renew automatically until canceled under Manage billing. Desktop Sync (100 MB) starts at Plus; Starter includes 3 devices and Plus, Pro, and Max include 5 devices. All model dollar amounts below are monthly quotas at list price and share the plan's monthly Cloud points. Regular prices (USD, before tax or promotions):
+- Starter: $5/month or $48/year ($4/month), 3 devices, no Sync, 250,000 Cloud points/month — up to $50/month of DeepSeek V4.1 Flash (up to $10 every 5 hours and $25 a week), $5/month of every other model, and 90 min/day (30 h/month) free Cloud Fast dictation.
+- Plus: $10/month or $96/year ($8/month), 5 devices, 100 MB Sync storage, 500,000 Cloud points/month — up to $100/month of DeepSeek V4.1 Flash (up to $20 every 5 hours and $50 a week), $10/month of every other model, and 3 h/day (50 h/month) free Cloud Fast dictation.
+- Pro: $50/month or $480/year ($40/month), 5 devices, 100 MB Sync storage, 2,500,000 Cloud points/month — up to $500/month of DeepSeek V4.1 Flash (up to $100 every 5 hours and $250 a week), $100/month of four more models (DeepSeek V4 Pro, MiniMax M3, MiniMax M3.1 Flash, GLM-5.3-Flash), $50/month of every other model, and 8 h/day (80 h/month) free Cloud Fast dictation.
+- Max: $100/month (monthly only), 5 devices, 100 MB Sync storage, 5,000,000 Cloud points/month — up to $1,000/month of DeepSeek V4.1 Flash (up to $200 every 5 hours and $500 a week), $400/month of four more models (DeepSeek V4 Pro, MiniMax M3, MiniMax M3.1 Flash, GLM-5.3-Flash), $100/month of every other model, and 16 h/day (160 h/month) free Cloud Fast dictation.
 
 ### Cloud Points Policy and Top-Up Packs
 - Conversion rate: 50,000 points = $1.00 USD usage equivalent (minimum positive paid charge: 1 point).
-- Spending order: Monthly subscription allowance is spent first and resets each month (unused subscription points do not roll over).
+- Spending order: Monthly subscription allowance is spent first and resets each month (unused subscription points do not roll over). Past a 5-hour or weekly DeepSeek V4.1 Flash plan window, Flash spends top-up points at the same low rate first, then plan points at list price. Welcome and top-up points run DeepSeek V4.1 Flash at 10× their value, with no 5-hour or weekly limit.
 - Purchased top-up packs ($10 for 450,000 points; $50 for 2,250,000 points; $100 for 4,500,000 points) and bonus points never expire until used, and cannot be transferred or redeemed for cash.
 - Refunds and discounts: 30-day money-back guarantee on Standard, Premium, and Teams licenses (via Settings -> Account or support@enconvo.com). Students can email support@enconvo.com for a 30% discount code.
 

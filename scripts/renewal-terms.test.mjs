@@ -84,6 +84,7 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
     '@/lib/plan-checkout': { startCheckout: async () => true },
     '@/lib/lifetime-pricing': await load('../src/lib/lifetime-pricing.ts', {}),
     '@/lib/cloud-pricing-format': await load('../src/lib/cloud-pricing-format.ts', {}),
+    '@/lib/cloud-plan-quotas': await load('../src/lib/cloud-plan-quotas.ts', {}),
   }, released ? release2512 : undefined)
   return renderToStaticMarkup(React.createElement(Pricing, { renderedAt: Date.parse('2026-10-25T00:00:00Z') }))
 }
@@ -149,7 +150,7 @@ test('the comparison table has all eight plans, one cell each, and Free buys not
 test('the feature list marks only what Free limits or leaves out', async () => {
   const html = await renderPricing('annual')
   assert.ok(!html.includes('Every plan<'))
-  for (const tag of ['Free: 60 min / month', 'Free: 5 min / month', 'Free: 1 active', 'Free: 1 running', 'Paid plans'])
+  for (const tag of ['Free: 60 min / month', 'Free: 5 min / month', 'Free: 1 active', 'Free: 1 running', 'Plus and up or a license'])
     assert.ok(html.includes(`>${tag}</span>`), tag)
   // Two cards in a row hold the same number of item rows, so neither has empty space.
   const cards = [...html.matchAll(/grid-column:span (\d+).*?--columns:(\d+).*?<\/ul>/g)].map((match) => ({
@@ -288,4 +289,18 @@ test('Checkout terms come from the Stripe price', async () => {
   } finally {
     console.warn = warn
   }
+})
+
+test('S2 & Codex #22/#23: Pricing distinguishes Starter from Sync and renders no struck-through <s> prices', async () => {
+  const html = await renderPricing('annual', { cloud: 'Starter' })
+  assert.ok(
+    html.includes('Starter unlocks every desktop feature except Sync across computers; Plus, Pro, Max and lifetime licenses include Sync too.'),
+    'comparison intro states Starter excludes Sync'
+  )
+  assert.ok(!html.includes('Every paid plan unlocks the same desktop features'), 'stale all-features claim removed')
+  assert.ok(html.includes('Plus and up or a license'), 'Sync across computers uses the Plus and up or a license tag')
+  assert.ok(html.includes('Except Sync'), 'Starter comparison cell states Except Sync')
+  assert.ok(html.includes('No feature caps'), 'Starter card uses No feature caps')
+  assert.ok(html.includes('Sync starts at Plus.'), 'Starter card states Sync starts at Plus')
+  assert.doesNotMatch(html, /<s[\s>]/i, 'no struck-through <s> price elements')
 })

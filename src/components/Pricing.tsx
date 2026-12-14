@@ -30,6 +30,11 @@ import {
   formatExactPoints,
   tightenCjkSpacing,
 } from '@/lib/cloud-pricing-format'
+import {
+  CLOUD_PLAN_TIERS_BY_NAME,
+  DEFAULT_CLOUD_PLAN_QUOTAS,
+  type CloudPlanModelQuotas,
+} from '@/lib/cloud-plan-quotas'
 
 interface CheckIconProps {
   className: string
@@ -268,30 +273,18 @@ const pointsCell = (
   unit?: string
 ): DiffCell => ({ kind: 'points', points, notation, unit })
 
-// Each Cloud plan's model amounts a month, in US dollars at list price. They share the
-// plan's points: what one model uses leaves less for the others. DeepSeek V4.1 Flash runs
-// at a tenth of its price on plan points, within a 5-hour and a weekly limit (the Worker's
-// deepseek_quota.ts); the four more models are Pro's and Max's own, and on Starter and Plus
-// they come out of every other model's amount. Mirrors the app's PlansDialog.
-const CLOUD_QUOTAS: Record<
-  CloudTierName,
-  { flash: number; fiveHours: number; week: number; fourMore: number; other: number }
-> = {
-  Starter: { flash: 50, fiveHours: 10, week: 25, fourMore: 5, other: 5 },
-  Plus: { flash: 100, fiveHours: 20, week: 50, fourMore: 10, other: 10 },
-  Pro: { flash: 500, fiveHours: 100, week: 250, fourMore: 100, other: 50 },
-  Max: { flash: 1000, fiveHours: 200, week: 500, fourMore: 400, other: 100 },
-}
 const CLOUD_ORDER: CloudTierName[] = ['Starter', 'Plus', 'Pro', 'Max']
 const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
+const cloudPlanQuota = (name: CloudTierName): CloudPlanModelQuotas =>
+  DEFAULT_CLOUD_PLAN_QUOTAS[CLOUD_PLAN_TIERS_BY_NAME[name]]
 const quotaCells = (
-  cell: (quotas: (typeof CLOUD_QUOTAS)[CloudTierName]) => DiffCell
+  cell: (quotas: CloudPlanModelQuotas) => DiffCell
 ): DiffCell[] => [
   NONE,
   NONE,
   NONE,
   NONE,
-  ...CLOUD_ORDER.map((name) => cell(CLOUD_QUOTAS[name])),
+  ...CLOUD_ORDER.map((name) => cell(cloudPlanQuota(name))),
 ]
 
 // One cell per PLAN_COLUMNS entry, in its order.
@@ -304,7 +297,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
       INCLUDED,
       INCLUDED,
       INCLUDED,
-      INCLUDED,
+      { kind: 'value', text: 'Except Sync', tone: 'muted' },
       INCLUDED,
       INCLUDED,
       INCLUDED,
@@ -341,7 +334,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
     feature: 'Four more models',
     hint: 'GLM-5.3 Flash, MiniMax M3.1 Flash, MiniMax M3 and DeepSeek V4 Pro',
     cells: quotaCells((quotas) =>
-      quotas.fourMore > quotas.other
+      quotas.fourMore !== null
         ? amount(dollars(quotas.fourMore), 'a month')
         : { kind: 'value', text: 'In every other model', tone: 'muted' }
     ),
@@ -399,13 +392,15 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
   },
 ]
 
-// `free` is how Free gets the feature: every plan, a limit, or paid only.
+// `free` is how Free gets the feature: every plan, a limit, paid only, or Plus and up or a license (Sync).
 type Access =
   | { kind: 'all' }
   | { kind: 'limit'; limit: string }
   | { kind: 'paid' }
+  | { kind: 'sync' }
 const ALL: Access = { kind: 'all' }
 const PAID: Access = { kind: 'paid' }
+const SYNC_PLANS: Access = { kind: 'sync' }
 const limit = (value: string): Access => ({ kind: 'limit', limit: value })
 
 // `span` is the card's width out of twelve and `columns` how its items are laid out: two
@@ -597,7 +592,7 @@ const FEATURE_GROUPS: {
         name: 'Sync across computers',
         description:
           'Chats, settings and knowledge bases stay the same on every computer.',
-        access: PAID,
+        access: SYNC_PLANS,
       },
     ],
   },
@@ -611,6 +606,12 @@ function AccessTag({ access }: { access: Access }) {
     return (
       <span className={clsx(compare.tag, compare.tagPaid)}>
         {t('Paid plans')}
+      </span>
+    )
+  if (access.kind === 'sync')
+    return (
+      <span className={clsx(compare.tag, compare.tagPaid)}>
+        {t('Plus and up or a license')}
       </span>
     )
   return (
@@ -847,7 +848,7 @@ function PlanComparison({
             </h3>
             <p>
               {t(
-                'Every paid plan unlocks the same desktop features. Plans differ by device count, update length, and whether you bring your own AI or use Enconvo Cloud points.'
+                'Starter unlocks every desktop feature except Sync across computers; Plus, Pro, Max and lifetime licenses include Sync too. Plans differ by device count, update length, and whether you bring your own AI or use Enconvo Cloud points.'
               )}
             </p>
           </div>
@@ -922,17 +923,15 @@ function PlanComparison({
                       {price}
                     </p>
                     <p className={compare.planUnit}>
+                      {t(planUnit(plan, isAnnual))}
                       {was && (
                         <>
-                          <s className={compare.planWas}>
-                            <span className="sr-only">
-                              {t('Original price ')}
-                            </span>
-                            {was}
-                          </s>{' '}
+                          {' · '}
+                          <span className={compare.planWas}>
+                            {t('Regular {p0}', { p0: was })}
+                          </span>
                         </>
                       )}
-                      {t(planUnit(plan, isAnnual))}
                     </p>
                     {plan.name === 'Teams' ? (
                       <>
@@ -1283,15 +1282,15 @@ function licenseRows(
 }
 
 function cloudRows(tier: CloudTier, locale: string): CardRow[] {
-  const quotas = CLOUD_QUOTAS[tier.name]
+  const quotas = cloudPlanQuota(tier.name)
   // Pro and Max have their own amount for the four more models; Starter and Plus
   // count them in every other model.
-  const fourMoreOwnRow = quotas.fourMore > quotas.other
+  const fourMoreOwnRow = quotas.fourMore !== null
   return [
     tier.name === 'Starter'
       ? {
-          text: 'Every feature, no caps',
-          desc: 'Meetings, Live Talk, knowledge bases and automations.',
+          text: 'No feature caps',
+          desc: 'Meetings, Live Talk, knowledge bases and automations. Sync starts at Plus.',
           plus: true,
         }
       : {
@@ -1316,7 +1315,7 @@ function cloudRows(tier: CloudTier, locale: string): CardRow[] {
         p1: dollars(quotas.week),
       },
     },
-    ...(fourMoreOwnRow
+    ...(quotas.fourMore !== null
       ? [
           {
             text: '{p0} of four more models a month',
@@ -1779,14 +1778,13 @@ function LicenseCard({
         />
       </div>
       <div className={cards.price} aria-live="polite" aria-atomic="true">
-        {activeBadge && (
-          <s className={cards.was}>
-            <span className="sr-only">{t('Original price ')}</span>
-            {usd(listCents)}
-          </s>
-        )}
         <span className={clsx(cards.amount, amountSize)}>{price}</span>
         <span className={cards.unit}>{t('one-time')}</span>
+        {activeBadge && (
+          <span className={cards.was}>
+            {t('Regular {p0}', { p0: usd(listCents) })}
+          </span>
+        )}
       </div>
       <div className={cards.sub}>
         {isTeams ? (
@@ -1963,12 +1961,6 @@ function CloudCard({
         />
       </div>
       <div className={cards.price} aria-live="polite" aria-atomic="true">
-        {hasDiscount && (
-          <s className={cards.was}>
-            <span className="sr-only">{t('Original price ')}</span>
-            {annual ? annual.perMonth : tier.monthly.price}
-          </s>
-        )}
         <span className={clsx(cards.amount, hasDiscount && cards.amountSm)}>
           {hasDiscount
             ? usd(annual ? Math.round(firstCents / 12) : firstCents)
@@ -1977,6 +1969,11 @@ function CloudCard({
             : tier.monthly.price}
         </span>
         <span className={cards.unit}>{t('/month')}</span>
+        {hasDiscount && (
+          <span className={cards.was}>
+            {t('Regular {p0}', { p0: annual ? annual.perMonth : tier.monthly.price })}
+          </span>
+        )}
       </div>
       <div className={cards.sub}>
         <span>
