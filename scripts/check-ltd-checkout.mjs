@@ -1506,6 +1506,11 @@ test('License prices step up on 1 Nov, stay there, and KENMOO2026 stays 40% off 
   assert.deepEqual(scheduledCents('2026-12-08T00:00:00-08:00', 'kenmoo'), [5900, 11900, 15900])
   assert.deepEqual(scheduledCents('2027-06-01T00:00:00-07:00'), [5900, 11900, 15900])
   assert.equal(data.isLtdOfferEligible('kenmoo', Date.parse('2026-12-08T00:00:00-08:00')), false)
+  // The site stops advertising KENMOO2026 when the offer ends, while Stripe takes the code a while longer.
+  assert.equal(data.advertisesPromotionCode('KENMOO2026', Date.parse('2026-12-07T23:59:59-08:00')), true)
+  assert.equal(data.advertisesPromotionCode('KENMOO2026', Date.parse('2026-12-08T00:00:00-08:00')), false)
+  assert.equal(data.advertisesPromotionCode('kenmoo2026', Date.parse('2026-12-14T00:00:00-08:00')), false)
+  assert.equal(data.advertisesPromotionCode('PLUSM20', Date.parse('2026-12-14T00:00:00-08:00')), true)
   for (const [time, seat] of [
     ['2026-10-31T23:59:59-07:00', 2000],
     ['2026-11-01T00:00:00-07:00', 2500],
