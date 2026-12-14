@@ -83,8 +83,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   duration: 'once',
                   months: null,
                   plans: ['Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'],
-                  lookupKeys: ['standard', 'premium', 'teams', 'monthly', 'yearly', 'pro_monthly', 'pro_yearly', 'max_monthly', 'max_yearly'],
-                  allPlans: true,
+                  // Every plan but Cloud Starter, which the Friend discount leaves out.
+                  lookupKeys: ['standard', 'premium', 'teams', 'monthly', 'yearly', 'pro_monthly', 'pro_yearly', 'max_monthly'],
+                  allPlans: false,
                   cloud: true,
                   minimum: null,
               }

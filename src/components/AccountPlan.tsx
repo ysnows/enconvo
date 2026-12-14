@@ -115,11 +115,13 @@ function cloudRows(
     {
       label: t('Tier'),
       value:
-        ent.cloud.tier === 'pro'
-          ? 'Pro'
-          : ent.cloud.tier === 'max'
-            ? 'Max'
-            : 'Plus',
+        ent.cloud.tier === 'starter'
+          ? 'Starter'
+          : ent.cloud.tier === 'pro'
+            ? 'Pro'
+            : ent.cloud.tier === 'max'
+              ? 'Max'
+              : 'Plus',
     },
     { label: t('Billing'), value: yearly ? t('Yearly') : t('Monthly') },
   ]
@@ -370,7 +372,9 @@ export default function AccountPlan({
                   <Gem className="h-4 w-4" aria-hidden="true" />
                   {ent.cloud.tier === 'pro'
                     ? t('Upgrade to Max')
-                    : t('Upgrade to Pro or Max')}
+                    : ent.cloud.tier === 'starter'
+                      ? t('Upgrade to Plus, Pro or Max')
+                      : t('Upgrade to Pro or Max')}
                 </Link>
               </SectionRow>
             )}

@@ -3,13 +3,16 @@ import { isLifetimeKey, lifetimePrices } from './lifetime-pricing'
 // The Stripe price behind each plan the website sells, by the lookup key its buttons send.
 // Lifetime licenses follow their schedule (lifetime-pricing.ts) instead.
 export const PRICE_IDS: Record<string, string> = {
+    // Cloud Starter (2026-12-14): $5 a month, $48 a year.
+    starter_monthly: 'price_1UmbvvP5mwiRKlICsj0ftli6',
+    starter_yearly: 'price_1UmbvxP5mwiRKlICZfHCTFlb',
     monthly: 'price_1PUnZ5P5mwiRKlICwO3oKaJZ',
     yearly: 'price_1PUnbcP5mwiRKlICBAdbINOS',
     // Cloud tiers Pro/Max (ADR 0034)
     pro_monthly: 'price_1TtzpnP5mwiRKlICF1zwDrRO',
     pro_yearly: 'price_1TtzpxP5mwiRKlIC2O3cX0rd',
+    // Max is sold monthly only since 2026-12-14; its yearly subscriptions keep renewing.
     max_monthly: 'price_1TtzqDP5mwiRKlICEj5Nkmun',
-    max_yearly: 'price_1TtzqPP5mwiRKlIC3lNm6g81',
     '250000_points': 'price_1Qx9GDP5mwiRKlICDn53Og5c',
     '1500000_points': 'price_1Qx9NTP5mwiRKlIC8vIK1Ym1',
     '3000000_points': 'price_1Qx9QYP5mwiRKlICzdVj9Nx3',
@@ -17,12 +20,13 @@ export const PRICE_IDS: Record<string, string> = {
 
 // A Cloud plan's first payment, in cents, for weighing a running sale against an Affiliate code.
 export const SUBSCRIPTION_CENTS: Record<string, number> = {
+    starter_monthly: 500,
+    starter_yearly: 4800,
     monthly: 1000,
     yearly: 9600,
     pro_monthly: 5000,
     pro_yearly: 48000,
     max_monthly: 10000,
-    max_yearly: 96000,
 }
 
 /**

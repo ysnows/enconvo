@@ -19,7 +19,7 @@ export type Entitlements = {
   team?: { seats: number; holdsSeat: boolean; admin: string | null }
   cloud: {
     plan: 'none' | 'monthly' | 'yearly'
-    tier: 'none' | 'plus' | 'pro' | 'max'
+    tier: 'none' | 'starter' | 'plus' | 'pro' | 'max'
     endTime: string | null
     active: boolean
     cancelAtPeriodEnd: boolean

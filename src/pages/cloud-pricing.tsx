@@ -18,9 +18,7 @@ import {
 } from '@/lib/cloud-pricing'
 import {
   formatCompactPointsPerMonth,
-  formatCompactPointsWithUnit,
   formatTierDiscount,
-  tightenCjkSpacing,
 } from '@/lib/cloud-pricing-format'
 import { translateCatalogCopy } from '@/lib/cloud-pricing-copy'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -172,7 +170,7 @@ function isFreeFormula(formula: BillingFormula): boolean {
   return formula.usdPerUnit === 0
 }
 
-type Tier = 'plus' | 'pro' | 'max'
+type Tier = 'starter' | 'plus' | 'pro' | 'max'
 
 /**
  * The catalog's categories by id, in the English the catalog sends. They are written out here so
@@ -199,7 +197,7 @@ function effectivePoints(
 
 function discountForTier(tier: Tier, offering: PricingOffering): number | null {
   if (!offering.tierDiscounts) return null
-  if (tier === 'plus') return null
+  if (tier === 'starter' || tier === 'plus') return null
   return tier === 'pro'
     ? offering.tierDiscounts.pro
     : offering.tierDiscounts.max
@@ -650,7 +648,9 @@ function PricingRow({
                       values={{
                         p0: (
                           <span className="text-content">
-                            {activeTier === 'plus'
+                            {activeTier === 'starter'
+                              ? t('Starter (no Boost discount)')
+                              : activeTier === 'plus'
                               ? t('Plus (no Boost discount)')
                               : activeTier === 'pro'
                               ? t('Pro')
@@ -749,18 +749,34 @@ function CatalogSkeleton() {
   )
 }
 
+// The Cloud plans as the pricing cards on the homepage sell them (src/components/Pricing.tsx).
+// Max is sold monthly only since 2026-12-14. `quotas` are the monthly amounts, in US dollars at
+// list price, that the plan points buy: DeepSeek V4.1 Flash at a tenth of its price, the four
+// Boost models at the tier discount on Pro and Max, and every other model at catalog price.
 const TIERS: Array<{
   id: Tier
   name: string
   monthly: string
-  annual: string
+  annual?: string
   monthlyCents: number
-  annualCents: number
+  annualCents?: number
   allowancePoints: number
-  boost: { multiplier: number; equivalentPoints: number } | null
+  quotas: { flash: number; fourMore: number | null; other: number }
+  devices: 3 | 5
   soon?: boolean
   highlight?: boolean
 }> = [
+  {
+    id: 'starter',
+    name: 'Starter',
+    monthly: '$5',
+    annual: '$48',
+    monthlyCents: 500,
+    annualCents: 4800,
+    allowancePoints: 250_000,
+    quotas: { flash: 50, fourMore: null, other: 5 },
+    devices: 3,
+  },
   {
     id: 'plus',
     name: 'Plus',
@@ -769,7 +785,8 @@ const TIERS: Array<{
     monthlyCents: 1000,
     annualCents: 9600,
     allowancePoints: 500_000,
-    boost: null,
+    quotas: { flash: 100, fourMore: null, other: 10 },
+    devices: 5,
   },
   {
     id: 'pro',
@@ -779,20 +796,22 @@ const TIERS: Array<{
     monthlyCents: 5000,
     annualCents: 48000,
     allowancePoints: 2_500_000,
-    boost: { multiplier: 0.5, equivalentPoints: 5_000_000 },
+    quotas: { flash: 500, fourMore: 100, other: 50 },
+    devices: 5,
     highlight: true,
   },
   {
     id: 'max',
     name: 'Max',
     monthly: '$100',
-    annual: '$960',
     monthlyCents: 10000,
-    annualCents: 96000,
     allowancePoints: 5_000_000,
-    boost: { multiplier: 0.25, equivalentPoints: 20_000_000 },
+    quotas: { flash: 1000, fourMore: 400, other: 100 },
+    devices: 5,
   },
 ]
+
+const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
 
 // The FAQ's answers that hold whatever the live catalog says, as [question, answer]. The page's
 // structured data carries them too (getCloudPricingStructuredData); the question about top-up
@@ -1099,7 +1118,7 @@ export default function CloudPricingPage({
               {t('Compare all Enconvo plans →')}
             </Link>
           </div>
-          <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TIERS.map((tier) => {
               const isActive = activeTier === tier.id
               return (
@@ -1155,19 +1174,25 @@ export default function CloudPricingPage({
                           {usd(saleCents(tier.monthlyCents, saleNow))}
                         </span>
                         <span className="text-xs text-content-ash">
-                          <I18nText
-                            source={'/mo · {p0} first year'}
-                            values={{
-                              p0: usd(saleCents(tier.annualCents, saleNow)),
-                            }}
-                          />
+                          {tier.annual && tier.annualCents ? (
+                            <I18nText
+                              source={'/mo · {p0} first year'}
+                              values={{
+                                p0: usd(saleCents(tier.annualCents, saleNow)),
+                              }}
+                            />
+                          ) : (
+                            t('/month · monthly only')
+                          )}
                         </span>
                       </div>
                       <div className="mt-1 text-[11px] text-signal-yellow">
-                        {t('First payment · then {p0}/mo or {p1}/yr', {
-                          p0: tier.monthly,
-                          p1: tier.annual,
-                        })}
+                        {tier.annual
+                          ? t('First payment · then {p0}/mo or {p1}/yr', {
+                              p0: tier.monthly,
+                              p1: tier.annual,
+                            })
+                          : t('First payment · then {p0}/mo', { p0: tier.monthly })}
                       </div>
                     </>
                   ) : (
@@ -1176,10 +1201,14 @@ export default function CloudPricingPage({
                         {tier.monthly}
                       </span>
                       <span className="text-xs text-content-ash">
-                        <I18nText
-                          source={'/mo · {p0} annual'}
-                          values={{ p0: tier.annual }}
-                        />
+                        {tier.annual ? (
+                          <I18nText
+                            source={'/mo · {p0} annual'}
+                            values={{ p0: tier.annual }}
+                          />
+                        ) : (
+                          t('/month · monthly only')
+                        )}
                       </span>
                     </div>
                   )}
@@ -1190,62 +1219,29 @@ export default function CloudPricingPage({
                       t
                     )}
                   </div>
-                  {tier.boost ? (
-                    <div className="mt-3 flex items-start gap-2 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                      >
-                        <path d="M10.5 2.5H4a1.5 1.5 0 0 0-1.5 1.5v6.5l7.2 7.2a1.5 1.5 0 0 0 2.1 0l5.4-5.4a1.5 1.5 0 0 0 0-2.1L10.5 2.5Z" />
-                        <circle cx="6.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                      </svg>
-                      <span className="space-y-0.5">
-                        <span className="block">
-                          <I18nText
-                            source={'{p0} on Boost models'}
-                            values={{
-                              p0: (
-                                <strong className="font-semibold">
-                                  {formatTierDiscount(
-                                    tier.boost.multiplier,
-                                    locale,
-                                    t
-                                  )}
-                                </strong>
-                              ),
-                            }}
-                          />
-                        </span>
-                        <span className="block text-[11px] leading-4 text-signal-green/80">
-                          {tightenCjkSpacing(
-                            t(
-                              'Included points cover up to {p0} at standard rates; applies to top-ups too.',
-                              {
-                                p0: formatCompactPointsWithUnit(
-                                  tier.boost.equivalentPoints,
-                                  locale,
-                                  t
-                                ),
-                              }
-                            ),
-                            locale
-                          )}
-                        </span>
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-hairline bg-canvas/40 px-2.5 py-2 text-[12px] text-content-muted">
-                      {t('Standard pricing on all models')}
-                    </div>
-                  )}
+                  <ul className="mt-3 space-y-1 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
+                    <li>
+                      {t('{p0} of DeepSeek V4.1 Flash a month', {
+                        p0: dollars(tier.quotas.flash),
+                      })}
+                    </li>
+                    {tier.quotas.fourMore ? (
+                      <li>
+                        {t('{p0} of four more models a month', {
+                          p0: dollars(tier.quotas.fourMore),
+                        })}
+                      </li>
+                    ) : null}
+                    <li>
+                      {t('{p0} of every other model a month', {
+                        p0: dollars(tier.quotas.other),
+                      })}
+                    </li>
+                  </ul>
                   <div className="mt-3 text-[11px] text-content-ash">
-                    {t('5 devices · live catalog prices')}
+                    {tier.devices === 3
+                      ? t('3 devices · live catalog prices')
+                      : t('5 devices · live catalog prices')}
                   </div>
                 </button>
               )
@@ -1453,7 +1449,7 @@ export default function CloudPricingPage({
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-ash">
                     {t('Price')}
-                    {activeTier !== 'plus' && (
+                    {(activeTier === 'pro' || activeTier === 'max') && (
                       <span className="ml-1 normal-case tracking-normal text-signal-blue">
                         · {activeTier === 'pro' ? t('Pro Boost') : t('Max Boost')}
                       </span>

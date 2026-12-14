@@ -125,15 +125,16 @@ async function checkCloudOffers(now) {
   const sale = lifetimePricing.lifetimeSale(now)
   const specs = (offer) => [offer.priceSpecification].flat()
   const cloud = offers.filter((offer) => offer.priceSpecification)
+  // Max is sold monthly only since 2026-12-14: it has no yearly offer.
   assert.equal(
     cloud.length,
-    tiers.length * 2,
-    'a monthly and a yearly offer for every tier'
+    tiers.reduce((count, tier) => count + (tier.annual ? 2 : 1), 0),
+    'a monthly offer for every tier, and a yearly one for every tier sold yearly'
   )
   for (const tier of tiers) {
     for (const [duration, card] of [
       ['P1M', tier.monthly],
-      ['P1Y', tier.annual],
+      ...(tier.annual ? [['P1Y', tier.annual]] : []),
     ]) {
       const offer = cloud.find(
         (item) =>
@@ -335,19 +336,24 @@ test('the rendered Cloud pricing <Head> emits valid JSON-LD agreeing with homepa
       homeCloud,
       `Cloud pricing offers match homepage offers at ${new Date(now).toISOString()}`
     )
-    assert.equal(graph[1].offers.length, tiers.length * 2)
+    assert.equal(
+      graph[1].offers.length,
+      tiers.reduce((count, tier) => count + (tier.annualCents ? 2 : 1), 0)
+    )
     for (const offer of graph[1].offers) assert.equal(offer.url, pricingUrl)
 
     // Verify rendered cards agree with the JSON-LD offers during and after a sale.
     const sale = lifetimePricing.lifetimeSale(now)
     for (const tier of tiers) {
       const monthly = lifetimePricing.usd(lifetimePricing.saleCents(tier.monthlyCents, now))
-      const annual = lifetimePricing.usd(lifetimePricing.saleCents(tier.annualCents, now))
       assert.ok(html.includes(monthly), `card displays ${monthly}`)
-      assert.ok(html.includes(annual), `card displays ${annual}`)
+      if (tier.annualCents) {
+        const annual = lifetimePricing.usd(lifetimePricing.saleCents(tier.annualCents, now))
+        assert.ok(html.includes(annual), `card displays ${annual}`)
+      }
       if (sale) {
         assert.ok(html.includes(tier.monthly), `card shows struck list price ${tier.monthly}`)
-        assert.ok(html.includes(tier.annual), `card shows renewal annual ${tier.annual}`)
+        if (tier.annual) assert.ok(html.includes(tier.annual), `card shows renewal annual ${tier.annual}`)
       }
     }
 
@@ -380,6 +386,7 @@ test('the rendered Cloud pricing <Head> emits valid JSON-LD agreeing with homepa
   })
   for (const required of [
     'Cloud Plan',
+    'Starter',
     'Plus',
     'Pro',
     'Max',

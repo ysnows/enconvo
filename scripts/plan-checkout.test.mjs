@@ -204,11 +204,11 @@ test('a session check that throws is a failure too, with nothing sent', async ()
 
 test('a session the server refuses is dropped here, and the buyer signs in again for the same plan', async () => {
   const { start, window, seen } = await page({ answer: json(401, { error: 'Invalid token' }) })
-  assert.equal(await start('max_yearly', 'fr', { ownCode: true }), true)
+  assert.equal(await start('starter_yearly', 'fr', { ownCode: true }), true)
   assert.deepEqual(seen.signOuts, [{ scope: 'local' }])
-  assert.equal(window.location.href, `/fr/login?returnUrl=${encodeURIComponent('/pricing?plan=max_yearly&code=own')}`)
+  assert.equal(window.location.href, `/fr/login?returnUrl=${encodeURIComponent('/pricing?plan=starter_yearly&code=own')}`)
   assert.deepEqual(seen.removed, ['left-for-checkout'])
-  assert.deepEqual(failures(seen), [{ name: 'checkout_failed', plan: 'max_yearly', placement: 'plan_card', status: 401 }])
+  assert.deepEqual(failures(seen), [{ name: 'checkout_failed', plan: 'starter_yearly', placement: 'plan_card', status: 401 }])
 })
 
 test('a points pack on the Cloud points page goes the same way, under its own placement', async () => {

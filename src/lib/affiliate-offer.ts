@@ -38,7 +38,7 @@ export interface AffiliateOffer {
     }
 }
 
-export type PricingPlanLabel = 'Standard' | 'Premium' | 'Teams' | 'Plus' | 'Pro' | 'Max'
+export type PricingPlanLabel = 'Standard' | 'Premium' | 'Teams' | 'Starter' | 'Plus' | 'Pro' | 'Max'
 
 export interface ResolvedPlanOffer {
     source: 'sale' | 'promo' | 'friend'
@@ -134,8 +134,13 @@ export function resolvePlanPricingOffer(
         }
     }
 
+    // The Friend discount covers the plans its `lookupKeys` name (never Cloud Starter).
+    const friendCoversPlan = Boolean(
+        friend &&
+            (!plan.lookupKey || !Array.isArray(friend.lookupKeys) || friend.lookupKeys.includes(plan.lookupKey))
+    )
     let friendChoice: { off: number; offer: AffiliateOffer } | null = null
-    if (friend && friend.percentOff && friend.percentOff > 0) {
+    if (friend && friendCoversPlan && friend.percentOff && friend.percentOff > 0) {
         const off = Math.round((eligibleBaseCents * friend.percentOff) / 100)
         if (off > 0) friendChoice = { off, offer: friend }
     }

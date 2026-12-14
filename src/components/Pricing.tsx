@@ -27,9 +27,7 @@ import {
 } from '@/lib/lifetime-pricing'
 import {
   formatCompactPoints,
-  formatCompactPointsWithUnit,
   formatExactPoints,
-  formatTierDiscount,
   tightenCjkSpacing,
 } from '@/lib/cloud-pricing-format'
 
@@ -219,9 +217,14 @@ const PLAN_COLUMNS: PlanColumn[] = [
     best: 'One account per person, +{p0} a seat.',
   },
   {
-    name: 'Plus',
+    name: 'Starter',
     group: 'We bring the AI',
     best: 'Light daily use, no API keys.',
+  },
+  {
+    name: 'Plus',
+    group: 'We bring the AI',
+    best: 'Daily use and Sync, no API keys.',
   },
   {
     name: 'Pro',
@@ -244,18 +247,13 @@ type DiffCell =
       text: string
       unit?: string
       unitValues?: Record<string, string>
-      tone?: 'good' | 'limit'
+      tone?: 'good' | 'limit' | 'muted'
     }
   | {
       kind: 'points'
       points: number
       notation: 'exact' | 'compact'
       unit?: string
-    }
-  | {
-      kind: 'boost'
-      multiplier: number
-      equivalentPoints: number
     }
 const INCLUDED: DiffCell = { kind: 'included' }
 const NONE: DiffCell = { kind: 'none' }
@@ -270,6 +268,32 @@ const pointsCell = (
   unit?: string
 ): DiffCell => ({ kind: 'points', points, notation, unit })
 
+// Each Cloud plan's model amounts a month, in US dollars at list price. They share the
+// plan's points: what one model uses leaves less for the others. DeepSeek V4.1 Flash runs
+// at a tenth of its price on plan points, within a 5-hour and a weekly limit (the Worker's
+// deepseek_quota.ts); the four more models are Pro's and Max's own, and on Starter and Plus
+// they come out of every other model's amount. Mirrors the app's PlansDialog.
+const CLOUD_QUOTAS: Record<
+  CloudTierName,
+  { flash: number; fiveHours: number; week: number; fourMore: number; other: number }
+> = {
+  Starter: { flash: 50, fiveHours: 10, week: 25, fourMore: 5, other: 5 },
+  Plus: { flash: 100, fiveHours: 20, week: 50, fourMore: 10, other: 10 },
+  Pro: { flash: 500, fiveHours: 100, week: 250, fourMore: 100, other: 50 },
+  Max: { flash: 1000, fiveHours: 200, week: 500, fourMore: 400, other: 100 },
+}
+const CLOUD_ORDER: CloudTierName[] = ['Starter', 'Plus', 'Pro', 'Max']
+const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
+const quotaCells = (
+  cell: (quotas: (typeof CLOUD_QUOTAS)[CloudTierName]) => DiffCell
+): DiffCell[] => [
+  NONE,
+  NONE,
+  NONE,
+  NONE,
+  ...CLOUD_ORDER.map((name) => cell(CLOUD_QUOTAS[name])),
+]
+
 // One cell per PLAN_COLUMNS entry, in its order.
 const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
   {
@@ -277,6 +301,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
     hint: 'Free has limits, listed below',
     cells: [
       { kind: 'value', text: 'Has limits', tone: 'limit' },
+      INCLUDED,
       INCLUDED,
       INCLUDED,
       INCLUDED,
@@ -293,23 +318,38 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
       pointsCell(50_000, 'exact', 'bonus'),
       pointsCell(150_000, 'exact', 'bonus'),
       pointsCell(50_000, 'exact', 'per seat'),
+      pointsCell(250_000, 'compact', 'a month'),
       pointsCell(500_000, 'compact', 'a month'),
       pointsCell(2_500_000, 'compact', 'a month'),
       pointsCell(5_000_000, 'compact', 'a month'),
     ],
   },
   {
-    feature: 'Model discounts',
-    hint: 'Boost models (DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash); applies to top-ups too',
-    cells: [
-      NONE,
-      NONE,
-      NONE,
-      NONE,
-      NONE,
-      { kind: 'boost', multiplier: 0.5, equivalentPoints: 5_000_000 },
-      { kind: 'boost', multiplier: 0.25, equivalentPoints: 20_000_000 },
-    ],
+    feature: 'DeepSeek V4.1 Flash',
+    hint: 'A month, out of the plan points',
+    cells: quotaCells((quotas) => ({
+      kind: 'value',
+      text: dollars(quotas.flash),
+      unit: '{p0} every 5 hours, {p1} a week',
+      unitValues: {
+        p0: dollars(quotas.fiveHours),
+        p1: dollars(quotas.week),
+      },
+    })),
+  },
+  {
+    feature: 'Four more models',
+    hint: 'GLM-5.3 Flash, MiniMax M3.1 Flash, MiniMax M3 and DeepSeek V4 Pro',
+    cells: quotaCells((quotas) =>
+      quotas.fourMore > quotas.other
+        ? amount(dollars(quotas.fourMore), 'a month')
+        : { kind: 'value', text: 'In every other model', tone: 'muted' }
+    ),
+  },
+  {
+    feature: 'Every other model',
+    hint: 'GPT, Claude, Gemini, image, TTS and more',
+    cells: quotaCells((quotas) => amount(dollars(quotas.other), 'a month')),
   },
   {
     feature: 'Devices',
@@ -319,6 +359,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
       amount('2'),
       amount('3'),
       amount('1', 'per seat'),
+      amount('3'),
       amount('5'),
       amount('5'),
       amount('5'),
@@ -332,6 +373,7 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
       amount('50 MB'),
       amount('100 MB'),
       amount('100 MB'),
+      NONE,
       amount('100 MB'),
       amount('100 MB'),
       amount('100 MB'),
@@ -348,11 +390,12 @@ const PLAN_DIFFS: { feature: string; hint?: string; cells: DiffCell[] }[] = [
       INCLUDED,
       INCLUDED,
       INCLUDED,
+      INCLUDED,
     ],
   },
   {
     feature: 'Priority support',
-    cells: [NONE, NONE, NONE, NONE, INCLUDED, INCLUDED, INCLUDED],
+    cells: [NONE, NONE, NONE, NONE, INCLUDED, INCLUDED, INCLUDED, INCLUDED],
   },
 ]
 
@@ -691,22 +734,6 @@ function DiffValue({ cell }: { cell: DiffCell }) {
         {cell.unit && <span className={compare.valueUnit}>{t(cell.unit)}</span>}
       </>
     )
-  if (cell.kind === 'boost')
-    return (
-      <>
-        <span className={compare.value} data-tone="good">
-          {formatTierDiscount(cell.multiplier, locale, t)}
-        </span>
-        <span className={compare.valueUnit}>
-          {tightenCjkSpacing(
-            t('included points cover {p0}', {
-              p0: formatCompactPointsWithUnit(cell.equivalentPoints, locale, t),
-            }),
-            locale
-          )}
-        </span>
-      </>
-    )
   return (
     <>
       <span className={compare.value} data-tone={cell.tone}>
@@ -737,18 +764,20 @@ export function planPrice(
   const salePercentOff = sale?.percentOff ?? 0
   const tier = CLOUD_TIERS.find((item) => item.name === plan.name)
   if (tier) {
-    const list = isAnnual ? tier.annual.perMonth : tier.monthly.price
-    const chargeCents = dollarCents(isAnnual ? tier.annual.price : tier.monthly.price)
+    // Max has no yearly price: the annual view shows its monthly one.
+    const annual = isAnnual ? tier.annual : undefined
+    const list = annual ? annual.perMonth : tier.monthly.price
+    const chargeCents = dollarCents(annual ? annual.price : tier.monthly.price)
     const quoted = resolvePlanPricingOffer(offer, {
       label: tier.name,
       isCloud: true,
-      lookupKey: isAnnual ? tier.annual.lookupKey : tier.monthly.lookupKey,
+      lookupKey: annual ? annual.lookupKey : tier.monthly.lookupKey,
       lines: [{ unitCents: chargeCents, quantity: 1 }],
       salePercentOff,
     })
     if (!quoted) return { price: list }
     return {
-      price: usd(isAnnual ? Math.round(quoted.finalCents / 12) : quoted.finalCents),
+      price: usd(annual ? Math.round(quoted.finalCents / 12) : quoted.finalCents),
       was: list,
     }
   }
@@ -777,7 +806,10 @@ function planUnit(plan: PlanColumn, isAnnual: boolean) {
   if (plan.name === 'Free') return 'forever'
   if (plan.name === 'Teams') return 'one-time · 5 seats'
   if (plan.group === 'You bring the AI') return 'one-time'
-  return isAnnual ? '/mo · billed yearly' : '/month'
+  if (!isAnnual) return '/month'
+  return CLOUD_TIERS.find((tier) => tier.name === plan.name)?.annual
+    ? '/mo · billed yearly'
+    : '/month · monthly only'
 }
 
 function PlanComparison({
@@ -828,7 +860,7 @@ function PlanComparison({
           <span className={compare.split} aria-hidden="true" />
           <span className={compare.glow} aria-hidden="true" />
 
-          {/* Too narrow for all seven: one group at a time. */}
+          {/* Too narrow for all eight: one group at a time. */}
           <div className={compare.groupBar}>
             <TierSwitch<PlanGroup>
               label="Plans to compare"
@@ -847,7 +879,7 @@ function PlanComparison({
               <div role="columnheader" aria-colspan={4}>
                 <CardKind />
               </div>
-              <div role="columnheader" aria-colspan={3}>
+              <div role="columnheader" aria-colspan={4}>
                 <CardKind cloud />
                 <BillingSwitch billing={billing} onBilling={onBilling} />
               </div>
@@ -863,6 +895,7 @@ function PlanComparison({
               </div>
               {PLAN_COLUMNS.map((plan) => {
                 const tier = CLOUD_TIERS.find((c) => c.name === plan.name)
+                const annual = isAnnual ? tier?.annual : undefined
                 const { price, was } = planPrice(plan, isAnnual, now, offer)
                 return (
                   <div
@@ -918,8 +951,8 @@ function PlanComparison({
                       <PlanCheckout
                         lookupKey={
                           tier
-                            ? isAnnual
-                              ? tier.annual.lookupKey
+                            ? annual
+                              ? annual.lookupKey
                               : tier.monthly.lookupKey
                             : plan.name.toLowerCase()
                         }
@@ -934,10 +967,8 @@ function PlanComparison({
                         featured={plan.featured}
                         renewal={
                           tier && {
-                            amount: isAnnual
-                              ? tier.annual.price
-                              : tier.monthly.price,
-                            period: isAnnual ? 'year' : 'month',
+                            amount: annual ? annual.price : tier.monthly.price,
+                            period: annual ? 'year' : 'month',
                           }
                         }
                       />
@@ -983,7 +1014,8 @@ function PlanComparison({
           <p className={compare.foot}>
             {t(
               isAnnual
-                ? 'Cloud plans renew automatically. Cancel anytime in Manage billing; the plan runs to the end of the paid year.'
+                ? // Max sells monthly only, so the annual view's Max column renews each month.
+                  'Cloud plans renew automatically. Cancel anytime in Manage billing; the plan runs to the end of the period you paid for.'
                 : 'Cloud plans renew automatically. Cancel anytime in Manage billing; the plan runs to the end of the paid month.'
             )}
           </p>
@@ -1079,7 +1111,7 @@ const TEAMS_MIN_SEATS = TEAMS_BASE_SEATS
 const TEAMS_MAX_SEATS = 500
 
 type LicenseTier = 'Standard' | 'Premium' | 'Teams'
-type CloudTierName = 'Plus' | 'Pro' | 'Max'
+type CloudTierName = 'Starter' | 'Plus' | 'Pro' | 'Max'
 
 const LICENSE_TABS: { id: LicenseTier }[] = [
   { id: 'Standard' },
@@ -1150,6 +1182,10 @@ const CLOUD_FAST_TIME: Record<
   LicenseTier | CloudTierName,
   { day: string; month: string; perSeat?: boolean }
 > = {
+  Starter: {
+    day: '90 min',
+    month: '30 h a month. On-device models are free and never counted.',
+  },
   Standard: {
     day: '90 min',
     month: '30 h a month. On-device models are free and never counted.',
@@ -1246,49 +1282,61 @@ function licenseRows(
   ]
 }
 
-function cloudRows(
-  tier: CloudTier,
-  locale: string,
-  t: (source: string, values?: Record<string, string | number>) => string
-): CardRow[] {
+function cloudRows(tier: CloudTier, locale: string): CardRow[] {
+  const quotas = CLOUD_QUOTAS[tier.name]
+  // Pro and Max have their own amount for the four more models; Starter and Plus
+  // count them in every other model.
+  const fourMoreOwnRow = quotas.fourMore > quotas.other
   return [
-    {
-      text: 'Everything a license unlocks',
-      desc: 'Every cap off, Sync and more, while you subscribe.',
-      plus: true,
-    },
+    tier.name === 'Starter'
+      ? {
+          text: 'Every feature, no caps',
+          desc: 'Meetings, Live Talk, knowledge bases and automations.',
+          plus: true,
+        }
+      : {
+          text: 'Everything a license unlocks',
+          desc: 'Every cap off, Sync and more, while you subscribe.',
+          plus: true,
+        },
     {
       text: '{p0} points / month',
       strong: formatExactPoints(tier.points, locale),
       rawStrong: true,
+      desc: 'The model amounts below share them.',
       rates: true,
     },
     {
-      text: 'Every Cloud model & service',
-      desc: 'Chat, image, TTS and transcription.',
+      text: '{p0} of DeepSeek V4.1 Flash a month',
+      strong: dollars(quotas.flash),
+      rawStrong: true,
+      desc: 'Up to {p0} every 5 hours and {p1} a week.',
+      descValues: {
+        p0: dollars(quotas.fiveHours),
+        p1: dollars(quotas.week),
+      },
+    },
+    ...(fourMoreOwnRow
+      ? [
+          {
+            text: '{p0} of four more models a month',
+            strong: dollars(quotas.fourMore),
+            rawStrong: true,
+            desc: 'GLM-5.3 Flash, MiniMax M3.1 Flash, MiniMax M3 and DeepSeek V4 Pro.',
+          },
+        ]
+      : []),
+    {
+      text: '{p0} of every other model a month',
+      strong: dollars(quotas.other),
+      rawStrong: true,
+      desc: fourMoreOwnRow
+        ? 'GPT, Claude, Gemini, image, TTS and more.'
+        : 'GPT, Claude, Gemini, GLM, MiniMax, DeepSeek V4 Pro, image and more.',
     },
     cloudFastRow(tier.name),
-    { text: 'Latest frontier models', desc: 'GPT, Claude, Gemini & more.' },
     { text: 'No API keys needed' },
-    tier.discount
-      ? {
-          text: '{p0} on Boost models',
-          strong: formatTierDiscount(tier.discount.multiplier, locale, t),
-          rawStrong: true,
-          desc: 'DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash. Included points cover up to {p0} at standard rates; applies to top-ups too.',
-          descValues: {
-            p0: formatCompactPointsWithUnit(
-              tier.discount.equivalentPoints,
-              locale,
-              t
-            ),
-          },
-        }
-      : {
-          text: 'Standard model rates',
-          desc: 'Pro and Max get 50% and 75% off Boost models (DeepSeek, MiniMax M3/M3.1 Flash & GLM-5.3-Flash).',
-        },
-    { text: '5 devices' },
+    { text: '{p0} devices', strong: tier.name === 'Starter' ? '3' : '5' },
     { text: 'Updates + priority support' },
   ]
 }
@@ -1806,42 +1854,34 @@ interface CloudTier {
   name: CloudTierName
   points: number
   monthly: { price: string; lookupKey: string }
-  annual: { price: string; was: string; perMonth: string; lookupKey: string }
-  /** Boost-model settlement multiplier, and the standard-rate usage covered by included points. */
-  discount?: { multiplier: number; equivalentPoints: number }
+  /** None for a plan sold monthly only (Max, since 2026-12-14). */
+  annual?: { price: string; perMonth: string; lookupKey: string }
 }
 
 // Tier data mirrors the in-app plan picker (PlansDialog / worker cloudTiers).
 const CLOUD_TIERS: CloudTier[] = [
   {
+    name: 'Starter',
+    points: 250_000,
+    monthly: { price: '$5', lookupKey: 'starter_monthly' },
+    annual: { price: '$48', perMonth: '$4', lookupKey: 'starter_yearly' },
+  },
+  {
     name: 'Plus',
     points: 500_000,
     monthly: { price: '$10', lookupKey: 'monthly' },
-    annual: { price: '$96', was: '$120', perMonth: '$8', lookupKey: 'yearly' },
+    annual: { price: '$96', perMonth: '$8', lookupKey: 'yearly' },
   },
   {
     name: 'Pro',
     points: 2_500_000,
     monthly: { price: '$50', lookupKey: 'pro_monthly' },
-    annual: {
-      price: '$480',
-      was: '$600',
-      perMonth: '$40',
-      lookupKey: 'pro_yearly',
-    },
-    discount: { multiplier: 0.5, equivalentPoints: 5_000_000 },
+    annual: { price: '$480', perMonth: '$40', lookupKey: 'pro_yearly' },
   },
   {
     name: 'Max',
     points: 5_000_000,
     monthly: { price: '$100', lookupKey: 'max_monthly' },
-    annual: {
-      price: '$960',
-      was: '$1,200',
-      perMonth: '$80',
-      lookupKey: 'max_yearly',
-    },
-    discount: { multiplier: 0.25, equivalentPoints: 20_000_000 },
   },
 ]
 
@@ -1851,6 +1891,7 @@ function dollarCents(price: string): number {
 }
 
 const CLOUD_TABS: { id: CloudTierName; tag?: string }[] = [
+  { id: 'Starter' },
   { id: 'Plus' },
   { id: 'Pro', tag: 'Popular' },
   { id: 'Max' },
@@ -1871,10 +1912,11 @@ function CloudCard({
   const { t, locale } = useI18n()
   const [name, setName] = useState<CloudTierName>('Plus')
   const tier = CLOUD_TIERS.find((item) => item.name === name) ?? CLOUD_TIERS[0]
-  const isAnnual = billing === 'annual'
-  const lookupKey = isAnnual ? tier.annual.lookupKey : tier.monthly.lookupKey
+  // Max is sold monthly only: with yearly billing picked, its card stays monthly.
+  const annual = billing === 'annual' ? tier.annual : undefined
+  const lookupKey = annual ? annual.lookupKey : tier.monthly.lookupKey
   const [checkoutFailed, setCheckoutFailed] = useCheckoutFailed(lookupKey)
-  const listPrice = isAnnual ? tier.annual.price : tier.monthly.price
+  const listPrice = annual ? annual.price : tier.monthly.price
   const listCents = dollarCents(listPrice)
   // Codex R2 #17 / Codex R3 #11: pick THIS Cloud tier's own winning offer via the shared quote helper.
   const planOffer = resolvePlanPricingOffer(offer, {
@@ -1924,14 +1966,14 @@ function CloudCard({
         {hasDiscount && (
           <s className={cards.was}>
             <span className="sr-only">{t('Original price ')}</span>
-            {isAnnual ? tier.annual.perMonth : tier.monthly.price}
+            {annual ? annual.perMonth : tier.monthly.price}
           </s>
         )}
         <span className={clsx(cards.amount, hasDiscount && cards.amountSm)}>
           {hasDiscount
-            ? usd(isAnnual ? Math.round(firstCents / 12) : firstCents)
-            : isAnnual
-            ? tier.annual.perMonth
+            ? usd(annual ? Math.round(firstCents / 12) : firstCents)
+            : annual
+            ? annual.perMonth
             : tier.monthly.price}
         </span>
         <span className={cards.unit}>{t('/month')}</span>
@@ -1942,23 +1984,19 @@ function CloudCard({
             <span className={cards.save}>
               {planOffer.recurring
                 ? t('You save {p0}', { p0: usd(planOffer.offCents) })
-                : isAnnual
+                : annual
                 ? t('First year {p0}, then {p1}/year', {
                     p0: usd(firstCents),
-                    p1: tier.annual.price,
+                    p1: annual.price,
                   })
                 : t('First month, then {p0}/month', {
                     p0: tier.monthly.price,
                   })}
             </span>
-          ) : isAnnual ? (
-            <>
-              <s>
-                <span className="sr-only">{t('Original price ')}</span>
-                {tier.annual.was}
-              </s>{' '}
-              {t('billed {p0}/year', { p0: tier.annual.price })}
-            </>
+          ) : annual ? (
+            t('Billed {p0}/year', { p0: annual.price })
+          ) : billing === 'annual' ? (
+            t('Billed monthly only')
           ) : (
             t('Billed monthly')
           )}
@@ -1971,7 +2009,7 @@ function CloudCard({
       </CardButton>
       <RenewalTerms
         amount={listPrice}
-        period={isAnnual ? 'year' : 'month'}
+        period={annual ? 'year' : 'month'}
         className={cards.note}
         before={checkoutFailed && <CheckoutFailed className={cards.fail} />}
         after={
@@ -1984,7 +2022,7 @@ function CloudCard({
         }
       />
       <div className={cards.body}>
-        <CardRows rows={cloudRows(tier, locale, t)} />
+        <CardRows rows={cloudRows(tier, locale)} />
         <p className={cards.foot}>
           {t('Your own keys stay free and unlimited here too.')}
         </p>

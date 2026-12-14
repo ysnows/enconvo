@@ -10,7 +10,7 @@ import ts from 'typescript'
 // - Tier discounts read as "X 折" in zh-CN/zh-TW (0.5 → 5 折, 0.25 → 2.5 折, 0.1 → 1 折)
 //   and percent off in every other language, never fractions or multipliers.
 // - Point quantities format consistently for each locale across Cloud pricing and homepage.
-// - Selecting Plus, Pro, or Max updates the allowance in the summary, policy card, and FAQ.
+// - Selecting Starter, Plus, Pro, or Max updates the allowance in the summary, policy card, and FAQ.
 // - Localized Cloud pricing translates token labels, "+ N more rates", policy headings,
 //   catalog descriptions/promotions, free-services checkbox, and category search.
 // - Mobile rows give price summaries a full-width second row instead of the 24px chevron column.
@@ -322,8 +322,9 @@ test('Chinese and Japanese point quantities keep no space between CJK words', as
   assert.equal(format.tightenCjkSpacing('万 积分', 'en'), '万 积分')
 })
 
-test('selecting Plus, Pro, or Max updates the allowance in the summary, policy card, and FAQ', async () => {
+test('selecting Starter, Plus, Pro, or Max updates the allowance in the summary, policy card, and FAQ', async () => {
   for (const [tier, name, expected] of [
+    ['starter', 'Starter', '250,000'],
     ['plus', 'Plus', '500,000'],
     ['pro', 'Pro', '2,500,000'],
     ['max', 'Max', '5,000,000'],

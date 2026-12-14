@@ -12,7 +12,10 @@ import { checkoutPriceId, SUBSCRIPTION_CENTS } from './stripe-prices'
 type PaymentClient = Pick<Stripe, 'prices' | 'promotionCodes'>
 type CouponClient = Pick<Stripe, 'coupons' | 'prices'>
 
-/** Plans eligible for the Referral 2.0 Friend first-purchase discount (never points packs or standalone teams_seat). */
+/**
+ * Plans eligible for the Referral 2.0 Friend first-purchase discount (never points packs,
+ * standalone teams_seat or Cloud Starter). Mirrors the Worker's FRIEND_DISCOUNT_PLANS.
+ */
 export const FRIEND_DISCOUNT_PLANS = new Set([
     'standard',
     'premium',
@@ -35,16 +38,22 @@ export function friendCouponId(percent: number): string {
 
 const verifiedFriendCoupons = new Set<string>()
 
+// The Cloud prices the Friend coupon's products come from, the same list as the Worker's
+// FRIEND_CLOUD_PRICE_IDS: the site and the Worker share one stable coupon, so its products
+// must match exactly or each would replace the other's. Max yearly is no longer sold, but
+// its price still names the Max product; Cloud Starter stays out.
+const FRIEND_CLOUD_PRICE_IDS = [
+    'price_1PUnZ5P5mwiRKlICwO3oKaJZ',
+    'price_1PUnbcP5mwiRKlICBAdbINOS',
+    'price_1TtzpnP5mwiRKlICF1zwDrRO',
+    'price_1TtzpxP5mwiRKlIC2O3cX0rd',
+    'price_1TtzqDP5mwiRKlICEj5Nkmun',
+    'price_1TtzqPP5mwiRKlIC3lNm6g81',
+]
+
 function eligibleFriendPriceIds(now: number): string[] {
     const lt = lifetimePrices(now)
-    return [
-        lt.standard.id,
-        lt.premium.id,
-        lt.teams.id,
-        ...Object.keys(SUBSCRIPTION_CENTS)
-            .map((key) => checkoutPriceId(key, now))
-            .filter((pid): pid is string => Boolean(pid)),
-    ]
+    return [lt.standard.id, lt.premium.id, lt.teams.id, ...FRIEND_CLOUD_PRICE_IDS]
 }
 
 function friendCouponCacheKey(percent: number, now: number): string {
@@ -342,9 +351,10 @@ const OFFER_PLANS = [
     { label: 'Standard', keys: ['standard'], cloud: false },
     { label: 'Premium', keys: ['premium'], cloud: false },
     { label: 'Teams', keys: ['teams'], cloud: false },
+    { label: 'Starter', keys: ['starter_monthly', 'starter_yearly'], cloud: true },
     { label: 'Plus', keys: ['monthly', 'yearly'], cloud: true },
     { label: 'Pro', keys: ['pro_monthly', 'pro_yearly'], cloud: true },
-    { label: 'Max', keys: ['max_monthly', 'max_yearly'], cloud: true },
+    { label: 'Max', keys: ['max_monthly'], cloud: true },
 ]
 
 // A price never moves to another product, so each is looked up once per server.

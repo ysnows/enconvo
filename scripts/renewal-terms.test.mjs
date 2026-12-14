@@ -89,7 +89,7 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
 }
 
 test('monthly Cloud cards and table cells state the monthly renewal under each button', async () => {
-  for (const [cloud, amount] of [['Plus', '$10'], ['Pro', '$50'], ['Max', '$100']]) {
+  for (const [cloud, amount] of [['Starter', '$5'], ['Plus', '$10'], ['Pro', '$50'], ['Max', '$100']]) {
     const html = await renderPricing('monthly', { cloud })
     assert.ok(
       html.includes(
@@ -114,24 +114,33 @@ test('monthly Cloud cards and table cells state the monthly renewal under each b
 })
 
 test('annual Cloud cards state the yearly amount charged at each renewal', async () => {
-  for (const [cloud, amount] of [['Plus', '$96'], ['Pro', '$480'], ['Max', '$960']]) {
+  for (const [cloud, amount] of [['Starter', '$48'], ['Plus', '$96'], ['Pro', '$480']]) {
     const html = await renderPricing('annual', { cloud })
     assert.ok(html.includes(`Renews automatically at ${amount}/year plus tax until you cancel.`), `card terms for ${amount}`)
     assert.ok(html.includes(`<p class="planNote">Auto-renews at ${amount}/year plus tax.</p>`), `table terms for ${amount}`)
-    assert.ok(!html.includes('/month plus tax'))
-    assert.ok(html.includes('the plan runs to the end of the paid year.'), 'table foot')
+    assert.ok(!html.includes('/month plus tax until you cancel.'), `card for ${amount} renews yearly`)
+    assert.ok(html.includes('the plan runs to the end of the period you paid for.'), 'table foot')
   }
 })
 
-test('the comparison table has all seven plans, one cell each, and Free buys nothing', async () => {
+test('Max sells monthly only, so in the annual view its card and column renew each month', async () => {
+  const html = await renderPricing('annual', { cloud: 'Max' })
+  assert.ok(html.includes('Renews automatically at $100/month plus tax until you cancel.'), 'card terms')
+  assert.ok(html.includes('Billed monthly only'), 'card billing line')
+  assert.ok(html.includes('<p class="planNote">Auto-renews at $100/month plus tax.</p>'), 'table terms')
+  assert.ok(!html.includes('$960'))
+  assert.ok(!html.includes('max_yearly'))
+})
+
+test('the comparison table has all eight plans, one cell each, and Free buys nothing', async () => {
   const html = await renderPricing('annual')
   const start = html.indexOf('role="table"')
   const table = html.slice(start, html.indexOf('class="foot"', start))
   const plans = [...table.matchAll(/<p class="planName">(\w+)/g)].map((match) => match[1])
-  assert.deepEqual(plans, ['Free', 'Standard', 'Premium', 'Teams', 'Plus', 'Pro', 'Max'])
+  assert.deepEqual(plans, ['Free', 'Standard', 'Premium', 'Teams', 'Starter', 'Plus', 'Pro', 'Max'])
   const rows = table.split('role="rowheader"').slice(1)
-  assert.equal(rows.length, 7)
-  for (const row of rows) assert.equal(row.split('role="cell"').length - 1, 7, row.slice(0, 80))
+  assert.equal(rows.length, 9)
+  for (const row of rows) assert.equal(row.split('role="cell"').length - 1, 8, row.slice(0, 80))
   assert.ok(table.includes('aria-label="Download — Free"'))
   assert.ok(table.includes('aria-label="Subscribe — Pro"'))
   assert.ok(!table.includes('Subscribe — Free'))

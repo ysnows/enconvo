@@ -369,6 +369,11 @@ export function formatReferralPlan(plan: string | null | undefined): string {
             return 'Teams'
         case 'teams_seat':
             return 'Teams Seat'
+        case 'starter':
+        case 'starter_monthly':
+            return 'Starter Monthly'
+        case 'starter_yearly':
+            return 'Starter Yearly'
         case 'plus':
         case 'monthly':
             return 'Plus Monthly'

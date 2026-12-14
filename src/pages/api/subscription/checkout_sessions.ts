@@ -73,12 +73,13 @@ async function handler(req, res) {
   let mode: 'payment' | 'subscription' = 'payment'
   if (
     [
+      'starter_monthly',
+      'starter_yearly',
       'monthly',
       'yearly',
       'pro_monthly',
       'pro_yearly',
       'max_monthly',
-      'max_yearly',
     ].includes(lookupKey)
   ) {
     mode = 'subscription'
