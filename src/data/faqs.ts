@@ -32,7 +32,7 @@ export const faqs = [
     {
       question: 'How do Enconvo pricing and Cloud points work?',
       answer:
-        'Enconvo separates the desktop app from AI usage. Buy a one-time Lifetime License (Standard, Premium, or Teams) to unlock all desktop features on your own keys, or subscribe to an Enconvo Cloud plan (Plus, Pro, or Max) for monthly Cloud points with no key setup. Licenses and Cloud plans stack. Subscription points reset monthly, while purchased top-up points never expire.',
+        'Enconvo separates the desktop app from AI usage. Buy a one-time Lifetime License (Standard, Premium, or Teams) to unlock all desktop features on your own keys, or subscribe to an Enconvo Cloud plan (Starter, Plus, Pro, or Max) for monthly Cloud points with no key setup. Licenses and Cloud plans stack. Subscription points reset monthly, while purchased top-up points never expire.',
     },
     {
       question: 'Which AI models and providers does Enconvo support?',

@@ -218,6 +218,8 @@ function tierDisplayName(tier: OwnedRedeemTier): string {
 function currentPlanDisplayName(plan: string | null | undefined): string {
   if (!plan) return ''
   switch (plan.toLowerCase()) {
+    case 'starter':
+      return 'Starter Cloud'
     case 'plus':
       return 'Plus Cloud'
     case 'pro':
