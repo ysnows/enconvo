@@ -361,6 +361,12 @@ test('selecting Starter, Plus, Pro, or Max updates the allowance in the summary,
   }
 })
 
+test('/cloud-pricing opens on Starter and no tier carries a Popular badge', async () => {
+  const html = await renderPage()
+  assert.ok(html.includes('Starter monthly allowance'), 'opens on Starter')
+  assert.ok(!html.includes('Popular'), 'no Popular badge')
+})
+
 test('localized German Cloud pricing translates rows, policy cards, Kimi promo, checkbox, and category search', async () => {
   const html = await renderPage({
     locale: 'de',

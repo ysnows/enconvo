@@ -761,7 +761,6 @@ const TIERS: Array<{
   allowancePoints: number
   devices: 3 | 5
   soon?: boolean
-  highlight?: boolean
 }> = [
   {
     id: 'starter',
@@ -792,7 +791,6 @@ const TIERS: Array<{
     annualCents: 48000,
     allowancePoints: 2_500_000,
     devices: 5,
-    highlight: true,
   },
   {
     id: 'max',
@@ -856,7 +854,7 @@ export default function CloudPricingPage({
   const [showLegacy, setShowLegacy] = useState(false)
   const [freeOnly, setFreeOnly] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [activeTier, setActiveTier] = useState<Tier>('plus')
+  const [activeTier, setActiveTier] = useState<Tier>('starter')
   const planQuotas = useMemo(() => cloudPlanQuotasFrom(catalog), [catalog])
   const selectedTier = TIERS.find((item) => item.id === activeTier) ?? TIERS[0]
   const selectedAllowancePoints =
@@ -1122,8 +1120,6 @@ export default function CloudPricingPage({
                   className={`group relative flex flex-col rounded-xl border p-6 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-blue/40 ${
                     isActive
                       ? 'border-signal-blue/50 bg-signal-blue/[0.06]'
-                      : tier.highlight
-                      ? 'border-signal-blue/30 bg-signal-blue/[0.03] hover:border-signal-blue/40'
                       : 'border-hairline bg-surface-elevated/60 hover:border-hairline-strong'
                   }`}
                 >
@@ -1135,11 +1131,6 @@ export default function CloudPricingPage({
                       {tier.soon && (
                         <span className="rounded border border-hairline bg-canvas/40 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
                           {t('Soon')}
-                        </span>
-                      )}
-                      {tier.highlight && (
-                        <span className="rounded border border-signal-blue/40 bg-signal-blue/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-blue">
-                          {t('Popular')}
                         </span>
                       )}
                     </div>
