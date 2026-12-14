@@ -232,7 +232,8 @@ function* elements(node) {
   }
 }
 
-async function renderCloudPricingPage(now) {
+// The page as it renders with `billing` picked on its Monthly/Annual switch.
+async function renderCloudPricingPage(now, billing = 'monthly') {
   const { lifetimePricing, structuredData: data } = await structuredData()
   const format = await load('../src/lib/cloud-pricing-format.ts')
   const copy = await load('../src/lib/cloud-pricing-copy.ts')
@@ -240,9 +241,25 @@ async function renderCloudPricingPage(now) {
   const translate = (source, values = {}) =>
     source.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`))
   const HeadStub = ({ children }) => React.createElement('head-stub', null, children)
+  const pageSource = await readFile(
+    new URL('../src/pages/cloud-pricing.tsx', import.meta.url),
+    'utf8'
+  )
+  const stateNames = [
+    ...pageSource
+      .slice(pageSource.indexOf('export default function CloudPricingPage'))
+      .matchAll(/const \[(\w+), \w+\] = useState/g),
+  ].map((m) => m[1])
+  // useNow() holds the last state of the page.
+  stateNames.push('now')
+  let cursor = 0
   const react = {
     ...React,
-    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+    useState: (initial) => {
+      const name = stateNames[cursor++ % stateNames.length]
+      if (name === 'billing') return [billing, () => {}]
+      return [typeof initial === 'function' ? initial() : initial, () => {}]
+    },
     useEffect: () => {},
     useMemo: (fn) => fn(),
     useCallback: (fn) => fn,
@@ -290,6 +307,10 @@ async function renderCloudPricingPage(now) {
     '@/lib/cloud-pricing-format': format,
     '@/lib/cloud-pricing-copy': copy,
     '@/lib/cloud-plan-quotas': await load('../src/lib/cloud-plan-quotas.ts', {}),
+    '@/lib/plan-checkout': { startCheckout: async () => true },
+    '@/components/RenewalTerms': await load('../src/components/RenewalTerms.tsx', {
+      '@/i18n/I18nProvider': { useI18n: () => ({ t: translate, locale: 'en' }) },
+    }),
   })
   const tree = pageModule.default({ renderedAt: now })
   const heads = [...elements(tree)].filter((el) => el.type === HeadStub)
@@ -312,7 +333,10 @@ test('the rendered Cloud pricing <Head> emits valid JSON-LD agreeing with homepa
   const pricingUrl = 'https://www.enconvo.com/#pricing'
 
   const checkAt = async (now) => {
-    const { parsed, html, staticProps } = await renderCloudPricingPage(now)
+    const { parsed, html: monthlyHtml, staticProps } = await renderCloudPricingPage(now)
+    // The cards sell the yearly offers once Annual is picked on the billing switch.
+    const { html: annualHtml } = await renderCloudPricingPage(now, 'annual')
+    const html = monthlyHtml + annualHtml
     assert.ok(
       typeof staticProps.revalidate === 'number' &&
         staticProps.revalidate > 0 &&
@@ -347,10 +371,10 @@ test('the rendered Cloud pricing <Head> emits valid JSON-LD agreeing with homepa
     const sale = lifetimePricing.lifetimeSale(now)
     for (const tier of tiers) {
       const monthly = lifetimePricing.usd(lifetimePricing.saleCents(tier.monthlyCents, now))
-      assert.ok(html.includes(monthly), `card displays ${monthly}`)
+      assert.ok(monthlyHtml.includes(monthly), `card displays ${monthly}`)
       if (tier.annualCents) {
         const annual = lifetimePricing.usd(lifetimePricing.saleCents(tier.annualCents, now))
-        assert.ok(html.includes(annual), `card displays ${annual}`)
+        assert.ok(annualHtml.includes(annual), `annual card displays ${annual}`)
       }
       if (sale) {
         assert.ok(html.includes(tier.monthly), `card shows struck list price ${tier.monthly}`)

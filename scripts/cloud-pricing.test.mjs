@@ -190,6 +190,14 @@ const SAMPLE_CATALOG = {
   ],
 }
 
+// The catalog table and its controls, without the plan cards above it or the policy below.
+function ratesSection(html) {
+  const start = html.indexOf('id="rates"')
+  const end = html.indexOf('id="policy"')
+  assert.ok(start > 0 && end > start, 'page has the rates and policy sections')
+  return html.slice(start, end)
+}
+
 async function renderPage({
   locale = 'en',
   state = {},
@@ -266,6 +274,10 @@ async function renderPage({
     '@/lib/cloud-pricing-format': format,
     '@/lib/cloud-pricing-copy': copy,
     '@/lib/cloud-plan-quotas': planQuotasLib,
+    '@/lib/plan-checkout': { startCheckout: async () => true },
+    '@/components/RenewalTerms': await load('../src/components/RenewalTerms.tsx', {
+      '@/i18n/I18nProvider': { useI18n: () => ({ t, locale }) },
+    }),
   })
   return renderToStaticMarkup(
     React.createElement(pageModule.default, { renderedAt: now })
@@ -367,6 +379,84 @@ test('/cloud-pricing opens on Starter and no tier carries a Popular badge', asyn
   assert.ok(!html.includes('Popular'), 'no Popular badge')
 })
 
+test('/cloud-pricing sells every Cloud plan with a Subscribe button, its quotas and its renewal terms', async () => {
+  const html = await renderPage()
+  for (const [name, price, points, flash, other] of [
+    ['Starter', '$5', '250,000', '$50', '$5'],
+    ['Plus', '$10', '500,000', '$100', '$10'],
+    ['Pro', '$50', '2,500,000', '$500', '$50'],
+    ['Max', '$100', '5,000,000', '$1,000', '$100'],
+  ]) {
+    const card = html.slice(html.indexOf(`aria-label="${name}"`))
+    assert.ok(card.includes(`Subscribe to ${name}`), `${name}: Subscribe button`)
+    assert.ok(
+      card.includes(`Renews automatically at ${price}/month plus tax until you cancel.`),
+      `${name}: monthly renewal terms`
+    )
+    assert.ok(card.includes(`${points}</strong> points / month`), `${name}: plan points`)
+    assert.ok(
+      card.includes(`${flash}</strong> of DeepSeek V4.1 Flash a month`),
+      `${name}: Flash quota`
+    )
+    assert.ok(card.includes(`${other}</strong> of every other model a month`), `${name}: other models`)
+  }
+  assert.ok(html.includes('Billed monthly only'), 'Max is sold monthly only')
+  assert.ok(!html.includes('Popular'), 'no Popular badge on the plan cards')
+  const pro = html.slice(html.indexOf('aria-label="Pro"'), html.indexOf('aria-label="Max"'))
+  assert.ok(pro.includes('$100</strong> of four more models a month'), 'Pro: four more models')
+  const starter = html.slice(html.indexOf('aria-label="Starter"'), html.indexOf('aria-label="Plus"'))
+  assert.ok(!starter.includes('of four more models'), 'Starter has no four-more quota')
+  assert.ok(starter.includes('Sync starts at Plus'), 'Starter says Sync starts at Plus')
+})
+
+test('/cloud-pricing annual billing shows yearly prices and renewals, and keeps Max monthly', async () => {
+  const html = await renderPage({ state: { billing: 'annual' } })
+  for (const [name, perMonth, year] of [
+    ['Starter', '$4', '$48'],
+    ['Plus', '$8', '$96'],
+    ['Pro', '$40', '$480'],
+  ]) {
+    const card = html.slice(html.indexOf(`aria-label="${name}"`))
+    assert.ok(card.includes(`>${perMonth}</span>`), `${name}: ${perMonth} a month on annual billing`)
+    assert.ok(card.includes(`Billed ${year}/year`), `${name}: billed yearly`)
+    assert.ok(
+      card.includes(`Renews automatically at ${year}/year plus tax until you cancel.`),
+      `${name}: yearly renewal terms`
+    )
+  }
+  const max = html.slice(html.indexOf('aria-label="Max"'))
+  assert.ok(max.includes('Billed monthly only'), 'Max stays monthly')
+  assert.ok(
+    max.includes('Renews automatically at $100/month plus tax until you cancel.'),
+    'Max renews monthly'
+  )
+})
+
+test('/cloud-pricing tells a visitor in place when checkout does not open', async () => {
+  const html = await renderPage({ state: { failedKey: 'pro_monthly' } })
+  const pro = html.slice(html.indexOf('aria-label="Pro"'), html.indexOf('aria-label="Max"'))
+  assert.ok(pro.includes('role="alert"'), 'the Pro card shows the failure')
+  assert.ok(pro.includes('Could not open checkout. Please try again.'), 'failure says what to do')
+  const plus = html.slice(html.indexOf('aria-label="Plus"'), html.indexOf('aria-label="Pro"'))
+  assert.ok(!plus.includes('role="alert"'), 'other cards stay quiet')
+})
+
+test('/cloud-pricing lists 20 catalog rows until the visitor asks for all of them', async () => {
+  const offerings = Array.from({ length: 25 }, (_, i) => ({
+    ...SAMPLE_CATALOG.offerings[0],
+    id: `language-models.sample.model-${i}`,
+    title: `Sample Model ${i}`,
+  }))
+  const catalog = { ...SAMPLE_CATALOG, offerings }
+  const rows = (html) => (ratesSection(html).match(/Sample Model \d+/g) ?? []).length
+  const short = await renderPage({ state: { catalog } })
+  assert.equal(rows(short), 20, 'first 20 rows')
+  assert.ok(short.includes('Show all 25'), 'offers the rest')
+  const all = await renderPage({ state: { catalog, showAll: true } })
+  assert.equal(rows(all), 25, 'every row once asked')
+  assert.ok(all.includes('Show fewer'), 'offers to fold them back')
+})
+
 test('localized German Cloud pricing translates rows, policy cards, Kimi promo, checkbox, and category search', async () => {
   const html = await renderPage({
     locale: 'de',
@@ -399,7 +489,10 @@ test('localized German Cloud pricing translates rows, policy cards, Kimi promo, 
     state: { search: 'Sprache & Audio' },
   })
   assert.ok(audioHtml.includes('Whisper'), 'Sprache & Audio matches speech-audio offering')
-  assert.ok(!audioHtml.includes('DeepSeek V4 Pro'), 'filters out other categories')
+  assert.ok(
+    !ratesSection(audioHtml).includes('DeepSeek V4 Pro'),
+    'filters out other categories'
+  )
 
   const searchHtml = await renderPage({
     locale: 'de',
@@ -443,9 +536,13 @@ test('S1 & Codex #23: /cloud-pricing shows monthly dollar quotas and list prices
       `${tier}: expanded Flash row explains 10× own-point rate with no windows`
     )
 
-    const fourMoreExpanded = await renderPage({
-      state: { activeTier: tier, expandedId: 'language-models.deepseek.deepseek-v4-pro' },
-    })
+    // The plan cards and their renewal terms name every plan's prices; only the catalog rows
+    // follow the selected plan.
+    const fourMoreExpanded = ratesSection(
+      await renderPage({
+        state: { activeTier: tier, expandedId: 'language-models.deepseek.deepseek-v4-pro' },
+      })
+    )
     if (fourMore) {
       assert.ok(
         fourMoreExpanded.includes(`${name}: ${fourMore}/month`),

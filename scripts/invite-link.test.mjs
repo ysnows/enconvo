@@ -551,6 +551,7 @@ test('Codex R3 #11: product-scoped Teams+seat coupons, exact line quantities, an
     '@/components/PlatformIcons': { LinuxLogoIcon: () => null, WindowsLogoIcon: () => null },
     '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
     '@/lib/plan-checkout': { startCheckout: async () => false },
+    '@/components/RenewalTerms': { RenewalTerms: () => null },
     '@/lib/lifetime-pricing': lifetimePricing,
     '@/lib/cloud-pricing-format': {
       formatCompactPoints: () => '',
@@ -606,6 +607,7 @@ test('Codex R4 #9: monthly-only Cloud coupon shows on monthly price (matching Ch
     '@/components/PlatformIcons': { LinuxLogoIcon: () => null, WindowsLogoIcon: () => null },
     '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
     '@/lib/plan-checkout': { startCheckout: async () => false },
+    '@/components/RenewalTerms': { RenewalTerms: () => null },
     '@/lib/lifetime-pricing': lifetimePricing,
     '@/lib/cloud-pricing-format': {
       formatCompactPoints: () => '',
