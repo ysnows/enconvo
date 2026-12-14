@@ -7,8 +7,10 @@ import { SITE_BUILT_AT, saleLastDay } from '@/components/Sale'
 import { lifetimeSale, saleCents, usd } from '@/lib/lifetime-pricing'
 import Head from 'next/head'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BrandLockup } from '@/components/BrandLockup'
+import { RenewalTerms } from '@/components/RenewalTerms'
+import { startCheckout } from '@/lib/plan-checkout'
 import {
   fetchPricingCatalog,
   type BillingFormula,
@@ -16,12 +18,13 @@ import {
   type PricingOffering,
   type TokenUsageKey,
 } from '@/lib/cloud-pricing'
-import { formatCompactPointsPerMonth } from '@/lib/cloud-pricing-format'
+import { formatExactPoints } from '@/lib/cloud-pricing-format'
 import {
   cloudPlanQuotasFrom,
   isDeepseekFlashOffering,
   type CloudPlanModelQuotas,
   type CloudPlanTierId,
+  type CloudPlanTierName,
 } from '@/lib/cloud-plan-quotas'
 import { translateCatalogCopy } from '@/lib/cloud-pricing-copy'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -245,11 +248,11 @@ function FormulaSummary({
       return (
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="rounded-md bg-signal-green/15 px-2 py-0.5 text-[12px] font-medium text-signal-green">
+            <span className="rounded border border-hairline-strong px-1.5 py-0.5 text-[12px] font-medium text-content">
               {t('Free')}
             </span>
             <span
-              className="text-[11px] font-medium text-signal-green"
+              className="text-[11px] font-medium text-content-muted"
               title={promotion.absolute}
             >
               {localizedPromotionRelative(promotion, locale, t)}
@@ -264,7 +267,7 @@ function FormulaSummary({
     }
     return (
       <div className="flex items-center gap-2">
-        <span className="rounded-md bg-signal-green/15 px-2 py-0.5 text-[12px] font-medium text-signal-green">
+        <span className="rounded border border-hairline-strong px-1.5 py-0.5 text-[12px] font-medium text-content">
           {t('Free')}
         </span>
         <span className="text-[11px] text-content-ash">
@@ -308,7 +311,7 @@ function FormulaSummary({
           </div>
         )}
         {planQuota?.kind === 'flash' && (
-          <div className="text-[11px] text-signal-green">
+          <div className="text-[11px] text-content-muted">
             {t('{p0}: {p1}/month (up to {p2} every 5 hours and {p3} a week)', {
               p0: t(tierName),
               p1: dollars(planQuota.monthUsd),
@@ -318,7 +321,7 @@ function FormulaSummary({
           </div>
         )}
         {planQuota?.kind === 'four_more' && (
-          <div className="text-[11px] text-signal-blue">
+          <div className="text-[11px] text-content-muted">
             {t('{p0}: {p1}/month', {
               p0: t(tierName),
               p1: dollars(planQuota.monthUsd),
@@ -546,7 +549,7 @@ function PricingRow({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="group grid w-full grid-cols-[minmax(0,1fr)_24px] items-start gap-x-3 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:items-center sm:gap-4 sm:px-5"
+        className="group grid w-full grid-cols-[minmax(0,1fr)_24px] items-start gap-x-3 gap-y-2 px-4 py-3 text-left transition hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-hairline-strong sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:items-center sm:gap-4 sm:px-5"
       >
         <div className="col-start-1 row-start-1 min-w-0 sm:col-auto sm:row-auto">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
@@ -555,25 +558,19 @@ function PricingRow({
             </span>
             {showPromoAccent && (
               <span
-                className="shrink-0 rounded border border-signal-green/30 bg-signal-green/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-green"
+                className="shrink-0 rounded border border-hairline px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-content-body"
                 title={t('Free until {p0}', { p0: promotion.absolute })}
               >
                 {t('Limited')}
               </span>
             )}
             {offering.promotion?.type === 'new' && (
-              <span className="shrink-0 rounded border border-signal-green/30 bg-signal-green/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-green">
+              <span className="shrink-0 rounded border border-hairline px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-content-body">
                 {t('New')}
               </span>
             )}
             {planQuota && (
-              <span
-                className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
-                  planQuota.kind === 'flash'
-                    ? 'border-signal-green/30 bg-signal-green/10 text-signal-green'
-                    : 'border-signal-blue/30 bg-signal-blue/10 text-signal-blue'
-                }`}
-              >
+              <span className="shrink-0 rounded border border-hairline px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-content-muted">
                 {t('{p0}/mo on {p1}', {
                   p0: dollars(planQuota.monthUsd),
                   p1: t(tierName),
@@ -581,12 +578,12 @@ function PricingRow({
               </span>
             )}
             {offering.status === 'preview' && (
-              <span className="shrink-0 rounded border border-signal-yellow/30 bg-signal-yellow/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-signal-yellow">
+              <span className="shrink-0 rounded border border-hairline px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-content-muted">
                 {t('Preview')}
               </span>
             )}
             {offering.status === 'deprecated' && (
-              <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
+              <span className="shrink-0 rounded border border-hairline px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-content-ash">
                 {t('Legacy')}
               </span>
             )}
@@ -622,13 +619,13 @@ function PricingRow({
         </svg>
       </button>
       {expanded && (
-        <div className="border-t border-hairline bg-white/[0.02] px-4 py-5 sm:px-5">
+        <div className="border-t border-hairline bg-white/[0.015] px-4 py-5 sm:px-5">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-content-ash">
+              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-content-ash">
                 {t('Billing formula')}
               </div>
-              <div className="text-[10px] text-content-ash">
+              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-content-ash">
                 {t('List price')}
               </div>
             </div>
@@ -639,7 +636,7 @@ function PricingRow({
               />
             </div>
             {planQuota?.kind === 'flash' && (
-              <div className="mt-3 space-y-1.5 rounded-md border border-signal-green/25 bg-signal-green/10 px-3 py-2.5 text-xs leading-5 text-content">
+              <div className="mt-3 space-y-1.5 rounded-md border border-hairline bg-canvas/60 px-3 py-2.5 text-xs leading-5 text-content">
                 <p>
                   {t(
                     'On {p0}, your plan points cover up to {p1}/month of DeepSeek V4.1 Flash (up to {p2} every 5 hours and {p3} a week). Past a window, top-up points run at the same low rate first, then plan points at list price.',
@@ -659,7 +656,7 @@ function PricingRow({
               </div>
             )}
             {planQuota?.kind === 'four_more' && (
-              <div className="mt-3 rounded-md border border-signal-blue/25 bg-signal-blue/10 px-3 py-2.5 text-xs leading-5 text-content">
+              <div className="mt-3 rounded-md border border-hairline bg-canvas/60 px-3 py-2.5 text-xs leading-5 text-content">
                 {t(
                   'On {p0}, your plan points cover up to {p1}/month of this model. All model quotas share your monthly plan points.',
                   {
@@ -675,28 +672,27 @@ function PricingRow({
               </p>
             )}
             {(offering.promotion || showPromoAccent) && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
-                <span aria-hidden="true">⏱</span>
-                <span className="font-medium">
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-hairline px-3 py-2 text-[12px] text-content-body">
+                <span className="font-medium text-content">
                   {offering.promotion?.label
                     ? translateCatalogCopy(offering.promotion.label, t)
                     : t('Limited-time free')}
                 </span>
                 {offering.promotion?.startsAt && (
-                  <span className="text-signal-green/80">
+                  <span className="text-content-muted">
                     {t('from ')}
                     {DATE_SHORT.format(new Date(offering.promotion.startsAt))}
                   </span>
                 )}
                 {promotion.kind === 'active' && (
-                  <span className="text-signal-green/80">
+                  <span className="text-content-muted">
                     {t('until ')}
                     {promotion.absolute} ·{' '}
                     {localizedPromotionRelative(promotion, locale, t)}
                   </span>
                 )}
                 {promotion.kind === 'expired' && (
-                  <span className="text-signal-green/80">
+                  <span className="text-content-muted">
                     {t('ended ')}
                     {promotion.absolute}
                   </span>
@@ -748,61 +744,103 @@ function CatalogSkeleton() {
   )
 }
 
-// The Cloud plans as the pricing cards on the homepage sell them (src/components/Pricing.tsx).
-// Max is sold monthly only since 2026-12-14. Monthly model dollar quotas live in the shared
-// table in src/lib/cloud-plan-quotas.ts (read from catalog.planQuotas when live).
-const TIERS: Array<{
+// The Cloud plans as the pricing cards on the homepage sell them (CLOUD_TIERS and cloudRows in
+// src/components/Pricing.tsx), with the same checkout lookup keys. Max is sold monthly only since
+// 2026-12-14. Points and model dollar quotas come from the live catalog's planQuotas when it has
+// them (src/lib/cloud-plan-quotas.ts); dictation time mirrors the Worker's CLOUD_FAST_TIERS.
+interface CloudTierData {
   id: Tier
-  name: string
+  name: CloudPlanTierName
   monthly: string
-  annual?: string
   monthlyCents: number
+  monthlyLookupKey: string
+  /** The yearly price; none for a plan sold monthly only. */
+  annual?: string
   annualCents?: number
+  annualPerMonth?: string
+  annualLookupKey?: string
   allowancePoints: number
   devices: 3 | 5
-  soon?: boolean
-}> = [
+  dictation: { day: string; month: string }
+}
+
+const TIERS: CloudTierData[] = [
   {
     id: 'starter',
     name: 'Starter',
     monthly: '$5',
-    annual: '$48',
     monthlyCents: 500,
+    monthlyLookupKey: 'starter_monthly',
+    annual: '$48',
     annualCents: 4800,
+    annualPerMonth: '$4',
+    annualLookupKey: 'starter_yearly',
     allowancePoints: 250_000,
     devices: 3,
+    dictation: {
+      day: '90 min',
+      month: '30 h a month. On-device models are free and never counted.',
+    },
   },
   {
     id: 'plus',
     name: 'Plus',
     monthly: '$10',
-    annual: '$96',
     monthlyCents: 1000,
+    monthlyLookupKey: 'monthly',
+    annual: '$96',
     annualCents: 9600,
+    annualPerMonth: '$8',
+    annualLookupKey: 'yearly',
     allowancePoints: 500_000,
     devices: 5,
+    dictation: {
+      day: '3 h',
+      month: '50 h a month. On-device models are free and never counted.',
+    },
   },
   {
     id: 'pro',
     name: 'Pro',
     monthly: '$50',
-    annual: '$480',
     monthlyCents: 5000,
+    monthlyLookupKey: 'pro_monthly',
+    annual: '$480',
     annualCents: 48000,
+    annualPerMonth: '$40',
+    annualLookupKey: 'pro_yearly',
     allowancePoints: 2_500_000,
     devices: 5,
+    dictation: {
+      day: '8 h',
+      month: '80 h a month. On-device models are free and never counted.',
+    },
   },
   {
     id: 'max',
     name: 'Max',
     monthly: '$100',
     monthlyCents: 10000,
+    monthlyLookupKey: 'max_monthly',
     allowancePoints: 5_000_000,
     devices: 5,
+    dictation: {
+      day: '16 h',
+      month: '160 h a month. On-device models are free and never counted.',
+    },
   },
 ]
 
+type Billing = 'monthly' | 'annual'
+
+// The catalog lists this many rows until the visitor asks for all of them.
+const ROW_LIMIT = 20
+
 const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`
+
+const KICKER = 'font-mono text-[11px] uppercase tracking-[0.2em] text-content-ash'
+const SECTION_TITLE =
+  'mt-4 font-serif text-[32px] font-normal leading-[1.15] text-content sm:text-[40px]'
 
 // The FAQ's answers that hold whatever the live catalog says, as [question, answer]. The page's
 // structured data carries them too (getCloudPricingStructuredData); the question about top-up
@@ -825,6 +863,244 @@ const BILLING_FAQ = [
     'Corrections are recorded as linked reversal entries so the original charge and its pricing snapshot remain auditable. Contact support if a settled charge does not match the service result.',
   ],
 ] as const
+
+function CheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-[3px] h-3.5 w-3.5 shrink-0 text-content-ash"
+    >
+      <path d="m3.5 8.5 3 3 6-7" />
+    </svg>
+  )
+}
+
+/** One line of a plan card: what the plan gives, with a quieter note under it. */
+function PlanRow({ children, note }: { children: ReactNode; note?: string }) {
+  const { t } = useI18n()
+  return (
+    <li className="flex gap-3">
+      <CheckIcon />
+      <div className="min-w-0">
+        <div className="text-[13px] leading-5 text-content-body">{children}</div>
+        {note && (
+          <div className="mt-0.5 text-[11px] leading-4 text-content-ash">
+            {t(note)}
+          </div>
+        )}
+      </div>
+    </li>
+  )
+}
+
+function Amount({ children }: { children: ReactNode }) {
+  return <strong className="font-medium tabular-nums text-content">{children}</strong>
+}
+
+/**
+ * A Cloud plan with its price, its Subscribe button and what it includes. The button's waiting
+ * and failure states live on the page (`checkoutKey`, `failedKey`) so a card holds no state.
+ */
+function PlanCard({
+  tier,
+  billing,
+  quotas,
+  allowancePoints,
+  saleNow,
+  checkoutKey,
+  failedKey,
+  onSubscribe,
+}: {
+  tier: CloudTierData
+  billing: Billing
+  quotas: CloudPlanModelQuotas
+  allowancePoints: number
+  saleNow: number
+  checkoutKey: string | null
+  failedKey: string | null
+  onSubscribe: (lookupKey: string) => void
+}) {
+  const { t, locale } = useI18n()
+  // Max is sold monthly only: with yearly billing picked, its card stays monthly.
+  const annual = billing === 'annual' && tier.annual ? tier : undefined
+  const lookupKey = annual?.annualLookupKey ?? tier.monthlyLookupKey
+  const sale = lifetimeSale(saleNow)
+  const listPerMonth = annual?.annualPerMonth ?? tier.monthly
+  const firstCents = sale
+    ? saleCents(annual?.annualCents ?? tier.monthlyCents, saleNow)
+    : 0
+  const loading = checkoutKey === lookupKey
+  const fourMoreOwnRow = quotas.fourMore !== null
+
+  return (
+    <article
+      aria-label={t(tier.name)}
+      className="flex flex-col rounded-2xl border border-hairline bg-surface p-6"
+    >
+      <h3 className="text-sm font-semibold text-content">{t(tier.name)}</h3>
+      <div className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-serif text-[44px] leading-none tabular-nums text-content">
+          {sale
+            ? usd(annual ? Math.round(firstCents / 12) : firstCents)
+            : listPerMonth}
+        </span>
+        <span className="text-sm text-content-muted">{t('/month')}</span>
+        {sale && (
+          <span className="text-xs text-content-ash">
+            {t('Regular {p0}', { p0: listPerMonth })}
+          </span>
+        )}
+      </div>
+      <p className="mt-3 min-h-[16px] text-xs text-content-ash">
+        {sale
+          ? annual
+            ? t('First year {p0}, then {p1}/year', {
+                p0: usd(firstCents),
+                p1: tier.annual,
+              })
+            : t('First month, then {p0}/month', { p0: tier.monthly })
+          : annual
+          ? t('Billed {p0}/year', { p0: tier.annual })
+          : !tier.annual
+          ? t('Billed monthly only')
+          : t('Billed monthly')}
+      </p>
+      <button
+        type="button"
+        disabled={loading}
+        onClick={() => onSubscribe(lookupKey)}
+        className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-content px-4 text-sm font-semibold text-canvas transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hairline-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-wait disabled:opacity-70"
+      >
+        {loading
+          ? t('Going to checkout...')
+          : t('Subscribe to {p0}', { p0: t(tier.name) })}
+      </button>
+      <RenewalTerms
+        amount={(annual && tier.annual) || tier.monthly}
+        period={annual ? 'year' : 'month'}
+        className="mt-3 text-[11px] leading-4 text-content-ash"
+        before={
+          failedKey === lookupKey && (
+            <span role="alert" className="mb-1 block font-medium text-signal-red">
+              {t('Could not open checkout. Please try again.')}{' '}
+            </span>
+          )
+        }
+      />
+      <ul className="mt-6 space-y-3.5 border-t border-hairline pt-6">
+        {tier.id === 'starter' ? (
+          <PlanRow note="Meetings, Live Talk, knowledge bases and automations. Sync starts at Plus.">
+            {t('No feature caps')}
+          </PlanRow>
+        ) : (
+          <PlanRow note="Every cap off, Sync and more, while you subscribe.">
+            {t('Everything a license unlocks')}
+          </PlanRow>
+        )}
+        <PlanRow note="The model amounts below share them.">
+          <I18nText
+            source={'{p0} points / month'}
+            values={{ p0: <Amount>{formatExactPoints(allowancePoints, locale)}</Amount> }}
+          />
+        </PlanRow>
+        <li className="flex gap-3">
+          <CheckIcon />
+          <div className="min-w-0">
+            <div className="text-[13px] leading-5 text-content-body">
+              <I18nText
+                source={'{p0} of DeepSeek V4.1 Flash a month'}
+                values={{ p0: <Amount>{dollars(quotas.flash)}</Amount> }}
+              />
+            </div>
+            <div className="mt-0.5 text-[11px] leading-4 text-content-ash">
+              {t('Up to {p0} every 5 hours and {p1} a week.', {
+                p0: dollars(quotas.fiveHours),
+                p1: dollars(quotas.week),
+              })}
+            </div>
+          </div>
+        </li>
+        {quotas.fourMore !== null && (
+          <PlanRow note="GLM-5.3 Flash, MiniMax M3.1 Flash, MiniMax M3 and DeepSeek V4 Pro.">
+            <I18nText
+              source={'{p0} of four more models a month'}
+              values={{ p0: <Amount>{dollars(quotas.fourMore)}</Amount> }}
+            />
+          </PlanRow>
+        )}
+        <PlanRow
+          note={
+            fourMoreOwnRow
+              ? 'GPT, Claude, Gemini, image, TTS and more.'
+              : 'GPT, Claude, Gemini, GLM, MiniMax, DeepSeek V4 Pro, image and more.'
+          }
+        >
+          <I18nText
+            source={'{p0} of every other model a month'}
+            values={{ p0: <Amount>{dollars(quotas.other)}</Amount> }}
+          />
+        </PlanRow>
+        <PlanRow note={tier.dictation.month}>
+          <I18nText
+            source={'{p0} free Cloud Fast dictation a day'}
+            values={{ p0: <Amount>{t(tier.dictation.day)}</Amount> }}
+          />
+        </PlanRow>
+        <PlanRow>{t('No API keys needed')}</PlanRow>
+        <PlanRow>
+          <I18nText
+            source={'{p0} devices'}
+            values={{ p0: <Amount>{tier.devices}</Amount> }}
+          />
+        </PlanRow>
+        <PlanRow>{t('Updates + priority support')}</PlanRow>
+      </ul>
+    </article>
+  )
+}
+
+/** A two-way or four-way switch: ink on the chosen option, hairline around the group. */
+function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: { id: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex rounded-lg border border-hairline bg-canvas p-0.5"
+    >
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          aria-pressed={value === option.id}
+          onClick={() => onChange(option.id)}
+          className={`inline-flex h-8 items-center rounded-md px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-hairline-strong ${
+            value === option.id
+              ? 'bg-content text-canvas'
+              : 'text-content-muted hover:text-content'
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export default function CloudPricingPage({
   renderedAt = SITE_BUILT_AT,
@@ -855,12 +1131,22 @@ export default function CloudPricingPage({
   const [freeOnly, setFreeOnly] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeTier, setActiveTier] = useState<Tier>('starter')
+  const [billing, setBilling] = useState<Billing>('monthly')
+  const [showAll, setShowAll] = useState(false)
+  // The plan whose Subscribe button is opening checkout, and the one whose checkout didn't open.
+  const [checkoutKey, setCheckoutKey] = useState<string | null>(null)
+  const [failedKey, setFailedKey] = useState<string | null>(null)
   const planQuotas = useMemo(() => cloudPlanQuotasFrom(catalog), [catalog])
-  const selectedTier = TIERS.find((item) => item.id === activeTier) ?? TIERS[0]
-  const selectedAllowancePoints =
-    selectedTier.id === 'plus' && catalog
+  const allowanceFor = (tier: CloudTierData) => {
+    const live = catalog?.planQuotas?.tiers?.[tier.id]?.allowancePoints
+    if (typeof live === 'number' && live > 0) return live
+    return tier.id === 'plus' && catalog
       ? catalog.cloudPolicy.cloudPlanAllowancePoints
-      : selectedTier.allowancePoints
+      : tier.allowancePoints
+  }
+  const selectedTier = TIERS.find((item) => item.id === activeTier) ?? TIERS[0]
+  const selectedAllowancePoints = allowanceFor(selectedTier)
+  // useNow holds state of its own, so it comes after every useState above.
   const now = useNow(60_000)
 
   useEffect(() => {
@@ -902,6 +1188,24 @@ export default function CloudPricingPage({
       return true
     })
   }, [catalog, category, provider, search, showLegacy, status, freeOnly, locale, t])
+  const visibleOfferings = showAll
+    ? filteredOfferings
+    : filteredOfferings.slice(0, ROW_LIMIT)
+
+  // What the hero's summary counts: the services on offer now, legacy ones left out.
+  const currentOfferings = catalog
+    ? catalog.offerings.filter((offering) => offering.status !== 'deprecated')
+    : []
+  const providerCount = new Set(currentOfferings.map((offering) => offering.provider))
+    .size
+  const updatedOn = catalog
+    ? new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(catalog.updatedAt))
+    : ''
 
   const hasActiveFilters =
     search.trim() !== '' ||
@@ -919,6 +1223,21 @@ export default function CloudPricingPage({
     setShowLegacy(false)
     setFreeOnly(false)
   }, [])
+
+  const subscribe = async (lookupKey: string) => {
+    setCheckoutKey(lookupKey)
+    setFailedKey(null)
+    const leaving = await startCheckout(lookupKey, locale, undefined, 'cloud_pricing')
+    if (!leaving) setFailedKey(lookupKey)
+    setCheckoutKey(null)
+  }
+
+  const summaryValue = (value: ReactNode) =>
+    catalog ? (
+      value
+    ) : (
+      <span className="inline-block h-3 w-12 animate-pulse rounded bg-white/[0.07]" />
+    )
 
   return (
     <div className="min-h-screen bg-canvas text-content">
@@ -960,16 +1279,16 @@ export default function CloudPricingPage({
             aria-label={t('Global')}
             className="flex items-center gap-1 text-xs"
           >
-            <Link
-              href="/#pricing"
-              className="inline-flex h-11 items-center rounded-md px-3 text-content-muted transition hover:bg-white/[0.04] hover:text-content"
+            <a
+              href="#plans"
+              className="inline-flex h-11 items-center rounded-md px-3 text-content-muted transition hover:text-content"
             >
               {t('Plans')}
-            </Link>
+            </a>
             <Link
               href="/cloud-points"
               prefetch={false}
-              className="inline-flex h-11 items-center rounded-md border border-hairline bg-surface-elevated px-3 text-content transition hover:border-hairline-strong"
+              className="inline-flex h-9 items-center rounded-md border border-hairline px-3 text-content transition hover:border-hairline-strong"
             >
               {t('Top up points')}
             </Link>
@@ -979,295 +1298,197 @@ export default function CloudPricingPage({
       </header>
 
       <main>
-        <section className="mx-auto max-w-7xl px-4 pb-12 pt-16 sm:px-6 sm:pb-16 sm:pt-24 lg:px-8">
-          <div className="grid items-end gap-10 lg:grid-cols-[1fr_440px]">
+        <section className="mx-auto max-w-7xl px-4 pb-20 pt-16 sm:px-6 sm:pb-24 sm:pt-24 lg:px-8">
+          <div className="grid items-end gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
             <div>
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-signal-blue/25 bg-signal-blue/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-signal-blue">
-                <span className="h-1.5 w-1.5 rounded-full bg-signal-blue" />
-                {t('Enconvo Cloud')}
-              </div>
-              <h1 className="max-w-4xl text-4xl font-semibold leading-[1.05] text-content sm:text-6xl">
-                {t('Enconvo Cloud pricing')}
-                <br className="hidden sm:block" />
-                <span className="text-content-muted">
-                  {' '}
+              <p className={KICKER}>{t('Enconvo Cloud')}</p>
+              <h1 className="mt-5 max-w-3xl font-serif text-[44px] font-normal leading-[1.06] text-content sm:text-[64px]">
+                {t('Enconvo Cloud pricing')}{' '}
+                <span className="block text-content-muted">
                   {t('for every model and service')}
                 </span>
               </h1>
-              <p className="mt-6 max-w-2xl text-base leading-7 text-content-muted sm:text-lg">
+              <p className="mt-7 max-w-2xl text-base leading-7 text-content-body sm:text-[17px]">
                 {t(
                   'Run hosted chat, image, video, speech, search, and document models inside Enconvo without managing provider API keys. Every rate below comes directly from the live billing catalog, with monthly model quotas for Starter, Plus, Pro, and Max.'
                 )}
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  href="/#pricing"
-                  className="inline-flex h-11 items-center rounded-md bg-content px-4 text-sm font-semibold text-canvas transition hover:bg-white"
+              <div className="mt-9 flex flex-wrap gap-3">
+                <a
+                  href="#plans"
+                  className="inline-flex h-11 items-center rounded-lg bg-content px-5 text-sm font-semibold text-canvas transition hover:bg-white"
                 >
                   {t('View Cloud plans')}
-                </Link>
+                </a>
                 <Link
                   href="/cloud-points"
                   prefetch={false}
-                  className="inline-flex h-11 items-center rounded-md border border-hairline bg-surface-elevated px-4 text-sm font-medium text-content transition hover:border-hairline-strong"
+                  className="inline-flex h-11 items-center rounded-lg border border-hairline px-5 text-sm font-medium text-content transition hover:border-hairline-strong"
                 >
                   {t('Top up points')}
                 </Link>
               </div>
             </div>
-            <div className="rounded-xl border border-hairline bg-surface-elevated/60 p-6">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-content-ash">
+            <aside className="rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-content-ash">
                 {t('Point conversion')}
-              </div>
+              </p>
               <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tabular-nums text-content">
+                <span className="font-serif text-5xl tabular-nums text-content">
                   {catalog
                     ? POINTS.format(catalog.pointPolicy.pointsPerUsd)
                     : '—'}
                 </span>
-                <span className="text-base text-content-muted">
-                  {t('points')}
-                </span>
+                <span className="text-sm text-content-muted">{t('points')}</span>
               </div>
-              <div className="mt-1 text-sm text-content-ash">
+              <p className="mt-1.5 text-sm text-content-ash">
                 {t('= $1.00 USD usage equivalent')}
-              </div>
-              {catalog && (
-                <div className="mt-4 flex items-center justify-between rounded-lg border border-hairline bg-canvas/40 px-3 py-2.5">
-                  <div className="text-xs text-content-muted">
-                    {t('{p0} monthly allowance', { p0: t(selectedTier.name) })}
-                  </div>
-                  <div className="text-sm font-medium tabular-nums text-content">
-                    {POINTS.format(selectedAllowancePoints)} {t(' pts / mo')}
-                  </div>
+              </p>
+              <dl className="mt-6 divide-y divide-hairline border-y border-hairline text-sm">
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-content-muted">{t('Models and services')}</dt>
+                  <dd className="tabular-nums text-content">
+                    {summaryValue(POINTS.format(currentOfferings.length))}
+                  </dd>
                 </div>
-              )}
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-content-muted">{t('Providers')}</dt>
+                  <dd className="tabular-nums text-content">
+                    {summaryValue(POINTS.format(providerCount))}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-content-muted">{t('Plans')}</dt>
+                  <dd className="tabular-nums text-content">
+                    {TIERS[0].monthly}–{TIERS[TIERS.length - 1].monthly}
+                    <span className="text-content-muted">{t('/month')}</span>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-content-muted">{t('Updated')}</dt>
+                  <dd className="tabular-nums text-content">{summaryValue(updatedOn)}</dd>
+                </div>
+              </dl>
               <p className="mt-4 text-[11px] leading-5 text-content-ash">
                 {t(
                   'USD values are usage equivalents for comparison, not a separate checkout. Formula components stay at full precision and round to whole points for the catalog total (1-point minimum on positive paid charges).'
                 )}
               </p>
-            </div>
+            </aside>
           </div>
         </section>
 
-        <section className="border-y border-hairline bg-surface/60">
-          <div className="mx-auto grid max-w-7xl divide-y divide-hairline px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6 lg:px-8">
-            {[
-              {
-                label: 'One catalog',
-                text: 'Pricing and billing share the same formulas.',
-              },
-              {
-                label: 'Actual usage',
-                text: 'Tokens, units, or duration settle the charge.',
-              },
-              {
-                label: 'Auditable',
-                text: 'Each charge stores its pricing snapshot.',
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="py-4 sm:px-6 first:sm:pl-0 last:sm:pr-0"
-              >
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-ash">
-                  {t(item.label)}
+        <section
+          id="plans"
+          className="scroll-mt-14 border-t border-hairline bg-surface/40"
+        >
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl">
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className={KICKER}>{t('Plans')}</p>
+                  {sale && (
+                    <span className="rounded border border-hairline-strong px-2 py-0.5 text-[11px] font-medium text-content">
+                      {t(sale.badge, { p0: sale.percentOff })} ·{' '}
+                      {t('Ends {p0}', { p0: saleLastDay(sale, locale) })}
+                    </span>
+                  )}
                 </div>
-                <div className="mt-1 text-sm text-content">{t(item.text)}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl font-semibold text-content sm:text-3xl">
+                <h2 className={SECTION_TITLE}>
                   {t('Enconvo Cloud subscription plans')}
                 </h2>
-                {sale && (
-                  <span className="rounded border border-signal-yellow/35 bg-signal-yellow/10 px-2 py-0.5 text-[11px] font-semibold text-signal-yellow">
-                    {t(sale.badge, { p0: sale.percentOff })} ·{' '}
-                    {t('Ends {p0}', { p0: saleLastDay(sale, locale) })}
-                  </span>
-                )}
-              </div>
-              <p className="mt-2 max-w-2xl text-sm text-content-muted">
-                {t(
-                  'Every Enconvo Cloud plan unlocks hosted AI with no API keys required and lifts Free feature caps — Desktop Sync starts at Plus. Higher tiers include larger monthly point allowances and monthly model quotas for DeepSeek V4.1 Flash and four more models.'
-                )}
-              </p>
-            </div>
-            <Link
-              href="/#pricing"
-              className="hidden text-sm text-content-muted underline-offset-4 hover:text-content hover:underline sm:inline"
-            >
-              {t('Compare all Enconvo plans →')}
-            </Link>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {TIERS.map((tier) => {
-              const isActive = activeTier === tier.id
-              const quotas = planQuotas[tier.id]
-              return (
-                <button
-                  type="button"
-                  key={tier.id}
-                  onClick={() => setActiveTier(tier.id)}
-                  aria-pressed={isActive}
-                  className={`group relative flex flex-col rounded-xl border p-6 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-blue/40 ${
-                    isActive
-                      ? 'border-signal-blue/50 bg-signal-blue/[0.06]'
-                      : 'border-hairline bg-surface-elevated/60 hover:border-hairline-strong'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-semibold text-content">
-                        {t(tier.name)}
-                      </span>
-                      {tier.soon && (
-                        <span className="rounded border border-hairline bg-canvas/40 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-content-ash">
-                          {t('Soon')}
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className={`h-4 w-4 rounded-full border transition ${
-                        isActive
-                          ? 'border-signal-blue bg-signal-blue'
-                          : 'border-hairline group-hover:border-hairline-strong'
-                      }`}
-                    >
-                      {isActive && (
-                        <span className="block h-full w-full scale-50 rounded-full bg-canvas" />
-                      )}
-                    </div>
-                  </div>
-                  {sale ? (
-                    <>
-                      <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                        <span className="text-3xl font-semibold tabular-nums text-content">
-                          {usd(saleCents(tier.monthlyCents, saleNow))}
-                        </span>
-                        <span className="text-xs text-content-ash">
-                          {tier.annual && tier.annualCents ? (
-                            <I18nText
-                              source={'/mo · {p0} first year'}
-                              values={{
-                                p0: usd(saleCents(tier.annualCents, saleNow)),
-                              }}
-                            />
-                          ) : (
-                            t('/month · monthly only')
-                          )}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-[11px] text-signal-yellow">
-                        {tier.annual
-                          ? t('First payment · then {p0}/mo or {p1}/yr', {
-                              p0: tier.monthly,
-                              p1: tier.annual,
-                            })
-                          : t('First payment · then {p0}/mo', { p0: tier.monthly })}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-3xl font-semibold tabular-nums text-content">
-                        {tier.monthly}
-                      </span>
-                      <span className="text-xs text-content-ash">
-                        {tier.annual ? (
-                          <I18nText
-                            source={'/mo · {p0} annual'}
-                            values={{ p0: tier.annual }}
-                          />
-                        ) : (
-                          t('/month · monthly only')
-                        )}
-                      </span>
-                    </div>
+                <p className="mt-4 text-sm leading-6 text-content-muted">
+                  {t(
+                    'Every Enconvo Cloud plan unlocks hosted AI with no API keys required and lifts Free feature caps — Desktop Sync starts at Plus. Higher tiers include larger monthly point allowances and monthly model quotas for DeepSeek V4.1 Flash and four more models.'
                   )}
-                  <div className="mt-3 text-sm text-content">
-                    {formatCompactPointsPerMonth(
-                      tier.allowancePoints,
-                      locale,
-                      t
-                    )}
-                  </div>
-                  <ul className="mt-3 space-y-1 rounded-md border border-signal-green/25 bg-signal-green/[0.06] px-2.5 py-2 text-[12px] text-signal-green">
-                    <li>
-                      <div>
-                        {t('{p0} of DeepSeek V4.1 Flash a month', {
-                          p0: dollars(quotas.flash),
-                        })}
-                      </div>
-                      <div className="text-[11px] text-content-muted">
-                        {t('Up to {p0} every 5 hours and {p1} a week', {
-                          p0: dollars(quotas.fiveHours),
-                          p1: dollars(quotas.week),
-                        })}
-                      </div>
-                    </li>
-                    {quotas.fourMore ? (
-                      <li>
-                        {t('{p0} of four more models a month', {
-                          p0: dollars(quotas.fourMore),
-                        })}
-                      </li>
-                    ) : null}
-                    <li>
-                      {t('{p0} of every other model a month', {
-                        p0: dollars(quotas.other),
-                      })}
-                    </li>
-                  </ul>
-                  <div className="mt-3 text-[11px] text-content-ash">
-                    {tier.devices === 3
-                      ? t('3 devices · Sync starts at Plus')
-                      : t('5 devices · includes Sync')}
-                  </div>
-                </button>
-              )
-            })}
+                </p>
+              </div>
+              <div className="flex flex-col items-start gap-2 lg:items-end">
+                <Segmented<Billing>
+                  label={t('Billing')}
+                  options={[
+                    { id: 'monthly', label: t('Monthly') },
+                    { id: 'annual', label: t('Annual') },
+                  ]}
+                  value={billing}
+                  onChange={(next) => {
+                    setBilling(next)
+                    setFailedKey(null)
+                  }}
+                />
+                <p className="text-[11px] text-content-ash">
+                  {t('Annual billing, save 20%')}
+                </p>
+              </div>
+            </div>
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {TIERS.map((tier) => (
+                <PlanCard
+                  key={tier.id}
+                  tier={tier}
+                  billing={billing}
+                  quotas={planQuotas[tier.id]}
+                  allowancePoints={allowanceFor(tier)}
+                  saleNow={saleNow}
+                  checkoutKey={checkoutKey}
+                  failedKey={failedKey}
+                  onSubscribe={subscribe}
+                />
+              ))}
+            </div>
+            <div className="mt-6 flex flex-col gap-2 text-xs text-content-ash sm:flex-row sm:items-center sm:justify-between">
+              <p>{t('Your own keys stay free and unlimited here too.')}</p>
+              <Link
+                href="/#pricing"
+                className="text-content-muted underline-offset-4 hover:text-content hover:underline"
+              >
+                {t('Compare all Enconvo plans →')}
+              </Link>
+            </div>
           </div>
-          <p className="mt-3 text-[11px] text-content-ash">
-            {t(
-              'Choose a plan to preview its monthly allowance and model quotas across the catalog below. All model quotas share your plan points.'
-            )}
-          </p>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="text-2xl font-semibold text-content sm:text-3xl">
+        <section
+          id="rates"
+          className="mx-auto max-w-7xl scroll-mt-14 px-4 py-20 sm:px-6 sm:py-24 lg:px-8"
+        >
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <p className={KICKER}>{t('Catalog')}</p>
+              <h2 className={SECTION_TITLE}>
                 {t('Live model and service point rates')}
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-content-muted">
+              <p className="mt-4 text-sm leading-6 text-content-muted">
                 {t(
                   'Browse active and preview models across chat, image, video, speech, and web search. Select Starter, Plus, Pro, or Max above to preview its monthly model quotas beside list prices, then expand any row for its billing formula.'
                 )}
               </p>
             </div>
             {catalog && (
-              <div className="flex items-center gap-2 text-[11px] text-content-ash">
+              <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-content-ash">
                 <span className="h-1.5 w-1.5 rounded-full bg-signal-green" />
-                {t('Updated ')}
-                {new Date(catalog.updatedAt).toLocaleDateString(locale, {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                })}
+                {t('Updated')} {updatedOn}
               </div>
             )}
           </div>
 
-          <div className="mt-8 rounded-xl border border-hairline bg-surface-elevated/40 p-3">
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div className="mt-10 rounded-xl border border-hairline bg-surface/60">
+            <div className="flex flex-col gap-3 border-b border-hairline p-3 sm:flex-row sm:items-center sm:justify-between">
+              <Segmented<Tier>
+                label={t('Cloud plan tier')}
+                options={TIERS.map((tier) => ({ id: tier.id, label: t(tier.name) }))}
+                value={activeTier}
+                onChange={setActiveTier}
+              />
+              <div className="flex items-baseline gap-2 px-1 text-xs text-content-muted">
+                <span>{t('{p0} monthly allowance', { p0: t(selectedTier.name) })}</span>
+                <span className="font-medium tabular-nums text-content">
+                  {POINTS.format(selectedAllowancePoints)}
+                  {t(' pts / mo')}
+                </span>
+              </div>
+            </div>
+            <div className="grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)]">
                 <label className="relative block">
                   <span className="sr-only">{t('Search services')}</span>
@@ -1286,13 +1507,13 @@ export default function CloudPricingPage({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder={t('Search models, providers, or services')}
-                    className="h-11 w-full rounded-md border border-hairline bg-canvas pl-9 pr-3 text-sm text-content outline-none transition placeholder:text-content-ash focus:border-signal-blue/60 focus:ring-1 focus:ring-signal-blue/30"
+                    className="h-11 w-full rounded-md border border-hairline bg-canvas pl-9 pr-3 text-sm text-content outline-none transition placeholder:text-content-ash focus:border-hairline-strong"
                   />
                 </label>
                 <select
                   value={provider}
                   onChange={(event) => setProvider(event.target.value)}
-                  className="h-11 rounded-md border border-hairline bg-canvas px-3 text-sm text-content outline-none transition focus:border-signal-blue/60 focus:ring-1 focus:ring-signal-blue/30"
+                  className="h-11 rounded-md border border-hairline bg-canvas px-3 text-sm text-content outline-none transition focus:border-hairline-strong"
                   aria-label={t('Filter by provider')}
                 >
                   <option value="all">{t('All providers')}</option>
@@ -1311,7 +1532,7 @@ export default function CloudPricingPage({
                     setStatus(next)
                     if (next === 'deprecated') setShowLegacy(true)
                   }}
-                  className="h-11 rounded-md border border-hairline bg-canvas px-3 text-sm text-content outline-none transition focus:border-signal-blue/60 focus:ring-1 focus:ring-signal-blue/30"
+                  className="h-11 rounded-md border border-hairline bg-canvas px-3 text-sm text-content outline-none transition focus:border-hairline-strong"
                   aria-label={t('Filter by service status')}
                 >
                   <option value="all">{t('All statuses')}</option>
@@ -1319,16 +1540,16 @@ export default function CloudPricingPage({
                   <option value="preview">{t('Preview')}</option>
                   <option value="deprecated">{t('Legacy')}</option>
                 </select>
-                <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-content-muted transition hover:bg-white/[0.04]">
+                <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-content-muted transition hover:text-content">
                   <input
                     type="checkbox"
                     checked={freeOnly}
                     onChange={(event) => setFreeOnly(event.target.checked)}
-                    className="h-4 w-4 rounded border-hairline bg-canvas text-signal-green focus:ring-signal-green/40"
+                    className="h-4 w-4 rounded border-hairline bg-canvas accent-white"
                   />
                   <span>{t('Free services only')}</span>
                 </label>
-                <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-content-muted transition hover:bg-white/[0.04]">
+                <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-content-muted transition hover:text-content">
                   <input
                     type="checkbox"
                     checked={showLegacy}
@@ -1337,7 +1558,7 @@ export default function CloudPricingPage({
                       setShowLegacy(checked)
                       if (!checked && status === 'deprecated') setStatus('all')
                     }}
-                    className="h-4 w-4 rounded border-hairline bg-canvas text-signal-blue focus:ring-signal-blue/40"
+                    className="h-4 w-4 rounded border-hairline bg-canvas accent-white"
                   />
                   {t('Show legacy')}
                 </label>
@@ -1353,15 +1574,15 @@ export default function CloudPricingPage({
               </div>
             </div>
 
-            <div className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1">
+            <div className="-mt-1 flex gap-1 overflow-x-auto px-3 pb-3">
               <button
                 type="button"
                 onClick={() => setCategory('all')}
                 aria-pressed={category === 'all'}
-                className={`inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-[12px] font-medium transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 ${
+                className={`inline-flex h-8 items-center whitespace-nowrap rounded-md border px-3 text-[12px] font-medium transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-hairline-strong ${
                   category === 'all'
-                    ? 'bg-content text-canvas'
-                    : 'text-content-muted hover:bg-white/[0.04] hover:text-content'
+                    ? 'border-content bg-content text-canvas'
+                    : 'border-transparent text-content-muted hover:border-hairline hover:text-content'
                 }`}
               >
                 {t('All')}
@@ -1372,10 +1593,10 @@ export default function CloudPricingPage({
                   type="button"
                   onClick={() => setCategory(item.id)}
                   aria-pressed={category === item.id}
-                  className={`inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-[12px] font-medium transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40 ${
+                  className={`inline-flex h-8 items-center whitespace-nowrap rounded-md border px-3 text-[12px] font-medium transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-hairline-strong ${
                     category === item.id
-                      ? 'bg-content text-canvas'
-                      : 'text-content-muted hover:bg-white/[0.04] hover:text-content'
+                      ? 'border-content bg-content text-canvas'
+                      : 'border-transparent text-content-muted hover:border-hairline hover:text-content'
                   }`}
                 >
                   {t(CATEGORY_LABELS[item.id] ?? item.label)}
@@ -1387,8 +1608,8 @@ export default function CloudPricingPage({
           <div className="mt-4">
             {!catalog && !loadError && <CatalogSkeleton />}
             {loadError && (
-              <div className="rounded-xl border border-signal-red/25 bg-signal-red/[0.06] px-5 py-10 text-center">
-                <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full border border-signal-red/30 bg-signal-red/10 text-signal-red">
+              <div className="rounded-xl border border-hairline bg-surface/60 px-5 py-12 text-center">
+                <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full border border-hairline text-signal-red">
                   <svg
                     className="h-5 w-5"
                     viewBox="0 0 20 20"
@@ -1419,7 +1640,7 @@ export default function CloudPricingPage({
                 <button
                   type="button"
                   onClick={() => setReloadKey((key) => key + 1)}
-                  className="mt-5 inline-flex h-10 items-center rounded-md border border-hairline-strong bg-canvas px-4 text-xs font-medium text-content transition hover:border-signal-blue/40 hover:text-signal-blue"
+                  className="mt-5 inline-flex h-10 items-center rounded-lg bg-content px-4 text-xs font-semibold text-canvas transition hover:bg-white"
                 >
                   {t('Try again')}
                 </button>
@@ -1427,20 +1648,20 @@ export default function CloudPricingPage({
             )}
             {catalog && (
               <div className="overflow-hidden rounded-xl border border-hairline bg-surface/40">
-                <div className="hidden border-b border-hairline bg-white/[0.025] px-5 py-2.5 sm:grid sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:gap-4">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-ash">
+                <div className="hidden border-b border-hairline px-5 py-2.5 sm:grid sm:grid-cols-[minmax(0,1.4fr)_minmax(96px,.55fr)_minmax(180px,.9fr)_28px] sm:gap-4">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-content-ash">
                     {t('Service')}
                   </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-ash">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-content-ash">
                     {t('Provider')}
                   </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-ash">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-content-ash">
                     {t('List price')}
                   </span>
                   <span />
                 </div>
-                {filteredOfferings.length > 0 ? (
-                  filteredOfferings.map((offering) => (
+                {visibleOfferings.length > 0 ? (
+                  visibleOfferings.map((offering) => (
                     <PricingRow
                       key={offering.id}
                       offering={offering}
@@ -1458,7 +1679,7 @@ export default function CloudPricingPage({
                   ))
                 ) : (
                   <div className="px-5 py-16 text-center">
-                    <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full border border-hairline bg-canvas text-content-ash">
+                    <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full border border-hairline text-content-ash">
                       <svg
                         className="h-5 w-5"
                         viewBox="0 0 20 20"
@@ -1480,11 +1701,41 @@ export default function CloudPricingPage({
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="mt-4 inline-flex h-10 items-center rounded-md border border-hairline-strong bg-canvas px-4 text-xs font-medium text-content transition hover:border-signal-blue/40 hover:text-signal-blue"
+                      className="mt-4 inline-flex h-10 items-center rounded-lg border border-hairline px-4 text-xs font-medium text-content transition hover:border-hairline-strong"
                     >
                       {t('Clear all filters')}
                     </button>
                   </div>
+                )}
+                {filteredOfferings.length > ROW_LIMIT && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (showAll) {
+                        document
+                          .getElementById('rates')
+                          ?.scrollIntoView({ block: 'start' })
+                      }
+                      setShowAll(!showAll)
+                    }}
+                    className="flex h-12 w-full items-center justify-center gap-2 border-t border-hairline text-xs font-medium text-content-muted transition hover:bg-white/[0.025] hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-hairline-strong"
+                  >
+                    {showAll
+                      ? t('Show fewer')
+                      : t('Show all {p0}', {
+                          p0: POINTS.format(filteredOfferings.length),
+                        })}
+                    <svg
+                      className={`h-3.5 w-3.5 transition-transform ${showAll ? 'rotate-180' : ''}`}
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      aria-hidden="true"
+                    >
+                      <path d="m5 7.5 5 5 5-5" />
+                    </svg>
+                  </button>
                 )}
               </div>
             )}
@@ -1498,7 +1749,7 @@ export default function CloudPricingPage({
                       other: '{p0} of {p1} offerings visible',
                     }),
                     {
-                      p0: POINTS.format(filteredOfferings.length),
+                      p0: POINTS.format(visibleOfferings.length),
                       p1: POINTS.format(catalog.offerings.length),
                     }
                   )}
@@ -1513,22 +1764,20 @@ export default function CloudPricingPage({
         </section>
 
         {catalog && (
-          <section className="border-t border-hairline bg-surface/30">
-            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+          <section id="policy" className="border-t border-hairline bg-surface/40">
+            <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
               <div className="max-w-2xl">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-signal-blue">
-                  {t('Cloud point policy')}
-                </div>
-                <h2 className="mt-3 text-2xl font-semibold text-content sm:text-3xl">
+                <p className={KICKER}>{t('Cloud point policy')}</p>
+                <h2 className={SECTION_TITLE}>
                   {t('How Enconvo Cloud points work')}
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-content-muted">
+                <p className="mt-4 text-sm leading-6 text-content-muted">
                   {t(
                     'Enconvo Cloud converts usage into points at 50,000 points per $1.00 USD usage equivalent. The allowance and expiration rules below come directly from the live billing catalog.'
                   )}
                 </p>
               </div>
-              <div className="mt-8 grid overflow-hidden rounded-xl border border-hairline bg-surface-elevated/40 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-10 grid overflow-hidden rounded-xl border border-hairline bg-canvas/60 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
                     value: POINTS.format(selectedAllowancePoints),
@@ -1563,18 +1812,18 @@ export default function CloudPricingPage({
                 ].map((card, i) => (
                   <div
                     key={i}
-                    className="border-b border-hairline p-5 last:border-b-0 sm:border-r lg:border-b-0"
+                    className="border-b border-hairline p-6 last:border-b-0 sm:border-r lg:border-b-0 lg:last:border-r-0"
                   >
                     <div
-                      className={`text-content ${
+                      className={
                         card.large
-                          ? 'text-2xl font-semibold tabular-nums'
-                          : 'text-sm font-medium'
-                      }`}
+                          ? 'font-serif text-3xl tabular-nums text-content'
+                          : 'pt-2 text-sm font-medium text-content'
+                      }
                     >
                       {card.large ? card.value : t(card.value)}
                     </div>
-                    <p className="mt-2 text-xs leading-5 text-content-muted">
+                    <p className="mt-3 text-xs leading-5 text-content-muted">
                       {card.translatedLabel ? card.label : t(card.label)}
                     </p>
                   </div>
@@ -1585,13 +1834,11 @@ export default function CloudPricingPage({
         )}
 
         <section className="border-t border-hairline">
-          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-            <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+            <div className="grid gap-14 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-signal-blue">
-                  {t('How billing works')}
-                </div>
-                <h2 className="mt-3 text-2xl font-semibold text-content sm:text-3xl">
+                <p className={KICKER}>{t('How billing works')}</p>
+                <h2 className={SECTION_TITLE}>
                   {t('How point settlement is calculated')}
                 </h2>
                 <p className="mt-4 text-sm leading-6 text-content-muted">
@@ -1599,7 +1846,7 @@ export default function CloudPricingPage({
                     'Every settled charge records the exact formula, measured usage, and catalog version that produced it.'
                   )}
                 </p>
-                <ol className="mt-8 space-y-6">
+                <ol className="mt-10 space-y-7">
                   {[
                     {
                       n: '01',
@@ -1617,15 +1864,15 @@ export default function CloudPricingPage({
                       text: 'Plan model quotas and DeepSeek V4.1 Flash 5-hour and weekly windows apply at settlement with a 1-point minimum on positive paid charges; welcome and top-up points run Flash at 10× their value with no windows. Each settled charge is written with an immutable billing snapshot.',
                     },
                   ].map((step) => (
-                    <li key={step.n} className="flex gap-4">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-surface-elevated font-mono text-[11px] text-content-ash">
+                    <li key={step.n} className="flex gap-5">
+                      <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] text-content-ash">
                         {step.n}
                       </span>
-                      <div>
+                      <div className="border-l border-hairline pl-5">
                         <h3 className="text-sm font-medium text-content">
                           {t(step.title)}
                         </h3>
-                        <p className="mt-1 text-xs leading-5 text-content-muted">
+                        <p className="mt-1.5 text-xs leading-5 text-content-muted">
                           {t(step.text)}
                         </p>
                       </div>
@@ -1635,13 +1882,11 @@ export default function CloudPricingPage({
               </div>
 
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-signal-blue">
-                  {t('FAQ')}
-                </div>
-                <h2 className="mt-3 text-2xl font-semibold text-content sm:text-3xl">
+                <p className={KICKER}>{t('FAQ')}</p>
+                <h2 className={SECTION_TITLE}>
                   {t('Cloud billing, failures, and point expiration')}
                 </h2>
-                <div className="mt-8 divide-y divide-hairline border-y border-hairline">
+                <div className="mt-10 divide-y divide-hairline border-y border-hairline">
                   {[
                     ...BILLING_FAQ,
                     [
@@ -1657,8 +1902,8 @@ export default function CloudPricingPage({
                         : 'Point policy is shown only when the live billing catalog is available.',
                     ] as const,
                   ].map(([question, answer], idx) => (
-                    <details key={question} className="group py-4">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-content transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal-blue/40">
+                    <details key={question} className="group py-5">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-content transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-hairline-strong">
                         <span>{t(question)}</span>
                         <span
                           aria-hidden="true"
@@ -1688,33 +1933,29 @@ export default function CloudPricingPage({
           </div>
         </section>
 
-        <section className="relative overflow-hidden border-t border-hairline">
-          <div
-            className="absolute inset-0 bg-gradient-to-br from-signal-blue/[0.08] via-transparent to-signal-green/[0.05]"
-            aria-hidden="true"
-          />
-          <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 py-16 sm:flex-row sm:items-center sm:px-6 lg:px-8 lg:py-20">
+        <section className="border-t border-hairline">
+          <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-4 py-20 sm:px-6 lg:flex-row lg:items-end lg:px-8 lg:py-24">
             <div className="max-w-xl">
-              <h2 className="text-2xl font-semibold text-content sm:text-3xl">
+              <h2 className="font-serif text-[32px] font-normal leading-[1.15] text-content sm:text-[40px]">
                 {t('Ready to use Enconvo Cloud?')}
               </h2>
-              <p className="mt-3 text-sm leading-6 text-content-muted">
+              <p className="mt-4 text-sm leading-6 text-content-muted">
                 {t(
                   'Pick a monthly or annual Cloud plan for included points and add top-up packs whenever you need extra capacity. Cancel anytime, and purchased top-up points never expire.'
                 )}
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/#pricing"
-                className="inline-flex h-11 items-center rounded-md bg-content px-5 text-sm font-semibold text-canvas transition hover:bg-white"
+              <a
+                href="#plans"
+                className="inline-flex h-11 items-center rounded-lg bg-content px-5 text-sm font-semibold text-canvas transition hover:bg-white"
               >
-                {t('Compare plans')}
-              </Link>
+                {t('View Cloud plans')}
+              </a>
               <Link
                 href="/cloud-points"
                 prefetch={false}
-                className="inline-flex h-11 items-center rounded-md border border-hairline-strong bg-canvas px-5 text-sm font-medium text-content transition hover:border-signal-blue/40 hover:text-signal-blue"
+                className="inline-flex h-11 items-center rounded-lg border border-hairline px-5 text-sm font-medium text-content transition hover:border-hairline-strong"
               >
                 {t('Top up points')}
               </Link>

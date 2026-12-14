@@ -83,6 +83,9 @@ async function renderPricing(billing, { cloud = 'Starter', license = 'Standard',
     // No sale runs at the date these render at.
     '@/components/Sale': { SaleCountdown: () => null, saleLastDay: () => '' },
     '@/lib/plan-checkout': { startCheckout: async () => true },
+    '@/components/RenewalTerms': await load('../src/components/RenewalTerms.tsx', {
+      '@/i18n/I18nProvider': { useI18n: () => ({ t: translate, locale: 'en' }) },
+    }),
     '@/lib/lifetime-pricing': await load('../src/lib/lifetime-pricing.ts', {}),
     '@/lib/cloud-pricing-format': await load('../src/lib/cloud-pricing-format.ts', {}),
     '@/lib/cloud-plan-quotas': await load('../src/lib/cloud-plan-quotas.ts', {}),

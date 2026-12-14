@@ -1,5 +1,6 @@
 // A press on a plan's button on the pricing cards or the comparison table (components/Pricing.tsx),
-// or on a points pack's button on the Cloud points page (pages/cloud-points.tsx).
+// on a points pack's button on the Cloud points page (pages/cloud-points.tsx), or on a Cloud
+// plan's button on the Cloud pricing page (pages/cloud-pricing.tsx).
 
 import { localizePath, type Locale } from '@/i18n/locale'
 import { trackEvent } from '@/lib/analytics'
@@ -10,7 +11,7 @@ import { trackXDownload } from '@/lib/x-pixel'
 import { desktopDownloadUrl } from '@/lib/desktop-downloads'
 import { readVisitorOs } from '@/lib/visitor-os'
 
-export type CheckoutPlacement = 'plan_card' | 'comparison' | 'cloud_points'
+export type CheckoutPlacement = 'plan_card' | 'comparison' | 'cloud_points' | 'cloud_pricing'
 
 /**
  * Takes the buyer on from a plan's button: Free to the download, a signed-out buyer to sign in
