@@ -195,7 +195,6 @@ type PlanColumn = {
   name: string
   group: PlanGroup
   best: string
-  featured?: boolean
 }
 
 // Column order for the table; Cloud prices come from CLOUD_TIERS.
@@ -235,7 +234,6 @@ const PLAN_COLUMNS: PlanColumn[] = [
     name: 'Pro',
     group: 'We bring the AI',
     best: 'Heavy daily use and agents.',
-    featured: true,
   },
   {
     name: 'Max',
@@ -626,13 +624,11 @@ function PlanCheckout({
   lookupKey,
   label,
   planName,
-  featured,
   renewal,
 }: {
   lookupKey: string
   label: string
   planName: string
-  featured?: boolean
   /** A Cloud plan's renewal; without it the note is a one-time purchase's, or Free's. */
   renewal?: Renewal
 }) {
@@ -648,7 +644,7 @@ function PlanCheckout({
     <>
       <button
         type="button"
-        className={clsx(compare.planCta, featured && compare.planCtaFeatured)}
+        className={compare.planCta}
         disabled={isLoading}
         aria-label={t('{p0} — {p1}', { p0: t(label), p1: t(planName) })}
         onClick={() => start()}
@@ -909,7 +905,6 @@ function PlanComparison({
                   >
                     <p className={compare.planName}>
                       {t(plan.name)}
-                      {plan.featured && <i>{t('Popular')}</i>}
                     </p>
                     <p className={compare.planBest}>
                       {t(plan.best, { p0: usd(prices.teams_seat.cents) })}
@@ -963,7 +958,6 @@ function PlanComparison({
                             : 'Buy License'
                         }
                         planName={plan.name}
-                        featured={plan.featured}
                         renewal={
                           tier && {
                             amount: annual ? annual.price : tier.monthly.price,
@@ -1891,7 +1885,7 @@ function dollarCents(price: string): number {
 const CLOUD_TABS: { id: CloudTierName; tag?: string }[] = [
   { id: 'Starter' },
   { id: 'Plus' },
-  { id: 'Pro', tag: 'Popular' },
+  { id: 'Pro' },
   { id: 'Max' },
 ]
 
@@ -1908,7 +1902,7 @@ function CloudCard({
   offer: AffiliateOfferData | null
 }) {
   const { t, locale } = useI18n()
-  const [name, setName] = useState<CloudTierName>('Plus')
+  const [name, setName] = useState<CloudTierName>('Starter')
   const tier = CLOUD_TIERS.find((item) => item.name === name) ?? CLOUD_TIERS[0]
   // Max is sold monthly only: with yearly billing picked, its card stays monthly.
   const annual = billing === 'annual' ? tier.annual : undefined

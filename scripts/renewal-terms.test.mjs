@@ -44,12 +44,13 @@ function release2512(source) {
   return source.replace(GATE, 'const SHOW_2_5_12_FEATURES = true')
 }
 
-// The card shows one Cloud tier at a time, the plan table all of them. `failed` is the plan
-// whose checkout didn't open (the state that holds it starts at null).
-async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', released = false, failed = null } = {}) {
+// The card shows one Cloud tier at a time, the plan table all of them. The card opens on Starter,
+// so the state that starts at 'Starter' holds the tier shown. `failed` is the plan whose checkout
+// didn't open (the state that holds it starts at null).
+async function renderPricing(billing, { cloud = 'Starter', license = 'Standard', released = false, failed = null } = {}) {
   const chosen = new Map([
     ['annual', billing],
-    ['Plus', cloud],
+    ['Starter', cloud],
     ['Standard', license],
     [null, failed],
   ])
@@ -88,6 +89,12 @@ async function renderPricing(billing, { cloud = 'Plus', license = 'Standard', re
   }, released ? release2512 : undefined)
   return renderToStaticMarkup(React.createElement(Pricing, { renderedAt: Date.parse('2026-10-25T00:00:00Z') }))
 }
+
+test('the Cloud card opens on Starter, and no Cloud plan carries a Popular badge', async () => {
+  const html = await renderPricing('monthly')
+  assert.ok(html.includes('Renews automatically at $5/month plus tax until you cancel.'), 'card opens on Starter')
+  assert.ok(!html.includes('Popular'), 'no Popular badge on a tab or in the table')
+})
 
 test('monthly Cloud cards and table cells state the monthly renewal under each button', async () => {
   for (const [cloud, amount] of [['Starter', '$5'], ['Plus', '$10'], ['Pro', '$50'], ['Max', '$100']]) {
@@ -218,7 +225,7 @@ test('a checkout that did not open says so at the head of the note under its but
   assert.ok(!(await renderPricing('annual')).includes(LINE))
 
   // Annual Plus: its card, and its column in the table. The other plans say nothing.
-  const cloud = await renderPricing('annual', { failed: 'yearly' })
+  const cloud = await renderPricing('annual', { cloud: 'Plus', failed: 'yearly' })
   assert.ok(
     cloud.includes(
       `</button><p class="note"><span role="alert" class="fail">${LINE}</span>Renews automatically at $96/year plus tax until you cancel.`
