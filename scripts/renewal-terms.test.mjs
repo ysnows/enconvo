@@ -135,6 +135,11 @@ test('Max sells monthly only, so in the annual view its card and column renew ea
   const html = await renderPricing('annual', { cloud: 'Max' })
   assert.ok(html.includes('Renews automatically at $100/month plus tax until you cancel.'), 'card terms')
   assert.ok(html.includes('Billed monthly only'), 'card billing line')
+  const switches = (page) => page.split('role="switch"').length - 1
+  const plus = await renderPricing('annual', { cloud: 'Plus' })
+  assert.equal(switches(html), switches(plus) - 1, 'the Max card has no Annual switch')
+  const monthly = await renderPricing('monthly', { cloud: 'Max' })
+  assert.ok(monthly.includes('Billed monthly only'), 'the monthly view says the same')
   assert.ok(html.includes('<p class="planNote">Auto-renews at $100/month plus tax.</p>'), 'table terms')
   assert.ok(!html.includes('$960'))
   assert.ok(!html.includes('max_yearly'))

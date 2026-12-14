@@ -1986,13 +1986,14 @@ function CloudCard({
             </span>
           ) : annual ? (
             t('Billed {p0}/year', { p0: annual.price })
-          ) : billing === 'annual' ? (
+          ) : !tier.annual ? (
             t('Billed monthly only')
           ) : (
             t('Billed monthly')
           )}
         </span>
-        <BillingSwitch billing={billing} onBilling={onBilling} />
+        {/* Max is sold monthly only, so its card offers no Annual switch. */}
+        {tier.annual && <BillingSwitch billing={billing} onBilling={onBilling} />}
       </div>
       <CardButton lookupKey={lookupKey} onFailed={setCheckoutFailed}>
         {t('Subscribe to {p0}', { p0: t(tier.name) })}

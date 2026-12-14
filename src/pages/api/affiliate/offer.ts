@@ -6,6 +6,7 @@ import { affiliateCode } from '@/lib/affiliate-journey'
 import type { AffiliateOffer } from '@/lib/affiliate-offer'
 import { authCookieOptions, LEGACY_AUTH_COOKIE } from '@/lib/auth-cookie'
 import { lifetimePrices } from '@/lib/lifetime-pricing'
+import { advertisesPromotionCode } from '@/data/ltdOffer'
 import { workerRequest } from '@/lib/worker-api'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
@@ -69,7 +70,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             throw new Error(`Worker answered ${result.status} ${result.reason}`)
         }
         const code = result.data.promotion_code
-        const promoOffer = code ? await affiliateOffer(stripe, code) : null
+        // A code the site no longer advertises still applies at Checkout; pricing just doesn't show it.
+        const promoOffer = code && advertisesPromotionCode(code) ? await affiliateOffer(stripe, code) : null
         const friendPercent = Number(result.data.friend_discount_percent ?? 0)
         const friendEligible = friendPercent > 0 && result.data.already_paid !== true
         const friendOffer: AffiliateOffer | null = friendEligible

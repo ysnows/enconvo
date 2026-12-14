@@ -75,6 +75,15 @@ export function isLtdOfferEligible(affiliateCode: unknown, now = Date.now()): bo
   return affiliateCode === LTD_OFFER.affiliateCode && now < Date.parse(LTD_OFFER.endsAt)
 }
 
+/**
+ * Whether the site shows what a promotion code takes off. KENMOO2026 still works in Stripe to
+ * the end of 23 Dec (the user's call on 2026-12-09), but the site shows the community offer as
+ * ended from `endsAt`, so pricing no longer advertises the code.
+ */
+export function advertisesPromotionCode(code: string, now = Date.now()): boolean {
+  return code.toUpperCase() !== LTD_OFFER.promotionCode || now < Date.parse(LTD_OFFER.endsAt)
+}
+
 /** The percent taken off at `now`: the community's, else a running sale's, else 0. */
 export function ltdDiscountPercent(affiliateCode: unknown, now = Date.now()): number {
   if (isLtdOfferEligible(affiliateCode, now)) return LTD_OFFER.discountPercent
