@@ -122,6 +122,47 @@ test('owned multi-use Redeem code renders owner name, uses left, and all refusal
   assert.match(disabled, /no longer active/)
 })
 
+test('a Cloud Redeem code of a year or of custom days says its own length, and a long one its monthly points', async () => {
+  const Page = await page()
+  const owned = { redeemKind: 'cloud', tier: 'plus', viewerState: 'ok', ownerName: 'Kane', maxUses: 1, usedCount: 0, remaining: 1, expiresAt: null, friendDiscountPercent: 0, currentPlan: null, redeemedAt: null, grantEndsAt: null }
+  const props = { code: 'S9SY-TEST-0001', kind: 'trial', status: 'available', trialDays: 365, priceUsd: 10, points: 500000, tier: 'standard', seats: 0, requiresCard: false, owned }
+  const year = renderToStaticMarkup(React.createElement(Page, props))
+  assert.match(year, /Kane sent you 1 year of Enconvo Plus/)
+  assert.match(year, /1 year of Plus Cloud with 500,000 AI points every month/)
+  assert.doesNotMatch(year, /1 month|365 days of/)
+  const redeemed = renderToStaticMarkup(React.createElement(Page, { ...props, owned: { ...owned, viewerState: 'redeemed', grantEndsAt: '2027-12-15T14:00:00Z' } }))
+  assert.match(redeemed, /your Plus Cloud runs until/)
+  assert.doesNotMatch(redeemed, /month runs until/)
+  const days = renderToStaticMarkup(React.createElement(Page, { ...props, trialDays: 90, owned: { ...owned, ownerName: null } }))
+  assert.match(days, /90 days of Enconvo Plus Cloud/)
+  assert.match(days, /90 days of Plus Cloud with 500,000 AI points every month/)
+  // A short code keeps one allowance and the days line; a 30-day code its month.
+  const week = renderToStaticMarkup(React.createElement(Page, { ...props, trialDays: 7 }))
+  assert.match(week, /Kane sent you 7 days of Enconvo Plus/)
+  assert.match(week, /7 days of Plus Cloud with 500,000 AI points —/)
+  const month = renderToStaticMarkup(React.createElement(Page, { ...props, trialDays: 30 }))
+  assert.match(month, /Kane sent you 1 month of Enconvo Plus/)
+})
+
+test('the Cloud Redeem code length lines exist in every locale with intact placeholders', async () => {
+  const keys = [
+    '{p0} sent you {p1} of Enconvo {p2}',
+    '{p0} of Enconvo {p1} Cloud',
+    'Your {p0} of {p1} Cloud is ready',
+    '{p0} AI points a month and {p1} Cloud features are active on your account until {p2}. No card, no renewal, no charge.',
+    '{p0} of {p1} Cloud with {p2} AI points every month — no API keys needed',
+    'You have already redeemed this code — your {p0} Cloud runs until {p1}. Each account can redeem a code once.',
+    'Redeem {p0} of Enconvo {p1} Cloud',
+  ]
+  for (const locale of ['de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'zh-CN', 'zh-TW']) {
+    const messages = JSON.parse(await readFile(new URL(`../src/i18n/messages/${locale}.json`, import.meta.url), 'utf8'))
+    for (const key of keys) {
+      assert.equal(typeof messages[key], 'string', `${locale}: ${key}`)
+      for (const p of key.match(/\{p\d\}/g)) assert.ok(messages[key].includes(p), `${locale}: ${p} in ${key}`)
+    }
+  }
+})
+
 test('Teams code terms exist in every locale with intact placeholders', async () => {
   const keys = [
     'This code makes your Enconvo account the Team admin of {p0} lifetime Seats, each one a Mac with Premium features, with {p1} Cloud points to share with your team.',

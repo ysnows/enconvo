@@ -76,6 +76,8 @@ interface RedeemPageProps {
 
 const LOOKUP_TIMEOUT_MS = 3500
 const DEFAULT_TRIAL_DAYS = 30
+/** A Cloud Redeem code longer than this many days gets its points again each month (ADR 0360). */
+const MONTHLY_POINTS_MIN_DAYS = 31
 const DEFAULT_PRICE_USD = 10
 const DEFAULT_LICENSE_POINTS = 50_000
 
@@ -235,6 +237,27 @@ function currentPlanDisplayName(plan: string | null | undefined): string {
     default:
       return plan.charAt(0).toUpperCase() + plan.slice(1)
   }
+}
+
+/**
+ * How long a Cloud Redeem code's grant lasts, as its page says it: null for the 30-day month, which
+ * keeps the "1 month" lines; else "1 year" or "N days".
+ */
+function cloudPeriod(
+  t: (source: string, values?: Record<string, string | number>) => string,
+  locale: string,
+  days: number
+): string | null {
+  if (days === DEFAULT_TRIAL_DAYS) return null
+  if (days === 365 || days === 366) return t('1 year')
+  return t(
+    countKey(locale, days, {
+      one: '{p0} day',
+      few: '{p0} days (2–4)',
+      other: '{p0} days',
+    }),
+    { p0: days }
+  )
 }
 
 function formatShortDate(value: string | null | undefined, locale: string): string {
@@ -429,6 +452,8 @@ function OwnedRedeemView({
   const shareUrl = `${SITE_URL}/redeem/${encodeURIComponent(code)}`
   const expiryText = owned.expiresAt ? formatShortDate(owned.expiresAt, locale) : null
   const activeUntilText = formatShortDate(endsAt ?? owned.grantEndsAt, locale)
+  const period = isCloud ? cloudPeriod(t, locale, trialDays) : null
+  const monthlyPoints = isCloud && trialDays > MONTHLY_POINTS_MIN_DAYS
 
   const copyLink = async () => {
     try {
@@ -439,7 +464,15 @@ function OwnedRedeemView({
   }
 
   const headline = isCloud
-    ? owned.ownerName
+    ? period
+      ? owned.ownerName
+        ? t('{p0} sent you {p1} of Enconvo {p2}', {
+            p0: owned.ownerName,
+            p1: period,
+            p2: tierName,
+          })
+        : t('{p0} of Enconvo {p1} Cloud', { p0: period, p1: tierName })
+      : owned.ownerName
       ? t('{p0} sent you 1 month of Enconvo {p1}', {
           p0: owned.ownerName,
           p1: tierName,
@@ -475,7 +508,9 @@ function OwnedRedeemView({
           <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-[40px] sm:leading-[50px]">
             {granted
               ? isCloud
-                ? t('Your month of {p0} Cloud is ready', { p0: tierName })
+                ? period
+                  ? t('Your {p0} of {p1} Cloud is ready', { p0: period, p1: tierName })
+                  : t('Your month of {p0} Cloud is ready', { p0: tierName })
                 : t('Enconvo {p0} is yours', { p0: tierName })
               : headline}
           </h1>
@@ -498,7 +533,9 @@ function OwnedRedeemView({
               >
                 {isCloud
                   ? t(
-                      '{p0} AI points and {p1} Cloud features are active on your account until {p2}. No card, no renewal, no charge.',
+                      monthlyPoints
+                        ? '{p0} AI points a month and {p1} Cloud features are active on your account until {p2}. No card, no renewal, no charge.'
+                        : '{p0} AI points and {p1} Cloud features are active on your account until {p2}. No card, no renewal, no charge.',
                       {
                         p0: points.toLocaleString(locale),
                         p1: tierName,
@@ -624,7 +661,9 @@ function OwnedRedeemView({
               >
                 {isCloud && activeUntilText
                   ? t(
-                      'You have already redeemed this code — your {p0} month runs until {p1}. Each account can redeem a code once.',
+                      period
+                        ? 'You have already redeemed this code — your {p0} Cloud runs until {p1}. Each account can redeem a code once.'
+                        : 'You have already redeemed this code — your {p0} month runs until {p1}. Each account can redeem a code once.',
                       { p0: tierName, p1: activeUntilText }
                     )
                   : t(
@@ -714,14 +753,23 @@ function OwnedRedeemView({
                         aria-hidden="true"
                       />
                       <span>
-                        {t(
-                          '{p0} days of {p1} Cloud with {p2} AI points — no API keys needed',
-                          {
-                            p0: trialDays,
-                            p1: tierName,
-                            p2: points.toLocaleString(locale),
-                          }
-                        )}
+                        {monthlyPoints
+                          ? t(
+                              '{p0} of {p1} Cloud with {p2} AI points every month — no API keys needed',
+                              {
+                                p0: period ?? '',
+                                p1: tierName,
+                                p2: points.toLocaleString(locale),
+                              }
+                            )
+                          : t(
+                              '{p0} days of {p1} Cloud with {p2} AI points — no API keys needed',
+                              {
+                                p0: trialDays,
+                                p1: tierName,
+                                p2: points.toLocaleString(locale),
+                              }
+                            )}
                       </span>
                     </li>
                     <li className="flex gap-2.5">
@@ -1014,11 +1062,18 @@ export default function RedeemCodePage(props: RedeemPageProps) {
   }
 
   if (owned) {
+    const ownedPeriod =
+      owned.redeemKind === 'cloud' ? cloudPeriod(t, locale, trialDays) : null
     const ownedTitle =
       owned.redeemKind === 'cloud'
-        ? t('Redeem 1 month of Enconvo {p0} Cloud', {
-            p0: tierDisplayName(owned.tier),
-          })
+        ? ownedPeriod
+          ? t('Redeem {p0} of Enconvo {p1} Cloud', {
+              p0: ownedPeriod,
+              p1: tierDisplayName(owned.tier),
+            })
+          : t('Redeem 1 month of Enconvo {p0} Cloud', {
+              p0: tierDisplayName(owned.tier),
+            })
         : t('Redeem your Enconvo {p0} license', {
             p0: tierDisplayName(owned.tier),
           })

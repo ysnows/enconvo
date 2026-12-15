@@ -3159,5 +3159,12 @@
   "Browse active and preview models across chat, image, video, speech, and web search. Select Starter, Plus, Pro, or Max above to preview its monthly model quotas beside list prices, then expand any row for its billing formula.": "瀏覽對話、圖像、影片、語音和網頁搜尋中已上線及預覽中的模型。在上方選擇 Starter、Plus、Pro 或 Max，即可在目錄價旁預覽該方案的每月模型額度；展開任一列可查看計費公式。",
   "Charges spend the monthly plan allowance before purchased top-up points. Past a DeepSeek V4.1 Flash 5-hour or weekly window, top-up points run at 60% off first, then plan points at list price.": "扣款預設優先使用每月方案點數，再使用已購加值點數。超過 DeepSeek V4.1 Flash 的 5 小時或每週窗口後，優先以 4 折使用加值點數，再以目錄價使用方案點數。",
   "Plan model quotas and DeepSeek V4.1 Flash 5-hour and weekly windows apply at settlement with a 1-point minimum on positive paid charges; welcome and top-up points run Flash at 60% off with no windows. Each settled charge is written with an immutable billing snapshot.": "方案模型額度及 DeepSeek V4.1 Flash 的 5 小時與每週窗口會在結算時套用，正向付費請求最低扣 1 點；贈送與加值點數執行 Flash 以 4 折計費，不受窗口限制。每筆已結算扣款都會寫入不可變的帳單快照。",
-  "You can start using Enconvo for free. Some features need a paid plan: a one-time license (Standard, Premium or Teams) or an Enconvo Cloud subscription (Starter, Plus, Pro or Max). Prices are shown on the pricing page and at checkout, in US dollars plus any tax.": "你可以免費開始使用 Enconvo。部分功能需要付費方案：一次性授權（Standard、Premium 或 Teams）或 Enconvo Cloud 訂閱（Starter、Plus、Pro 或 Max）。價格會顯示在定價頁面和結帳頁面上，以美元計價，另加適用稅費。"
+  "You can start using Enconvo for free. Some features need a paid plan: a one-time license (Standard, Premium or Teams) or an Enconvo Cloud subscription (Starter, Plus, Pro or Max). Prices are shown on the pricing page and at checkout, in US dollars plus any tax.": "你可以免費開始使用 Enconvo。部分功能需要付費方案：一次性授權（Standard、Premium 或 Teams）或 Enconvo Cloud 訂閱（Starter、Plus、Pro 或 Max）。價格會顯示在定價頁面和結帳頁面上，以美元計價，另加適用稅費。",
+  "{p0} sent you {p1} of Enconvo {p2}": "{p0} 送你 {p1} Enconvo {p2}",
+  "{p0} of Enconvo {p1} Cloud": "{p0} Enconvo {p1} Cloud",
+  "Your {p0} of {p1} Cloud is ready": "你的 {p0} {p1} Cloud 已就緒",
+  "{p0} AI points a month and {p1} Cloud features are active on your account until {p2}. No card, no renewal, no charge.": "每月 {p0} AI 點數與 {p1} Cloud 權益已啟用，有效期至 {p2}。無需綁卡、不續費、不扣款。",
+  "{p0} of {p1} Cloud with {p2} AI points every month — no API keys needed": "{p0} {p1} Cloud（每月 {p2} AI 點數），無需自配 API Key",
+  "You have already redeemed this code — your {p0} Cloud runs until {p1}. Each account can redeem a code once.": "你已經領過這個兌換碼了：你的 {p0} Cloud 有效期至 {p1}。每個帳號限領一次。",
+  "Redeem {p0} of Enconvo {p1} Cloud": "領取 {p0} Enconvo {p1} Cloud"
 }
