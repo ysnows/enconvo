@@ -639,7 +639,7 @@ function PricingRow({
               <div className="mt-3 space-y-1.5 rounded-md border border-hairline bg-canvas/60 px-3 py-2.5 text-xs leading-5 text-content">
                 <p>
                   {t(
-                    'On {p0}, your plan points cover up to {p1}/month of DeepSeek V4.1 Flash (up to {p2} every 5 hours and {p3} a week). Past a window, top-up points run at the same low rate first, then plan points at list price.',
+                    'On {p0}, your plan points cover up to {p1}/month of DeepSeek V4.1 Flash (up to {p2} every 5 hours and {p3} a week). Past a window, top-up points run at 60% off first, then plan points at list price.',
                     {
                       p0: t(tierName),
                       p1: dollars(planQuota.monthUsd),
@@ -650,7 +650,7 @@ function PricingRow({
                 </p>
                 <p className="text-content-muted">
                   {t(
-                    'Welcome and top-up points run DeepSeek V4.1 Flash at 10× their value, with no 5-hour or weekly limit.'
+                    'Welcome and top-up points run DeepSeek V4.1 Flash at 60% off, with no 5-hour or weekly limit.'
                   )}
                 </p>
               </div>
@@ -1798,7 +1798,7 @@ export default function CloudPricingPage({
                   {
                     value: 'Subscription first',
                     label:
-                      'Charges spend the monthly plan allowance before purchased top-up points. Past a DeepSeek V4.1 Flash 5-hour or weekly window, top-up points run at the same low rate first, then plan points at list price.',
+                      'Charges spend the monthly plan allowance before purchased top-up points. Past a DeepSeek V4.1 Flash 5-hour or weekly window, top-up points run at 60% off first, then plan points at list price.',
                     large: false,
                     translatedLabel: false,
                   },
@@ -1861,7 +1861,7 @@ export default function CloudPricingPage({
                     {
                       n: '03',
                       title: 'Settle points',
-                      text: 'Plan model quotas and DeepSeek V4.1 Flash 5-hour and weekly windows apply at settlement with a 1-point minimum on positive paid charges; welcome and top-up points run Flash at 10× their value with no windows. Each settled charge is written with an immutable billing snapshot.',
+                      text: 'Plan model quotas and DeepSeek V4.1 Flash 5-hour and weekly windows apply at settlement with a 1-point minimum on positive paid charges; welcome and top-up points run Flash at 60% off with no windows. Each settled charge is written with an immutable billing snapshot.',
                     },
                   ].map((step) => (
                     <li key={step.n} className="flex gap-5">
