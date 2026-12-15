@@ -63,7 +63,7 @@ const positiveNumber = (value: unknown): number | undefined =>
     ? value
     : undefined
 
-/** Whether a catalog offering is DeepSeek V4.1 Flash (covered by Flash's monthly plan quota and 10× own-point rate). */
+/** Whether a catalog offering is DeepSeek V4.1 Flash (covered by Flash's monthly plan quota and 60%-off own-point rate). */
 export function isDeepseekFlashOffering(offering: { id: string }): boolean {
   return (
     offering.id === 'deepseek-flash' ||
