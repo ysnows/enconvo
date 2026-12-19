@@ -9,6 +9,216 @@ import { YouTubePlayer } from '/snippets/youtube-player.mdx';
 
 ---
 
+# Enconvo 2.5.23 Changelog (2026-12-18)
+
+Thanks for all the feedback during the beta. This release lets Live Talk work in your Mac apps and see your screen during a call, brings Gemini Live to Enconvo Cloud with no API key of your own, makes another computer in the Chat Window work just like this one, adds voice drafting to Enconvo Keyboard, and makes Dictation, calls, the Chat Window and Smart Bar, the knowledge base and 8 GB Macs more dependable. Update the iPhone app and the Android app (1.4.41) to try the phone changes.
+
+## Highlights
+
+### Live Talk
+
+- **Live Talk works in your Mac apps**: during a call on the Mac, the assistant can read an app, click, type, fill fields, switch a setting or close a window right in its reply, and short commands such as "scroll down" or "next tab" happen at once.
+- **Gemini Live on Enconvo Cloud**: full-duplex Gemini calls no longer need your own Gemini API key, connect about a second faster, and use the new Gemini Live 1 model by default, with Gemini Live Duplex 1 to try in Beta.
+- **Your screen in the call**: Gemini Live calls share your screen when Screen Recording is allowed, circle or point at what they talk about, and show lists, tables, steps and charts in a small result window.
+- **Type during a call**: the Live Talk call panel on the Mac has a text field, so you can type to the assistant mid-call and hear the answer.
+- **Calls that ring and end as they should**: agent calls ring an iPhone on the same network, use the speech-to-speech engine chosen in Live Talk, and hang up once both sides have said goodbye.
+
+### The Mac
+
+- **Another computer, just like this one**: with a paired computer or a Cloud Computer in front, the Chat Window looks and works as it does here, Friends and Plugins included, with only the computer chip under the composer to say where you are.
+- **A steadier Chat Window and Smart Bar**: sends no longer stutter or get lost, and the shortcuts open and close at once.
+- **Dictation that rides out network drops**: Dictation on Enconvo Cloud Fast keeps reconnecting while you go on speaking and keeps the words you said, instead of stopping with "can't connect".
+- **Local LLM for your other apps and devices**: use your local models from other apps through their OpenAI- and Anthropic-compatible API, and from other computers and phones with an API key.
+- **Steadier on 8 GB and busy Macs**: Enconvo no longer slows down on 8 GB Macs, and the knowledge base and deletes say what went wrong instead of failing quietly or leaving things half done.
+
+### Keyboard and Speech Practice
+
+- **Voice drafting in Enconvo Keyboard**: tap the microphone in an empty AI Write panel, or slide up while holding Space, to preview a draft before inserting it on iPhone and Android.
+- **Speech Practice on Enconvo Cloud**: pronunciation analysis works without a key of your own, with its credential and Demo Voice in the plugin's own settings.
+
+## Live Talk in Your Mac Apps
+
+- Added direct app control to Live Talk calls on the Mac: the voice model can read what an app shows and do a short job in it, such as clicking, filling fields, typing or pressing keys, right inside its reply, without starting a task.
+- Added instant screen commands to Live Talk calls on the Mac: saying only "scroll down", "again", "next page", "next tab", "go back", "reload", "zoom in" or "undo" does it in the app in front at once, without waiting on the voice model's tools.
+- Changed Live Talk on the Mac to do a short job in one app, such as switching a setting, directly in the call instead of starting a task for it.
+- Fixed Live Talk handing short jobs in an app, such as typing a line or opening a settings page, to a slow background task instead of doing them right away.
+- Added a way for Computer Operator type steps to add text at the cursor instead of replacing the field, so Live Talk can add a line to a document you are writing.
+- Added closing a window to Live Talk on the Mac: ask to close the window in front, or an app's window, and only that window closes; an app that quits by itself with its last window still does, and the assistant tells you so.
+- Changed Live Talk on the Mac to close only the window that was in front while you spoke, even if you have moved to another window since, or the app you named, and to ask instead of guessing when it isn't sure which one you mean.
+- Fixed Live Talk on the Mac quitting a whole app when you only asked to close its window.
+- Changed quitting an app in Live Talk on Gemini Live and GPT Live calls to ask you first and quit only after a clear yes; on calls from your phone with these models, it no longer quits apps.
+- Added opening a picture from your desktop by asking for it in Live Talk on the Mac.
+- Added a pause before some Live Talk requests on the Mac that would delete or send several items in an app at once, to prompt the assistant to ask you to confirm first.
+- Changed Live Talk's in-call app actions on the Mac so a step that can't be done says which step stopped and what was already done, offers the labels the window shows instead, and stops rather than handing the job to a background task after you take over the app or when it can't tell whether a step went through.
+- Fixed Live Talk on the Mac carrying on with the remaining steps in an app after you hang up in the middle of them.
+- Fixed Live Talk on the Mac stopping to ask before adding a new line to a document you asked it to write in.
+- Fixed Live Talk on the Mac sometimes scrolling, clicking or handing off a task twice for one request, and wrongly saying a later scroll was done already.
+- Fixed Live Talk's instant scroll and key commands so they understand Traditional Chinese wording and hold back, leaving the request to the assistant, while another chat or the user is working in the same app.
+- Fixed Live Talk on the Mac getting an unclear failure when asked to scroll an item in the menu bar; it now knows to click the item to open its menu.
+- Fixed Live Talk's instant key commands on the Mac doing nothing while the pointer was on another Mac through Universal Control, or going to the wrong app when two open apps share a name; when the app isn't clear, the assistant now handles the request.
+- Fixed Live Talk on the Mac still pressing a key or clicking after a new sentence interrupted a request, and saying a step wasn't done when it may have been.
+- Fixed Live Talk on the Mac sometimes doing one request twice, or acting on words you had already corrected.
+- Changed Live Talk on the Mac to say when it can't tell whether an action worked instead of trying it again, and to carry on with only the rest when a request was partly done.
+- Fixed asking Live Talk to pause starting what was paused, and asking it to resume pausing what was playing; when it can't tell what is playing, it presses nothing and says so.
+- Changed Live Talk on Gemini Live to say how opening an app, opening a page, changing the volume or quitting an app went in one reply, instead of saying it is on it twice first.
+- Fixed Live Talk saying an app it quit was still open.
+- Fixed Live Talk saying a step or a task was done before its result came back.
+- Fixed Live Talk and Computer Use getting stuck with "the window keeps changing" when opening a System Settings page such as Sound from the sidebar.
+
+## Gemini Live on Enconvo Cloud
+
+- Added Enconvo Cloud as a way to pay for Gemini Live in Live Talk, so full-duplex Gemini calls no longer need your own Gemini API key.
+- Changed Live Talk on the Mac to use Gemini Live on Enconvo Cloud as its default full-duplex voice for anyone who hasn't picked a service, while Macs already set up with their own OpenAI key or ChatGPT sign-in keep GPT Live.
+- Changed Live Talk calls on Gemini Live and GPT Live through Enconvo Cloud to connect about a second faster.
+- Added Gemini Live 1 to the Gemini Live model choices in Settings › Live Talk on the Mac, on Enconvo Cloud or your own Gemini API key, and made it the default, as it answers about as quickly as Gemini 4 Live for far fewer points; if you picked Gemini 4 Live yourself, your calls stay on it.
+- Added Gemini Live Duplex 1 (Beta) to the same choices; for now it works best in English, uses its default voice, has no Cutting in setting, takes no phone calls, typed messages, pictures or long tasks, runs only quick Mac actions and the result window, and starts calls without sharing your screen, which you can share from the call panel.
+- Added a notice on a Gemini Live Duplex 1 call that the voice model ends by itself: “The voice model ended the call. Call again to go on.”
+- Added an automatic second try when a Gemini Live Duplex 1 call through Enconvo Cloud can't find the Duplex service at its first connection.
+- Changed Gemini Live Duplex 1 calls on the Mac to hang up after a quiet minute even when the microphone picks up only noise, and to limit when the assistant talking unasked can delay that hang-up, though remarks of hers less than five seconds apart, back-to-back lookups, or a late transcript of your words can still keep the call open longer.
+- Fixed Gemini Live Duplex 1 calls on the Mac sometimes saving the assistant's answer ahead of your words in the chat history, or joining it to the message before, when the call ended.
+- Fixed Live Talk on Gemini Live sending the same task twice, repeating that it was on it, or starting a sentence over when a task update arrived.
+
+## Screen Sharing, Marks and Results
+
+- Changed Live Talk on Gemini Live on the Mac to share your screen by default once a call connects, quietly and only when Screen Recording is already allowed; switching it off is remembered for later calls, and Live Talk settings have the same switch.
+- Added on-screen marks to Gemini Live calls on the Mac: Live Talk can circle or point at what it is talking about on your shared screen; the marks never take clicks or show up in screenshots, and fade once it finishes speaking.
+- Fixed Live Talk on Gemini Live often drawing nothing when you asked it to point something out on your screen during a call.
+- Fixed Live Talk on Gemini Live trying to look at your screen when nothing was shared, instead of reading the app.
+- Fixed Live Talk on Gemini Live giving up on pointing at a control by name later in a call instead of reading the app again first.
+- Changed the marks Live Talk draws on your Mac's screen to find the thing by its name, including titles inside web pages, and to draw nothing when it isn't sure of the place.
+- Fixed Live Talk's on-screen marks on the Mac not appearing at the edge of a second display, arrows covering what they point at, and marks after a labelled one coming out in another color.
+- Added a result window to Gemini Live calls in Live Talk on the Mac: the assistant can show a list, table, set of steps, comparison, chart, checklist or total you can try at other amounts in a small window on your screen, says the answer without pointing you to the screen, offers to write code or other exact text into a file or an app instead of showing it, and a shown result stays in the chat after the call.
+- Fixed Live Talk on the Mac giving up on a result after the assistant's first try was turned down; the assistant now hears what was wrong, so it can try again with that fixed.
+- Changed the Live Talk result window on the Mac so that, on Cascaded pipeline calls where the model sends the first result for what you said in parts and its place on screen is already known, it can start showing the text and rows before the result is complete, then turn into the finished result without taking focus, or fade back to the last finished result if you cut in first.
+- Fixed the Live Talk assistant on the Mac saying a result was on your screen when its window hadn't appeared.
+- Changed Live Talk on the Mac so that, while you share your screen on a Gemini 4 Live, Gemini Live 1 or Cascaded pipeline call, the assistant gets a picture of your screen with each thing you say or type, and can answer about what is on it without stopping to look first; turning off Live Screen stops this.
+- Changed Live Talk on the Mac so that, while you share your screen, each thing you say or type also sends a small picture of your screen to TypeSafe through Enconvo Cloud, to pick quick actions such as closing a window; turning off Live Screen stops this too.
+- Changed Live Talk on the Mac so that, with screen sharing off, a call no longer sends a picture of your screen with the jobs it hands off; tasks that need the screen still read it themselves.
+
+## Live Talk Call Panel
+
+- Added a text field to the Live Talk call panel on the Mac, so you can type to the assistant mid-call; it answers by voice with captions, and your draft is kept for the call.
+- Fixed a message typed in a Live Talk call being answered as if it were the spoken request before it.
+- Fixed the Live Talk call panel's text field on the Mac losing the keyboard after each send.
+- Fixed the Live Talk call panel on the Mac sending an earlier message again when Send was pressed while a character was still being typed with an input method.
+- Fixed a Live Talk call on the Mac hanging up for silence while you were typing in its text field.
+- Fixed the Live Talk call panel's text field on the Mac keeping a message after it was sent, which could send it again with the next one.
+- Changed the Live Talk call panel on the Mac to show when screen sharing stops and when the assistant is pointing at your screen, with a button to clear its marks.
+- Changed the button that ends a Live Talk call on the Mac to a white stop button, the same size as the call panel's other buttons, instead of a red hang-up icon.
+- Removed the screen-sharing icon from the Live Talk pill at the top of the screen on the Mac.
+- Fixed a desktop Avatar taking a request to stop a task or control an app as a pose for itself during a Live Talk call.
+
+## Live Talk Calls and Sync
+
+- Fixed agent calls to an iPhone connected to the Mac on the same network arriving only as a notification; they now ring the phone like a regular call.
+- Fixed agents saying your phone is ringing when the call to you could only reach your iPhone as a notification; the reply now says it came as a notification.
+- Fixed agent calls answered on the iPhone or Android phone always running on Three steps; they now use the speech-to-speech engine chosen in Live Talk, as calls you start do.
+- Changed agent calls that can't use speech to speech: the iPhone first asks to allow a paid line, as calls you start do, and the chat says why the call uses Three steps.
+- Fixed speech-to-speech calls on the iPhone and Android phone not hanging up when you say goodbye; the call now ends once the assistant has said goodbye back, as Three steps calls do.
+- Fixed GPT Live and Fish Audio speech-to-speech calls not seeing a shared phone screen, camera, or a photo you send: the assistant now answers about what they show, as Three steps calls do.
+- Fixed GPT Live on Android ending a call on a goodbye you had already talked over, and cutting off the start of the next answer's captions after you interrupted.
+- Fixed GPT Live call transcripts in chat sometimes starting with a garbled character.
+- Fixed Live Talk choices syncing between Mac, iPhone and Android so a choice made offline or during a dropped connection is no longer lost or overwritten by an older one.
+- Changed Live Talk sync so that choosing the ChatGPT subscription on the Mac leaves the iPhone's and Android phone's own GPT Live access as it is, since phones can't call on the subscription.
+
+## Another Computer in the Chat Window
+
+- Changed the Chat Window with another computer in front to look as it does for this computer: no colored frame or name on the rail or at the top, only the computer chip under the composer, and Friends and Plugins open there too.
+- Fixed Cloud Computers to open their whole app in the Chat Window, and Friends and Video Conference to keep the other computer in front, so chats started from them and a plugin's Set up or Try now run there.
+- Fixed drafts with another computer in front: a draft survives switching between computers, another page, a reload, a reconnect or Retry, is never copied or lost when it moves between computers, and is dropped when its chat is deleted or archived.
+- Fixed typing and shortcuts with another computer in front: typing never lands in a hidden chat while that computer loads, chat shortcuts no longer act on a hidden chat, and ⌥⌘N (a Temporary chat on that computer) and ⌃1–9 also work from inside its page.
+- Fixed the computer chip so picking This computer starts a new chat, and Make primary and where new chats start can be set from that computer's chip, also from the keyboard.
+- Fixed Friends with another computer in front: All devices closes Friends, and a new chat from Friends opens on that computer with its files kept here, never quietly going to this Mac when that computer leaves.
+- Fixed Plugins and connectors on another computer: each computer keeps its own plugin pins on the rail, and a refused, failed or timed-out load or sign-in says so with a working Try again instead of hanging.
+- Fixed Settings opening on a computer that's no longer paired here, with an empty sidebar and "This device isn't paired here anymore", after that computer was unpaired or paired again: Settings now stay on this computer.
+
+## Chat Window and Smart Bar
+
+- Fixed the Chat Window stuttering when you send a message: your message now moves to the top at once, with no dip or jump on the way, even in long chats.
+- Fixed closing the Chat Window with its shortcut feeling slow: the app you were in now gets the keyboard back at once, instead of waiting for a click.
+- Fixed the Smart Bar shortcut feeling slow to close, and sometimes to open, while Enconvo read the selected text from browsers and other apps.
+- Fixed Smart Bar sends that were lost without a word when Enconvo's engine stopped or wasn't running: the message now goes back into the input and the bar says what happened.
+- Fixed Enconvo stopping all commands, including Smart Bar sends, after an update or repair replaced its engine files while it ran; it now recovers by itself, and a send that fails while the engine restarts says so.
+- Fixed chats that failed before the reply began showing only "Internal Server Error": the chat now shows what went wrong, and Enconvo logs the cause so support can find it.
+- Fixed opening a chat from Idle in the chat list moving it up into Active chats: it now stays in Idle unless new work or an unread result brings it back.
+
+## Computer Use and Browser Agents
+
+- Added a batch screen action to Computer Use so agents can run several clicks, drags, keys and typing in one step and get the app back once it stops changing.
+- Fixed Computer Operator giving up on a click in an app that is still loading, such as System Settings right after it opens.
+- Changed the Agent overlay so the light along the edges of a window the agent controls no longer shows, while the agent's cursor, click ripples and control bar stay as before.
+- Fixed clicking a browser window or its Dock icon sometimes sending you straight back to the app you came from, so it took two or three clicks to stay in the browser, a problem since 2.5.21.
+- Changed browser agents to send you back to the app you were in only when the agent's own action, or a tab or window it opened, brought the browser forward, so a browser you bring up yourself stays in front (with an up-to-date Enconvo browser extension).
+- Fixed chats that stopped silently when a step such as a delegated agent call was cut off before it finished; the reply now says it was cut off and offers Retry, the calling agent says when the agent it called was stopped, and agent calls show the agent's name.
+
+## Dictation
+
+- Fixed Dictation on Enconvo Cloud Fast stopping with "can't connect" after a brief network or service drop; it now keeps reconnecting for up to 30 seconds while you go on speaking, keeps the words you said just before and during the drop, and resumes by itself with a quiet "Reconnecting…" instead of asking you to try again.
+- Fixed Dictation on Enconvo Cloud Fast losing what you said when you stopped during a network drop; it now inserts the words heard before the drop, keeps the recording in Dictation History to transcribe again, and holds a Voice Command or auto-send instead of running half of it.
+- Fixed music in AirPods and other Bluetooth headphones sounding rough after Dictation until Enconvo quit; the headphones now go back to full playback quality once recording ends.
+
+## Enconvo Keyboard
+
+- Added voice drafting to Enconvo Keyboard on iPhone and Android. Tap the microphone in an empty AI Write panel or slide up while holding Space to preview a draft before inserting it.
+- Changed AI Write to keep selected text in the app and show editing commands directly on the keyboard.
+- Changed keyboard shortcuts to show icons only, keeping Android’s right-aligned controls and adding Proofread, Polish and Translate to the default iPhone toolbar.
+- Changed Enconvo Keyboard on iPhone to hold as many toolbar shortcuts as fit in the top bar, instead of two.
+- Changed Android voice input to offer Send on a right slide in fields that support it, keeping Newline in other fields.
+- Changed Enconvo Keyboard on iPhone and Android back to plain colors: the main buttons are blue and the voice waveform and editing highlights are neutral, with no more coral.
+- Changed the suggestion chips in Enconvo Keyboard's Translate and Ask AI panels, such as Translate this paragraph and Copied text, to look like buttons, so it's clear you can tap them.
+- Changed the Enconvo Keyboard's Dictionary page on iPhone so Customize in the Enconvo app opens Enconvo right on Settings › Keyboard › Dictionary, instead of only saying where to go.
+
+## Speech Practice
+
+- Changed Speech Practice to analyze pronunciation with Enconvo Cloud by default, and added the option to use your own OpenAI API key or ChatGPT subscription instead, chosen in its settings.
+- Changed Speech Practice to read the demo aloud with your default TTS provider, or the one chosen in its settings.
+- Changed Speech Practice's analysis credential and Demo Voice to live in the plugin's own settings (Settings › Plugins › Speech Practice), also opened from the gear in its window.
+- Changed Speech Practice's feedback to end in one row, with the next step beside Listen instead of a separate Back to source row.
+- Changed Speech Practice to open only from its PopBar button or a hotkey, so it no longer shows up in SmartBar search.
+- Fixed the title bar of plugin windows opened from the PopBar, such as Speech Practice, so its buttons line up with the Translator window's.
+
+## Knowledge Base, Chats and Your Data
+
+- Fixed knowledge base items that fail to index so they show the actual reason, such as a sign-in, network or embedding model problem, instead of only "all batches failed to insert", and items no longer stay stuck processing when indexing stops partway.
+- Fixed the knowledge base and Memory failing on every start with a "CREATE TABLE knowledge_base_attachments" database error on Macs that still had a knowledge base from before Enconvo 2.5.0; its knowledge bases and notes are now carried over.
+- Fixed deleting an agent, an AI command, a knowledge base, a project with its chats, or chats themselves reporting success when some of the chats' messages couldn't be removed; whatever couldn't be removed now stays, Enconvo says so, and deleting again finishes the job.
+- Fixed a knowledge base deleted on another Mac, or a shared one you left or lost access to, being removed while its chats stayed behind; it now stays until its chats can be removed, Enconvo finishes the job on its own, and leaving says so when it has to wait.
+- Fixed the confirmation after deleting a knowledge base in Settings showing in English whatever the app's language.
+- Fixed uninstalling a plugin reporting success when its chats couldn't be removed; the plugin now stays installed, says why, and can be uninstalled again.
+- Fixed Enconvo slowing down on Macs with 8 GB of memory, where every chat change started a full rescan of the chat history and the Chat Window asked every few seconds for chats waiting on you.
+- Fixed searching chats by meaning falling back to plain word matches whenever the on-device embedding model took more than 5 seconds to answer.
+- Fixed messages, such as a team member's turn, failing on a busy Mac with "This chat's history couldn't be read" when reading the history only took longer than 30 seconds; Enconvo now waits longer, tries once more, and says the service was busy if it still can't.
+- Fixed the Dock unread badge sometimes falling behind, or counting team work chats as unread, while Enconvo was busy.
+- Fixed a new chat's first message leaving its pictures, videos and files in the message box after they were sent with it.
+- Fixed a Screen Doodle being lost without a word, or added to another chat's message, when the chat it was started from closed or changed before you finished; it now goes to the clipboard and says so.
+
+## Friends
+
+- Added dragging a file, picture, or video from a Friends chat on the Mac to Finder or another app, which drops the file itself there.
+- Fixed voice messages recorded while replying in a Friends chat on iPhone, Android, and Mac: the voice message now carries the quoted message and the reply bar closes, as it does for text.
+- Fixed the reaction bar in Friends chats covering the message above, such as a voice message's play button: it now sits beside the message it belongs to, shows that message's time, and no longer stays up after you click inside a message.
+
+## Local LLM
+
+- Added an API button to the Local LLM page that shows how to use your local models from other apps through their OpenAI- and Anthropic-compatible API.
+- Added Allow other devices to the Local LLM API page, so other computers and phones can use your local models over your network, Tailscale or a Cloudflare tunnel with an API key.
+
+## iPhone and Android
+
+- Fixed friend and Group chats on Android sometimes loading forever after you come back to the app from the background; a chat that can't load now says so and tries again by itself.
+- Fixed a new chat started on Android, from Home or from something shared into Enconvo, showing an empty page for a few seconds after you sent it; your message now shows right away when your computer's Workspace has a team with Teamwork off.
+- Fixed a To decide card on the Android Home staying after its question was answered with the recommended choice: OK now closes it, and it also closes when you leave the app from a chat, as on iPhone.
+
+## More Fixes
+
+- Fixed the Dynamic Island resting pill staying visible over full-screen apps on Mac in Split View or in browsers such as Microsoft Edge when Hide in full screen is enabled.
+- Fixed File Search's background index still reading folders listed in Excluded Folders, which kept network and cloud drives such as Mountain Duck busy; the index now skips them entirely.
+- Fixed Clipboard History's first heading jumping up a few points when a search returned more results than fit in the list.
+- Fixed agent requests made with a saved key failing every time on some services, such as Soniox, and stopped Enconvo's internal route name from being sent to the services and pages agents request.
+- Fixed Claude Sonnet 5 on Enconvo Cloud missing from the Cloud pricing list and from Points history; it is billed at its standard price again.
+
+---
+
 # Enconvo 2.5.22 Changelog (2026-12-14)
 
 Thanks for all the feedback during the beta. This release adds the $5 Starter Cloud plan and per-model quotas with DeepSeek V4.1 Flash at up to 90% off its list price, brings Fish Realtime and Live Talk choices that sync across Mac, iPhone and Android, shows another paired computer's whole Chat Window and Settings, brings Teamwork, a To decide deck, and Automations and Workflows to iPhone and Android, upgrades Enconvo Keyboard with Japanese, an on-device English word model, Letter Hotkeys, the full AI Write catalog and Correct by Voice, makes Teamwork approvals clearer with a plan at a glance, wraps up agent tasks with result cards, and fixes several freezes on the Mac and iPhone. Update the iPhone app and the Android app (1.4.39) to try the phone changes.
