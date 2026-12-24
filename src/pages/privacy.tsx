@@ -8,7 +8,7 @@ import { ReactNode } from 'react'
 import { cfWebAnalyticsEnabled } from '@/lib/web-analytics'
 
 // An ISO date parses as UTC midnight, so the UTC format below shows this day in every time zone.
-const LAST_UPDATED = '2026-11-20'
+const LAST_UPDATED = '2026-12-24'
 const SUPPORT_EMAIL = 'support@enconvo.com'
 
 function Section({
@@ -343,6 +343,11 @@ export default function Privacy() {
                 'If you connect Google Calendar, Enconvo can read your calendars and events, find free time, and create, change, or delete events on your behalf, but only when you or an agent you are using asks it to.'
               )}
             </Item>
+            <Item title={t('Google Drive')}>
+              {t(
+                'If you connect Google Drive in Cloud Storage, Enconvo uploads the files you choose to a folder it creates in your Drive, makes links to them, and removes them when you ask. It can access only the files it put there, not the rest of your Drive. It also reads the email address of the Google account, to show you which account is connected. The Google Drive Connector is a separate connection with access to your whole Drive. With it, Enconvo can find, read, create, edit, move, and trash your files, but only when you or an agent you are using asks it to.'
+              )}
+            </Item>
           </Items>
           <p>
             <I18nText
@@ -361,7 +366,7 @@ export default function Privacy() {
           <p>
             <I18nText
               source={
-                '{p0} Gmail and Google Calendar connections currently run through Composio, a service provider that holds the Google authorization for your Enconvo account. Composio knows your account only by an anonymous account id, not by your email address. Each request goes from your device through our servers to Composio and on to Google, and the result comes back the same way. Our servers pass it through without storing its content. Composio does not store the content either; it keeps a record of which action ran, when, and whether it worked. We do not copy your email or events to our servers. If you set up the older Gmail plugin in an earlier version of Enconvo, its requests go directly from your device to Google, and its authorization token is kept encrypted on your device. Messages and events an agent reads may be saved in your local chat history on your device, and you can delete that history at any time.'
+                '{p0} Gmail, Google Calendar, and Google Drive Connector connections currently run through Composio, a service provider that holds the Google authorization for your Enconvo account. Composio knows your account only by an anonymous account id, not by your email address. Each request goes from your device through our servers to Composio and on to Google, and the result comes back the same way. Our servers pass it through without storing its content. Composio may keep the requests and their results in its logs for up to one year, and the files they use for up to 24 hours. We do not copy your email, events, or files to our servers. If you set up the older Gmail plugin in an earlier version of Enconvo, its requests go directly from your device to Google, and its authorization token is kept encrypted on your device. Messages, events, and files an agent reads may be saved in your local chat history on your device, and you can delete that history at any time.'
               }
               values={{
                 p0: (
@@ -373,9 +378,14 @@ export default function Privacy() {
             />
           </p>
           <p>
+            {t(
+              'Cloud Storage in Enconvo talks to Google Drive directly from your device. The files do not pass through our servers, and the authorization token is kept encrypted on your device.'
+            )}
+          </p>
+          <p>
             <I18nText
               source={
-                "{p0} When a task needs email or calendar content, Enconvo includes only the content that task needs in the request to the AI model you selected. If you use one of Enconvo's built-in cloud models, that request passes through our servers as described above. We do not sell Google user data or share it with advertising platforms, data brokers, or information resellers. Apart from Composio, which runs your Gmail and Google Calendar requests as described above, we share it with others only when you ask us to, when it is needed for security, or when the law requires it."
+                "{p0} When a task needs email, calendar, or file content, Enconvo includes only the content that task needs in the request to the AI model you selected. If you use one of Enconvo's built-in cloud models, that request passes through our servers as described above. We do not sell Google user data or share it with advertising platforms, data brokers, or information resellers. Apart from Composio, which runs your Gmail, Google Calendar, and Google Drive Connector requests as described above, we share it with others only when you ask us to, when it is needed for security, or when the law requires it."
               }
               values={{
                 p0: (
@@ -405,13 +415,18 @@ export default function Privacy() {
               {t('Removing access.')}
             </strong>{' '}
             {t(
-              ' You can disconnect Gmail or Google Calendar in Enconvo at any time, which revokes the authorization and deletes it from Composio; for the older Gmail plugin, it deletes the token from your device. You can also revoke access at '
+              ' You can disconnect Gmail, Google Calendar, or the Google Drive Connector in Enconvo at any time, which revokes the authorization and deletes it from Composio; for the older Gmail plugin, it deletes the token from your device. You can also revoke access at '
             )}
             <ExternalLink href="https://myaccount.google.com/permissions">
               {t('myaccount.google.com/permissions')}
             </ExternalLink>
             {t(
-              ', where a Gmail or Google Calendar connection is listed under Composio and the older Gmail plugin under Enconvo.'
+              ', where a Gmail, Google Calendar, or Google Drive Connector connection is listed under Composio and the older Gmail plugin under Enconvo.'
+            )}
+          </p>
+          <p>
+            {t(
+              "Signing out of Google Drive in Enconvo's Cloud Storage settings deletes the token from your device and leaves the uploaded files in your Drive. On the Google permissions page, this connection is listed under Enconvo."
             )}
           </p>
           <p className="rounded-md bg-gray-50 p-4 text-gray-900">
@@ -495,7 +510,7 @@ export default function Privacy() {
             </Item>
             <Item title={t('Composio')}>
               {t(
-                'Holding the authorization for your Gmail and Google Calendar connections and running those requests with Google.'
+                'Holding the authorization for your Gmail, Google Calendar, and Google Drive Connector connections and running those requests with Google.'
               )}
             </Item>
             <Item title={t('AI, speech, and search providers')}>
