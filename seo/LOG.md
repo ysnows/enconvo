@@ -125,3 +125,20 @@ deployed yet.
   It is separate from `download_click`, so Mac download conversions stay
   comparable.
 - Keep this in mind when comparing the heading change on or after 2026-10-22.
+
+## 2026-12-25 — Comparison pages with Multica and Raycast (not yet deployed)
+
+- New pages `/compare/multica` and `/compare/raycast`, in all twelve
+  languages. Each opens with a short answer, says when the other product is
+  the better choice and when Enconvo is, and has one table. Every claim about
+  the other product links to that product's own page, read on 2026-12-25.
+- The claims are in `src/data/compare/`, with the date they were checked.
+  When a claim changes, change its source and the date with it. What
+  Enconvo's side says is 2.5.23, the production release of that day.
+- Links: the footer's Resources group on every page, and `public/llms.txt`.
+  The build adds both pages to the sitemap. Nothing on the homepage changed.
+- Multica's price is its list price. On the day it was read, a launch offer
+  took 30% off the first year until 2027-01-31. The table shows only its Free
+  and Pro plans; Business, Scale and Enterprise are on its pricing page.
+- The Enconvo side links to four docs pages that are new with the same work
+  (Teamwork, Todos, Worktrees, Security Model). Publish the docs first.

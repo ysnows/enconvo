@@ -7,6 +7,8 @@ const base = process.env.I18N_CHECK_SITE || 'http://localhost:3001'
 const publicPages = [
   '/',
   '/use-cases',
+  '/compare/multica',
+  '/compare/raycast',
   '/cloud-pricing',
   '/changelog',
   '/privacy',
@@ -65,6 +67,8 @@ for (const locale of config.locales) {
       [
         '/',
         '/use-cases',
+        '/compare/multica',
+        '/compare/raycast',
         '/changelog',
         '/affiliate',
         '/affiliate/terms',

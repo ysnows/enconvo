@@ -12,6 +12,8 @@ For a complete plain-text product, platform, pricing, privacy, and FAQ reference
 - [Download](https://www.enconvo.com/download): Native Mac installers (Apple Silicon and Intel, macOS 14 or later) and 64-bit Windows and Linux installers.
 - [Android companion app](https://www.enconvo.com/android): Google Play and APK downloads for Android 9 or later, pairing with Mac, Windows, or Linux over end-to-end encryption.
 - [Use cases and walkthroughs](https://www.enconvo.com/use-cases): Searchable video walkthroughs for desktop app automation, Excel, writing, research, dictation, email triage, and workflows.
+- [Enconvo vs Multica](https://www.enconvo.com/compare/multica): Where agents run, coding agents, reviews, approvals, phone apps and prices side by side, with a dated source for each claim.
+- [Enconvo vs Raycast](https://www.enconvo.com/compare/raycast): AI on the free plan, own keys, coding agents, dictation, extensions and Mac requirements side by side, with a dated source for each claim.
 - [Cloud pricing](https://www.enconvo.com/cloud-pricing): Live Enconvo Cloud point rates across language, image, video, speech, search, and document services, plus Starter, Plus, Pro, and Max plans.
 - [Releases and changelog](https://www.enconvo.com/changelog): Stable releases and numbered beta build notes.
 - [Affiliate program](https://www.enconvo.com/affiliate): Recurring cash commission terms and monthly USD payouts via PayPal or Wise.

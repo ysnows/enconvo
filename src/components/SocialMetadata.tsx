@@ -1,13 +1,23 @@
 import Head from 'next/head'
 import { useI18n } from '@/i18n/I18nProvider'
 import { canonicalUrl, locales, openGraphLocales } from '@/i18n/locale'
-import { getSocialMetadata } from '@/data/socialMetadata'
+import { getSocialMetadata, type SocialPage } from '@/data/socialMetadata'
 
 /** Render in the initial HTML: link-preview crawlers do not run page effects. */
 export function SocialMetadata({ pathname }: { pathname: string }) {
-  const { t, locale } = useI18n()
   const page = getSocialMetadata(pathname)
-  if (!page) return null
+  return page && <SocialCard pathname={pathname} page={page} />
+}
+
+/** For a page that keeps its card's text to itself: what is in `socialPages` ships with every page. */
+export function SocialCard({
+  pathname,
+  page,
+}: {
+  pathname: string
+  page: SocialPage
+}) {
+  const { t, locale } = useI18n()
 
   return (
     <Head>

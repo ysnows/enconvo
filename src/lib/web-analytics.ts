@@ -19,6 +19,8 @@ export const CF_BEACON_ROUTES: ReadonlySet<string> = new Set([
   '/ltd',
   '/cloud-pricing',
   '/use-cases',
+  '/compare/multica',
+  '/compare/raycast',
   '/changelog',
   '/changelog/[slug]',
   '/affiliate',

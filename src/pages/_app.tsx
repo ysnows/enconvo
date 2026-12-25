@@ -42,6 +42,8 @@ const cookieBannerHiddenRoutes = new Set([
 const navigationRoutes = new Set([
   '/',
   '/use-cases',
+  '/compare/multica',
+  '/compare/raycast',
   '/android',
   '/download',
   '/grokbot/connect',

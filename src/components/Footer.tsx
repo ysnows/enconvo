@@ -37,6 +37,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: 'Resources',
     links: [
       { name: 'Docs', href: 'https://docs.enconvo.ai/' },
+      { name: 'Enconvo vs Multica', href: '/compare/multica' },
+      { name: 'Enconvo vs Raycast', href: '/compare/raycast' },
       { name: 'Discord', href: DISCORD_INVITE },
       { name: 'X', href: 'https://twitter.com/enconvo_ai' },
     ],

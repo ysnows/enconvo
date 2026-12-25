@@ -1,13 +1,13 @@
 import { SITE_DESCRIPTION, SITE_URL } from './siteMetadata'
 
-interface SocialPage {
+export interface SocialPage {
   title: string
   description: string
   image: string
   imageAlt: string
 }
 
-const brandImage = {
+export const brandImage = {
   image: '/og/enconvo-speak-select-ask-v3.jpg',
   imageAlt:
     'Enconvo native desktop AI assistant showing Dynamic Island, PopBar over selected text, and SmartBar.',
