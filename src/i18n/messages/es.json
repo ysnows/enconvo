@@ -1578,7 +1578,7 @@
   "Free with your own keys; a lifetime license or a Cloud plan adds more": "Gratis con tus propias claves; una licencia de por vida o un plan Cloud añade más",
   "Free for up to 2 members; Pro lists at $12 a member each month, billed yearly, before offers": "Gratis hasta 2 miembros; Pro cuesta $12 por miembro al mes, con facturación anual, sin contar ofertas",
   "Source code": "Código fuente",
-  "The app is closed source; its extensions are open source": "La app es de código cerrado; sus extensiones son de código abierto",
+  "The app is closed source; many of its extensions have their code on GitHub": "La app es de código cerrado; el código de muchas extensiones está en GitHub",
   "Source available; free to host yourself inside your organization": "Código fuente disponible; alojarlo por tu cuenta es gratis dentro de tu organización",
   "Before you give an agent access": "Antes de dar acceso a un agente",
   "Neither product puts an agent in a container for you. Unless you set up more, an agent can reach what your user account can reach. Both say so in their security pages.": "Ninguno de los dos productos mete a un agente en un contenedor por ti. Si no configuras nada más, un agente puede llegar a todo lo que alcanza tu cuenta de usuario. Ambos lo dicen en sus páginas de seguridad.",

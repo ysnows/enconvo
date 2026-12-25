@@ -1578,7 +1578,7 @@
   "Free with your own keys; a lifetime license or a Cloud plan adds more": "自分のキーなら無料。永久ライセンスや Cloud プランで機能を追加",
   "Free for up to 2 members; Pro lists at $12 a member each month, billed yearly, before offers": "2 人まで無料。Pro の通常価格は年払いで 1 人あたり月 $12（割引前）",
   "Source code": "ソースコード",
-  "The app is closed source; its extensions are open source": "アプリは非公開、拡張機能はオープンソース",
+  "The app is closed source; many of its extensions have their code on GitHub": "アプリは非公開。多くの拡張機能はコードを GitHub で公開",
   "Source available; free to host yourself inside your organization": "ソースは閲覧可能。自分の組織内での利用なら無料でホストできる",
   "Before you give an agent access": "エージェントにアクセスを許可する前に",
   "Neither product puts an agent in a container for you. Unless you set up more, an agent can reach what your user account can reach. Both say so in their security pages.": "どちらの製品も、エージェントを自動でコンテナに入れることはありません。追加の設定をしない限り、エージェントはあなたのユーザーアカウントがアクセスできるものにアクセスできます。両社ともセキュリティのページでそう説明しています。",

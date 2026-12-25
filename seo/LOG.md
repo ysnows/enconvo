@@ -126,7 +126,7 @@ deployed yet.
   comparable.
 - Keep this in mind when comparing the heading change on or after 2026-10-22.
 
-## 2026-12-25 — Comparison pages with Multica and Raycast (not yet deployed)
+## 2026-12-25 — Comparison pages with Multica and Raycast (deployed 2026-12-25)
 
 - New pages `/compare/multica` and `/compare/raycast`, in all twelve
   languages. Each opens with a short answer, says when the other product is

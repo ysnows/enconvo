@@ -158,7 +158,7 @@ export const multicaComparison: Comparison = {
     {
       topic: 'Source code',
       enconvo: {
-        text: 'The app is closed source; its extensions are open source',
+        text: 'The app is closed source; many of its extensions have their code on GitHub',
         sources: ['github'],
       },
       other: {

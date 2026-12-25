@@ -1578,7 +1578,7 @@
   "Free with your own keys; a lifetime license or a Cloud plan adds more": "내 키를 쓰면 무료, 평생 라이선스나 Cloud 플랜으로 기능 추가",
   "Free for up to 2 members; Pro lists at $12 a member each month, billed yearly, before offers": "팀원 2명까지 무료, Pro 정가는 연간 결제 시 1인당 월 $12(할인 전)",
   "Source code": "소스 코드",
-  "The app is closed source; its extensions are open source": "앱은 비공개 소스, 확장 프로그램은 오픈 소스",
+  "The app is closed source; many of its extensions have their code on GitHub": "앱은 비공개 소스, 많은 확장 프로그램의 코드는 GitHub에 공개",
   "Source available; free to host yourself inside your organization": "소스 열람 가능, 조직 내부용으로는 무료로 직접 호스팅 가능",
   "Before you give an agent access": "에이전트에게 접근을 허용하기 전에",
   "Neither product puts an agent in a container for you. Unless you set up more, an agent can reach what your user account can reach. Both say so in their security pages.": "두 제품 모두 에이전트를 컨테이너에 넣어 주지 않습니다. 따로 설정하지 않으면 에이전트는 내 사용자 계정이 접근할 수 있는 모든 것에 접근할 수 있습니다. 두 제품 모두 보안 페이지에서 이를 밝히고 있습니다.",
