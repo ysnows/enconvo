@@ -211,7 +211,7 @@ export default function KeyboardPage() {
             <Downloads placement="keyboard_hero" />
             <button className={styles.play} onClick={play} type="button">
               <Play size={15} fill="currentColor" aria-hidden="true" />
-              {t('Watch the demo')} <span>0:10</span>
+              {t('Watch the demo')} <span>0:15</span>
             </button>
           </div>
           <Example />
