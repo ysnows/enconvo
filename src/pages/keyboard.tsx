@@ -161,6 +161,13 @@ export default function KeyboardPage() {
   function play() {
     dialog.current?.showModal()
     if (video.current) {
+      // A phone held upright gets the vertical cut, which fills its screen.
+      const file = window.matchMedia(
+        '(max-width: 640px) and (orientation: portrait)'
+      ).matches
+        ? '/keyboard/ai-edit-v2-portrait.mp4'
+        : '/keyboard/ai-edit-v2.mp4'
+      if (video.current.getAttribute('src') !== file) video.current.src = file
       video.current.currentTime = 0
       void video.current.play().catch(() => {
         /* Native controls remain available. */
@@ -273,14 +280,13 @@ export default function KeyboardPage() {
           preload="none"
           playsInline
           controls
-          src="/keyboard/ai-edit-v1.mp4"
           onPlay={() => trackEvent('keyboard_video_play')}
         >
           <track
             kind="captions"
             srcLang="en"
             label="English"
-            src="/keyboard/ai-edit-en.vtt"
+            src="/keyboard/ai-edit-v2-en.vtt"
           />
         </video>
       </dialog>

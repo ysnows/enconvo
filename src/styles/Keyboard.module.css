@@ -764,7 +764,7 @@
 .dialog {
   margin: auto;
   overflow: visible;
-  width: min(90vw, 1120px, 140dvh);
+  width: min(90vw, 1120px, 130dvh);
   background: transparent;
 }
 .dialog::backdrop {
@@ -785,6 +785,15 @@
   aspect-ratio: 16/9;
   border-radius: 12px;
   background: black;
+}
+/* Same test as in keyboard.tsx: an upright phone plays the vertical cut. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .dialog {
+    width: min(90vw, calc((100dvh - 136px) * 9 / 16));
+  }
+  .dialog video {
+    aspect-ratio: 9/16;
+  }
 }
 
 @media (max-width: 1180px) {
