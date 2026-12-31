@@ -17,6 +17,7 @@ export function LocaleMetadata() {
       '/compare/multica',
       '/compare/raycast',
       '/cookies',
+      '/keyboard',
     ].includes(path)
   )
     return null

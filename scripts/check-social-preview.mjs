@@ -14,6 +14,7 @@ const publicPages = {
   '/compare/multica': { image: brandImage, title: /Multica/, alt: /SmartBar/ },
   '/compare/raycast': { image: brandImage, title: /Raycast/, alt: /SmartBar/ },
   '/android': { image: brandImage, title: /Android/, alt: /SmartBar/ },
+  '/keyboard': { image: '/og/keyboard-ai-edit-v1.jpg', title: /AI Edit/, alt: /coffee/ },
   '/cloud-pricing': { image: '/og/enconvo-cloud-pricing-v1.jpg', title: /Cloud Pricing/, alt: /Speech/ },
   '/changelog': { image: '/og/enconvo-changelog-v2.jpg', title: /Releases/, alt: /release timeline/ },
   '/privacy': { image: brandImage, title: /Privacy Policy/, alt: /SmartBar/ },

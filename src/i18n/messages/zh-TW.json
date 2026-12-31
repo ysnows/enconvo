@@ -3277,5 +3277,22 @@
   "Google Drive": "Google 雲端硬碟",
   "If you connect Google Drive in Cloud Storage, Enconvo uploads the files you choose to a folder it creates in your Drive, makes links to them, and removes them when you ask. It can access only the files it put there, not the rest of your Drive. It also reads the email address of the Google account, to show you which account is connected. The Google Drive Connector is a separate connection with access to your whole Drive. With it, Enconvo can find, read, create, edit, move, and trash your files, but only when you or an agent you are using asks it to.": "如果您在「雲端儲存空間」中連接 Google 雲端硬碟，Enconvo 會將您選擇的檔案上傳到它在您的雲端硬碟中建立的資料夾，為這些檔案建立連結，並在您要求時將其移除。它只能存取自己放進去的檔案，無法存取您雲端硬碟中的其他內容。它也會讀取該 Google 帳號的電子郵件地址，以便向您顯示目前連接的是哪個帳號。Google 雲端硬碟連接器是另一個獨立的連線，可以存取您的整個雲端硬碟。透過它，Enconvo 可以尋找、讀取、建立、編輯、移動您的檔案，以及將檔案移至垃圾桶，但僅在您或您使用的代理程式提出要求時才會這樣做。",
   "Cloud Storage in Enconvo talks to Google Drive directly from your device. The files do not pass through our servers, and the authorization token is kept encrypted on your device.": "Enconvo 的雲端儲存空間直接從您的裝置與 Google 雲端硬碟通訊。檔案不會經過我們的伺服器，授權權杖以加密方式保存在您的裝置上。",
-  "Signing out of Google Drive in Enconvo's Cloud Storage settings deletes the token from your device and leaves the uploaded files in your Drive. On the Google permissions page, this connection is listed under Enconvo.": "在 Enconvo 的雲端儲存空間設定中登出 Google 雲端硬碟，會從您的裝置刪除權杖，已上傳的檔案仍保留在您的雲端硬碟中。在 Google 權限頁面上，此連線列在 Enconvo 下。"
+  "Signing out of Google Drive in Enconvo's Cloud Storage settings deletes the token from your device and leaves the uploaded files in your Drive. On the Google permissions page, this connection is listed under Enconvo.": "在 Enconvo 的雲端儲存空間設定中登出 Google 雲端硬碟，會從您的裝置刪除權杖，已上傳的檔案仍保留在您的雲端硬碟中。在 Google 權限頁面上，此連線列在 Enconvo 下。",
+  "Enconvo Keyboard for iPhone and Android | AI Edit": "Enconvo 鍵盤，支援 iPhone 和 Android | AI Edit",
+  "Use AI Edit to rewrite messages right in your chat. Dictate with the space bar, translate replies and pick a keyboard skin.": "直接在對話框裡用 AI Edit 改寫訊息。長按空白鍵就能語音輸入，還能翻譯回覆、切換鍵盤外觀。",
+  "AI Edit changes “Grab me a coffee.” to “Could you grab me a coffee?”": "AI Edit 把「幫我帶杯咖啡。」改成「可以幫我帶杯咖啡嗎？」",
+  "{edit} on your keyboard.": "在鍵盤上使用 {edit}。",
+  "Make a reply warmer or shorter without leaving your chat. Hold the space bar to type with your voice.": "想讓回覆更親切、更精簡？在對話框裡就能改。長按空白鍵，說話就能輸入。",
+  "Grab me a coffee.": "幫我帶杯咖啡。",
+  "Could you grab me a coffee?": "可以幫我帶杯咖啡嗎？",
+  "Watch the demo": "觀看示範",
+  "Inside the keyboard": "鍵盤裡的實用功能",
+  "Select a sentence and tap the feather. Ask AI Edit to change the tone, then review the result before replacing your text.": "選取一句話，點一下羽毛圖示，讓 AI Edit 幫你調整語氣。看過結果後，再決定是否取代原文。",
+  "Translation": "翻譯",
+  "Choose a language, type your reply and check the translation before inserting it into the chat.": "選好目標語言，輸入想說的話。確認譯文後，直接插入對話框。",
+  "Keyboard skins": "鍵盤外觀",
+  "Try the soft green keys of Celadon or switch to Night Flight. Your shortcuts stay in the same place.": "試試青瓷的淡綠色按鍵，或切換到夜航。常用的快速鍵仍在原位。",
+  "Set up Enconvo Keyboard": "設定 Enconvo 鍵盤",
+  "Install Enconvo, then open Settings → Keyboard in the app. Follow the guide to enable it and switch keyboards on your phone.": "安裝 Enconvo，開啟 App 裡的「設定 → 鍵盤」，依照指引啟用鍵盤，再切換到 Enconvo 輸入。",
+  "Hold the space bar to dictate. Choose Enconvo Cloud or a supported on-device model. To change an order, tap Correct by Voice and say “Make that oat milk.”": "長按空白鍵說話，可選用雲端或裝置支援的本機模型。想改訂單，點「語音修正」，說「換成燕麥奶」即可。"
 }

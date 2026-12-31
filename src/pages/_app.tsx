@@ -45,6 +45,7 @@ const navigationRoutes = new Set([
   '/compare/multica',
   '/compare/raycast',
   '/android',
+  '/keyboard',
   '/download',
   '/grokbot/connect',
   '/changelog',

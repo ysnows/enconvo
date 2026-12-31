@@ -3277,5 +3277,22 @@
   "Google Drive": "Google Drive",
   "If you connect Google Drive in Cloud Storage, Enconvo uploads the files you choose to a folder it creates in your Drive, makes links to them, and removes them when you ask. It can access only the files it put there, not the rest of your Drive. It also reads the email address of the Google account, to show you which account is connected. The Google Drive Connector is a separate connection with access to your whole Drive. With it, Enconvo can find, read, create, edit, move, and trash your files, but only when you or an agent you are using asks it to.": "클라우드 저장공간에서 Google Drive를 연결하면 Enconvo는 귀하가 선택한 파일을 Drive에 만든 폴더에 업로드하고, 파일의 링크를 만들며, 요청하시면 파일을 삭제합니다. Enconvo가 직접 넣은 파일에만 접근할 수 있으며 Drive의 나머지 파일에는 접근할 수 없습니다. 또한 어떤 계정이 연결되어 있는지 보여 드리기 위해 Google 계정의 이메일 주소를 읽습니다. Google Drive 커넥터는 Drive 전체에 접근할 수 있는 별도의 연결입니다. 이 연결을 통해 Enconvo는 파일을 찾고, 읽고, 만들고, 편집하고, 이동하고, 휴지통으로 옮길 수 있으며, 귀하 또는 귀하가 사용하는 에이전트가 요청할 때만 그렇게 합니다.",
   "Cloud Storage in Enconvo talks to Google Drive directly from your device. The files do not pass through our servers, and the authorization token is kept encrypted on your device.": "Enconvo의 클라우드 저장공간은 귀하의 기기에서 Google Drive와 직접 통신합니다. 파일은 당사 서버를 거치지 않으며, 인증 토큰은 귀하의 기기에 암호화되어 보관됩니다.",
-  "Signing out of Google Drive in Enconvo's Cloud Storage settings deletes the token from your device and leaves the uploaded files in your Drive. On the Google permissions page, this connection is listed under Enconvo.": "Enconvo의 클라우드 저장공간 설정에서 Google Drive를 로그아웃하면 기기에서 토큰이 삭제되고, 업로드한 파일은 Drive에 그대로 남습니다. Google 권한 페이지에서 이 연결은 Enconvo로 표시됩니다."
+  "Signing out of Google Drive in Enconvo's Cloud Storage settings deletes the token from your device and leaves the uploaded files in your Drive. On the Google permissions page, this connection is listed under Enconvo.": "Enconvo의 클라우드 저장공간 설정에서 Google Drive를 로그아웃하면 기기에서 토큰이 삭제되고, 업로드한 파일은 Drive에 그대로 남습니다. Google 권한 페이지에서 이 연결은 Enconvo로 표시됩니다.",
+  "Enconvo Keyboard for iPhone and Android | AI Edit": "아이폰과 안드로이드용 Enconvo 키보드 | AI Edit",
+  "Use AI Edit to rewrite messages right in your chat. Dictate with the space bar, translate replies and pick a keyboard skin.": "채팅창에서 바로 AI Edit로 메시지를 다듬으세요. 스페이스바로 음성을 입력하고, 답장을 번역하고, 키보드 스킨도 바꿀 수 있어요.",
+  "AI Edit changes “Grab me a coffee.” to “Could you grab me a coffee?”": "AI Edit로 “커피 사다 줘.”를 “커피 한 잔 사다 주실래요?”로 바꿉니다.",
+  "{edit} on your keyboard.": "키보드에서 바로 {edit}",
+  "Make a reply warmer or shorter without leaving your chat. Hold the space bar to type with your voice.": "채팅창에서 답장을 더 부드럽게 다듬거나 짧게 줄여 보세요. 스페이스바를 길게 누르면 말로도 입력할 수 있어요.",
+  "Grab me a coffee.": "커피 사다 줘.",
+  "Could you grab me a coffee?": "커피 한 잔 사다 주실래요?",
+  "Watch the demo": "데모 보기",
+  "Inside the keyboard": "키보드 주요 기능",
+  "Select a sentence and tap the feather. Ask AI Edit to change the tone, then review the result before replacing your text.": "문장을 선택하고 깃털 아이콘을 누르세요. AI Edit에 말투를 바꿔 달라고 요청한 뒤 결과를 확인하고 원문을 교체할 수 있어요.",
+  "Translation": "번역",
+  "Choose a language, type your reply and check the translation before inserting it into the chat.": "언어를 선택하고 답장을 입력하세요. 번역문을 확인한 뒤 채팅창에 넣을 수 있어요.",
+  "Keyboard skins": "키보드 스킨",
+  "Try the soft green keys of Celadon or switch to Night Flight. Your shortcuts stay in the same place.": "연녹색의 청자과 어두운 야간 비행를 써 보세요. 스킨을 바꿔도 단축키는 원래 자리에 있어요.",
+  "Set up Enconvo Keyboard": "Enconvo 키보드 설정",
+  "Install Enconvo, then open Settings → Keyboard in the app. Follow the guide to enable it and switch keyboards on your phone.": "Enconvo를 설치한 뒤 앱에서 설정 → 키보드를 여세요. 안내에 따라 키보드를 활성화하고 Enconvo 키보드로 전환하세요.",
+  "Hold the space bar to dictate. Choose Enconvo Cloud or a supported on-device model. To change an order, tap Correct by Voice and say “Make that oat milk.”": "스페이스바를 길게 눌러 받아쓰세요. 클라우드나 기기에서 지원하는 로컬 모델을 선택할 수 있어요. 주문을 바꾸려면 ‘음성 수정’을 누르고 “귀리 우유로 바꿔 줘”라고 하세요."
 }
